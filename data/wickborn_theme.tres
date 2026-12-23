@@ -1,8 +1,11 @@
-[gd_resource type="Theme" load_steps=30 format=3]
+[gd_resource type="Theme" load_steps=33 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Skranji-Bold.ttf" id="skranji"]
 [ext_resource type="FontFile" path="res://assets/fonts/AlegreyaSans-Medium.ttf" id="medium"]
 [ext_resource type="FontFile" path="res://assets/fonts/AlegreyaSans-ExtraBold.ttf" id="bold"]
+[ext_resource type="Texture2D" path="res://assets/ui/switch_on.svg" id="switch_on"]
+[ext_resource type="Texture2D" path="res://assets/ui/switch_off.svg" id="switch_off"]
+[ext_resource type="Texture2D" path="res://assets/ui/slider_knob.svg" id="slider_knob"]
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
@@ -356,6 +359,8 @@ CheckButton/colors/font_hover_pressed_color = Color(0.1686, 0.1098, 0.1804, 1)
 CheckButton/colors/font_pressed_color = Color(0.1686, 0.1098, 0.1804, 1)
 CheckButton/font_sizes/font_size = 24
 CheckButton/fonts/font = ExtResource("bold")
+CheckButton/icons/checked = ExtResource("switch_on")
+CheckButton/icons/unchecked = ExtResource("switch_off")
 CheckButton/styles/disabled = SubResource("none")
 CheckButton/styles/focus = SubResource("focus")
 CheckButton/styles/hover = SubResource("none")
@@ -366,6 +371,9 @@ HScrollBar/styles/grabber = SubResource("grab")
 HScrollBar/styles/grabber_highlight = SubResource("grab")
 HScrollBar/styles/grabber_pressed = SubResource("grab")
 HScrollBar/styles/scroll = SubResource("scroll")
+HSlider/icons/grabber = ExtResource("slider_knob")
+HSlider/icons/grabber_disabled = ExtResource("slider_knob")
+HSlider/icons/grabber_highlight = ExtResource("slider_knob")
 HSlider/styles/grabber_area = SubResource("slider_fill")
 HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
 HSlider/styles/slider = SubResource("slider")

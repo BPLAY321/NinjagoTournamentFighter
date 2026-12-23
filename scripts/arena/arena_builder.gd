@@ -36,7 +36,9 @@ static func _light(arena: Arena, chapter: ChapterData) -> void:
 	settings.sky = sky
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	settings.ambient_light_color = chapter.sky_horizon.lerp(Color.WHITE, 0.45)
-	settings.ambient_light_energy = 0.75
+	# Pale floors get less light, so lanterns still stand out against them.
+	var pale := clampf((chapter.floor_color.get_luminance() - 0.2) / 0.25, 0.0, 1.0)
+	settings.ambient_light_energy = lerpf(0.72, 0.42, pale)
 	settings.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	settings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	settings.tonemap_exposure = 1.1
@@ -46,13 +48,13 @@ static func _light(arena: Arena, chapter: ChapterData) -> void:
 	settings.fog_density = 0.011
 	settings.fog_sky_affect = 0.0
 	settings.glow_enabled = Game.is_high_quality()
-	settings.glow_intensity = 0.55
-	settings.glow_bloom = 0.04
-	settings.glow_hdr_threshold = 0.95
+	settings.glow_intensity = 0.4
+	settings.glow_bloom = 0.0
+	settings.glow_hdr_threshold = 1.15
 	settings.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	arena.environment.environment = settings
 	arena.sun.light_color = chapter.key_light
-	arena.sun.light_energy = 1.25
+	arena.sun.light_energy = lerpf(1.2, 0.8, pale)
 	arena.sun.shadow_enabled = Game.is_high_quality()
 
 

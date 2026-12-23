@@ -89,7 +89,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 		mantle = SuitData.Mantle.CAPE
 	glow = ElementLibrary.color(character.element)
 	_time = randf() * 10.0
-	_flash = MeshKit.make_light(Color(1, 1, 1, 0.75), false)
+	_flash = MeshKit.make_light(Color(1, 1, 1, 0.4), false)
 
 	var key := "rig:%s:%s:" % [character.id, suit_id]
 	_spinner = MeshKit.pivot(self, "Spinner")
@@ -101,7 +101,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_eyes = MeshKit.pivot(_head, "Eyes", Vector3(0, 0.37, -0.375))
 	_part(_eyes, key + "eyes", _build_eyes.bind(character))
 	if character.role != CharacterData.Role.MINION:
-		MeshKit.halo(_head, Color(glow, 0.3), 1.9, Vector3(0, 0.38, 0))
+		MeshKit.halo(_head, Color(glow, 0.18), 1.9, Vector3(0, 0.38, 0))
 	_right = MeshKit.pivot(_spinner, "RightHand", REST_RIGHT)
 	_part(_right, key + "right", _build_hand.bind(character, trim, true))
 	_left = MeshKit.pivot(_spinner, "LeftHand", REST_LEFT)
@@ -200,7 +200,7 @@ func _build_body(node: Node3D, robe: Color, trim: Color, metallic: float, mantle
 
 func _build_head(node: Node3D, character: CharacterData, headgear: int, robe: Color, trim: Color) -> void:
 	var sides := character.lantern_sides
-	var paper := MeshKit.paper(character.paper, character.paper.lerp(glow, 0.55), 0.95)
+	var paper := MeshKit.paper(character.paper, character.paper.lerp(glow, 0.55), 0.6)
 	var brass := MeshKit.lacquer(trim, 0.55, 0.3)
 	# Every lantern shape gets the same width across its front face.
 	var radius := 0.36 / cos(PI / sides)

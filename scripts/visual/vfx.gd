@@ -72,9 +72,13 @@ static func ring(parent: Node3D, at: Vector3, color: Color, radius: float, secon
 ## Pillar of light, for spawns, landings and strikes from above.
 static func pillar(parent: Node3D, at: Vector3, color: Color, radius: float = 0.6, seconds: float = 0.45) -> void:
 	var material := MeshKit.make_light(Color(color, 0.8))
-	var instance := MeshKit.add(parent, MeshKit.prism(radius * 0.7, radius, 9.0, 12), material)
+	# Thin out close to the camera, or a spawn at the near edge would cover the screen.
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = 6.0
+	material.distance_fade_max_distance = 13.0
+	var instance := MeshKit.add(parent, MeshKit.prism(radius * 0.7, radius, 5.0, 12), material)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.global_position = at + Vector3.UP * 4.4
+	instance.global_position = at + Vector3.UP * 2.4
 	var tween := instance.create_tween().set_parallel()
 	tween.tween_property(instance, "scale", Vector3(0.05, 1.0, 0.05), seconds).set_ease(Tween.EASE_IN)
 	tween.tween_property(material, "albedo_color:a", 0.0, seconds)

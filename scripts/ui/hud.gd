@@ -154,7 +154,8 @@ func _on_chain(count: int) -> void:
 		return
 	_chain.text = "%d hits" % count
 	_chain.modulate.a = 1.0
-	_chain.pivot_offset = _chain.size * 0.5
+	# Grow towards the left, so the pop never leaves the screen.
+	_chain.pivot_offset = _chain.size * Vector2(1.0, 0.5)
 	if _chain_tween != null:
 		_chain_tween.kill()
 	_chain.scale = Vector2.ONE * 1.3

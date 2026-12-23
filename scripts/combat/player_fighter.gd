@@ -24,13 +24,21 @@ var _combo_left: float = 0.0
 var _chain_left: float = 0.0
 var _flare_multiplier: float = 1.0
 var _ultimate: UltimateMove
+var _marker: MeshInstance3D
 
 
 func _ready() -> void:
 	is_player = true
 	super()
 	hit_landed.connect(_on_hit_landed)
+	# A gold ring on the floor, so you never lose yourself in a crowd.
+	_marker = MeshKit.add(self, MeshKit.ring(0.95, 0.1, 32), MeshKit.light(Color(1.0, 0.82, 0.35, 0.85)), Vector3.UP * 0.05, Vector3.ZERO, Vector3(1, 0.3, 1))
+	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flare_changed.emit(flare, FLARE_MAX)
+
+
+func _process(_delta: float) -> void:
+	_marker.global_position.y = 0.05
 
 
 func _apply_bonuses() -> void:
