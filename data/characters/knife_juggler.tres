@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knife_juggler"
+display_name = "Knife Juggler"
+title = ""
+bio = "Usually catches them."
+chapter = 12
+faction = "The Thunder Circus"
+role = 3
+behaviour = 1
+element = 1
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 1
+headgear = 9
+lantern_sides = 4
+paper = Color(0.8588, 0.9098, 1, 1)
+robe = Color(0.3529, 0.2275, 0.502, 1)
+trim = Color(1, 0.7843, 0.251, 1)
+scale = 1.0
+girth = 0.95
+health = 48.0
+power = 9.0
+speed = 4.8
+defense = 2.0
+flare = 1.0
+price = 0

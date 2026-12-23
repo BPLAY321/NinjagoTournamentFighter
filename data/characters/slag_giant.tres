@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"slag_giant"
+display_name = "Slag Giant"
+title = ""
+bio = "Cools down once a decade."
+chapter = 9
+faction = "The Slag Union"
+role = 3
+behaviour = 2
+element = 2
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 3
+lantern_sides = 4
+paper = Color(1, 0.5647, 0.2824, 1)
+robe = Color(0.3294, 0.2667, 0.2353, 1)
+trim = Color(0.8784, 0.4784, 0.1882, 1)
+scale = 1.3
+girth = 1.4
+health = 100.0
+power = 11.0
+speed = 3.4
+defense = 12.0
+flare = 1.0
+price = 0

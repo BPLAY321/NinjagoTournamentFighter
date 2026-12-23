@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 1
+title = "The Night Market"
+blurb = "The sun did not come up. The market opened anyway."
+saga = 0
+backdrop = 0
+floor_sides = 8
+floor_color = Color(0.3569, 0.2902, 0.3686, 1)
+inlay_color = Color(0.851, 0.5412, 0.2431, 1)
+sky_top = Color(0.05098, 0.06275, 0.149, 1)
+sky_horizon = Color(0.2902, 0.1843, 0.3333, 1)
+key_light = Color(1, 0.8235, 0.6275, 1)
+props = PackedStringArray("jar", "crate", "lantern")
+hazard = 0
+hazard_interval = 0.0
+minions = PackedStringArray("market_tough", "drip")
+rival = &"snuff_larkin"
+champion = &"madam_tallow"
+reward = 320

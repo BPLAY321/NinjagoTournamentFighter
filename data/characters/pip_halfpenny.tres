@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pip_halfpenny"
+display_name = "Pip Halfpenny"
+title = "Firecracker Seller"
+bio = "Smallest stall in the market, loudest customer service."
+chapter = 1
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 1
+ultimate = 2
+patterns = PackedStringArray()
+weapon = 1
+headgear = 4
+lantern_sides = 6
+paper = Color(0.8118, 0.902, 1, 1)
+robe = Color(0.1843, 0.298, 0.6118, 1)
+trim = Color(1, 0.8471, 0.302, 1)
+scale = 0.88
+girth = 0.9
+health = 95.0
+power = 11.0
+speed = 8.4
+defense = 6.0
+flare = 1.15
+price = 600

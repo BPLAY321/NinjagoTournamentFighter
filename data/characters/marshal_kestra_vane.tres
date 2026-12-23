@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"marshal_kestra_vane"
+display_name = "Marshal Kestra Vane"
+title = "Commander of the Kite Regiment"
+bio = "Won every war she started, which was all of them."
+chapter = 8
+faction = "The Kite Regiment"
+role = 2
+behaviour = 4
+element = 5
+ultimate = 2
+patterns = PackedStringArray("charge", "volley")
+weapon = 1
+headgear = 11
+lantern_sides = 6
+paper = Color(0.8157, 1, 0.8784, 1)
+robe = Color(0.1569, 0.2902, 0.4157, 1)
+trim = Color(1, 0.5412, 0.2902, 1)
+scale = 1.35
+girth = 1.0
+health = 165.0
+power = 15.0
+speed = 7.6
+defense = 18.0
+flare = 1.1
+price = 5200

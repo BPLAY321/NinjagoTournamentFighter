@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"footnote"
+display_name = "Footnote"
+title = "The Small Print"
+bio = "You really should have read him first."
+chapter = 10
+faction = "The Redaction Office"
+role = 1
+behaviour = 3
+element = 7
+ultimate = 2
+patterns = PackedStringArray()
+weapon = 1
+headgear = 12
+lantern_sides = 4
+paper = Color(0.7686, 0.7529, 0.9412, 1)
+robe = Color(0.1176, 0.1098, 0.1725, 1)
+trim = Color(0.7529, 0.251, 0.3137, 1)
+scale = 0.85
+girth = 0.9
+health = 100.0
+power = 13.0
+speed = 8.4
+defense = 6.0
+flare = 1.1
+price = 2800

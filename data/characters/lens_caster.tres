@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lens_caster"
+display_name = "Lens Caster"
+title = ""
+bio = "Focuses starlight into something rude."
+chapter = 5
+faction = "The Glass Swarm"
+role = 3
+behaviour = 1
+element = 8
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 2
+headgear = 10
+lantern_sides = 16
+paper = Color(1, 0.8863, 0.9176, 1)
+robe = Color(0.4784, 0.3529, 0.4941, 1)
+trim = Color(0.949, 0.8471, 0.6275, 1)
+scale = 1.0
+girth = 0.9
+health = 40.0
+power = 7.0
+speed = 4.2
+defense = 0.0
+flare = 1.0
+price = 0

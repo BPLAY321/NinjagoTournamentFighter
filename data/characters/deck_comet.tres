@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deck_comet"
+display_name = "Deck Comet"
+title = ""
+bio = "Shore leave has gone badly."
+chapter = 14
+faction = "The Comet Fleet"
+role = 3
+behaviour = 0
+element = 12
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 11
+lantern_sides = 6
+paper = Color(0.9843, 0.902, 0.6275, 1)
+robe = Color(0.2275, 0.2902, 0.4471, 1)
+trim = Color(0.9412, 0.5412, 0.3529, 1)
+scale = 1.0
+girth = 1.0
+health = 60.0
+power = 9.0
+speed = 5.2
+defense = 4.0
+flare = 1.0
+price = 0

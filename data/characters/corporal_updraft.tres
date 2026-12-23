@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"corporal_updraft"
+display_name = "Corporal Updraft"
+title = "Wing Leader"
+bio = "Follows orders. Prefers the ones shouted from above."
+chapter = 8
+faction = "The Kite Regiment"
+role = 1
+behaviour = 3
+element = 5
+ultimate = 2
+patterns = PackedStringArray()
+weapon = 0
+headgear = 1
+lantern_sides = 4
+paper = Color(0.8392, 0.9608, 0.8706, 1)
+robe = Color(0.6588, 0.3529, 0.1961, 1)
+trim = Color(0.9412, 0.8784, 0.6902, 1)
+scale = 1.0
+girth = 1.0
+health = 115.0
+power = 13.0
+speed = 8.0
+defense = 10.0
+flare = 1.0
+price = 2500

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"scarab_mott"
+display_name = "Scarab Mott"
+title = "Dune Wrestler"
+bio = "Shell of saltglass, handshake of a rockslide."
+chapter = 5
+faction = "The Glass Swarm"
+role = 1
+behaviour = 3
+element = 8
+ultimate = 1
+patterns = PackedStringArray()
+weapon = 8
+headgear = 3
+lantern_sides = 6
+paper = Color(1, 0.7373, 0.8235, 1)
+robe = Color(0.2392, 0.3725, 0.3451, 1)
+trim = Color(0.9412, 0.7529, 0.4392, 1)
+scale = 1.1
+girth = 1.3
+health = 135.0
+power = 13.0
+speed = 6.6
+defense = 18.0
+flare = 0.9
+price = 2200

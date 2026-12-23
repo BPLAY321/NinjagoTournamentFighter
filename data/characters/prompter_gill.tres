@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"prompter_gill"
+display_name = "Prompter Gill"
+title = "Voice Below the Stage"
+bio = "Whispers your next line. It is always 'ow'."
+chapter = 3
+faction = "The Drowned Company"
+role = 1
+behaviour = 3
+element = 11
+ultimate = 3
+patterns = PackedStringArray()
+weapon = 2
+headgear = 11
+lantern_sides = 6
+paper = Color(0.851, 0.8157, 1, 1)
+robe = Color(0.2314, 0.2902, 0.4706, 1)
+trim = Color(0.6235, 0.8784, 0.8471, 1)
+scale = 1.0
+girth = 1.0
+health = 110.0
+power = 12.0
+speed = 6.8
+defense = 10.0
+flare = 1.2
+price = 1800

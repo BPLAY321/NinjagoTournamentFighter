@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dot_trapeze"
+display_name = "Dot Trapeze"
+title = "Human Cannonball"
+bio = "Ran away to join the circus, then ran away from the circus. Kept the cannon."
+chapter = 12
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 1
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 6
+headgear = 4
+lantern_sides = 16
+paper = Color(0.8471, 0.9255, 1, 1)
+robe = Color(0.8471, 0.2824, 0.3529, 1)
+trim = Color(1, 0.8784, 0.3765, 1)
+scale = 0.92
+girth = 0.95
+health = 106.0
+power = 13.0
+speed = 8.2
+defense = 8.0
+flare = 1.15
+price = 1900

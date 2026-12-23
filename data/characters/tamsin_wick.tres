@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tamsin_wick"
+display_name = "Tamsin Wick"
+title = "Lamplighter's Apprentice"
+bio = "Lit three hundred street lamps the night the sun failed to rise. Entered the tournament to find out who put it out."
+chapter = 1
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 0
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 0
+headgear = 1
+lantern_sides = 6
+paper = Color(1, 0.8157, 0.5412, 1)
+robe = Color(0.6588, 0.1961, 0.1765, 1)
+trim = Color(0.9412, 0.7137, 0.298, 1)
+scale = 1.0
+girth = 1.0
+health = 120.0
+power = 12.0
+speed = 7.2
+defense = 10.0
+flare = 1.0
+price = 0

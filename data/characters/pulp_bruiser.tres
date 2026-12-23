@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pulp_bruiser"
+display_name = "Pulp Bruiser"
+title = ""
+bio = "Made from ten thousand unanswered letters."
+chapter = 4
+faction = "The Folded Court"
+role = 3
+behaviour = 2
+element = 3
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 3
+headgear = 2
+lantern_sides = 4
+paper = Color(0.8745, 0.9098, 0.9333, 1)
+robe = Color(0.5882, 0.6431, 0.7059, 1)
+trim = Color(0.7608, 0.3529, 0.3529, 1)
+scale = 1.2
+girth = 1.35
+health = 74.0
+power = 9.0
+speed = 3.6
+defense = 8.0
+flare = 1.0
+price = 0

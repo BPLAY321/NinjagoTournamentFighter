@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"the_understudy"
+display_name = "The Understudy"
+title = "Star of the Drowned Theatre"
+bio = "Waited forty years for the lead to fall ill. Got tired of waiting."
+chapter = 3
+faction = "The Drowned Company"
+role = 2
+behaviour = 4
+element = 4
+ultimate = 5
+patterns = PackedStringArray("volley", "hunt")
+weapon = 1
+headgear = 12
+lantern_sides = 6
+paper = Color(0.5608, 0.902, 0.8549, 1)
+robe = Color(0.4784, 0.1412, 0.2196, 1)
+trim = Color(0.9569, 0.8863, 0.7529, 1)
+scale = 1.3
+girth = 1.1
+health = 155.0
+power = 14.0
+speed = 7.0
+defense = 18.0
+flare = 1.1
+price = 4000

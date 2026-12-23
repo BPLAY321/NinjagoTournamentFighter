@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"juno_kiln"
+display_name = "Juno Kiln"
+title = "Glassblower"
+bio = "One long breath, one white-hot spear. She has excellent lungs."
+chapter = 5
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 8
+ultimate = 3
+patterns = PackedStringArray()
+weapon = 4
+headgear = 10
+lantern_sides = 8
+paper = Color(1, 0.8314, 0.8941, 1)
+robe = Color(0.6392, 0.2902, 0.4314, 1)
+trim = Color(1, 0.8784, 0.6275, 1)
+scale = 1.0
+girth = 1.0
+health = 108.0
+power = 13.0
+speed = 7.2
+defense = 8.0
+flare = 1.15
+price = 1200

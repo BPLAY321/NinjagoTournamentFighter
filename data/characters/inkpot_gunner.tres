@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"inkpot_gunner"
+display_name = "Inkpot Gunner"
+title = ""
+bio = "Writes strongly worded letters at high speed."
+chapter = 10
+faction = "The Redaction Office"
+role = 3
+behaviour = 1
+element = 7
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 2
+headgear = 9
+lantern_sides = 6
+paper = Color(0.7843, 0.7686, 0.9412, 1)
+robe = Color(0.2275, 0.2118, 0.3137, 1)
+trim = Color(0.6902, 0.6275, 0.4392, 1)
+scale = 1.0
+girth = 1.0
+health = 46.0
+power = 9.0
+speed = 4.4
+defense = 0.0
+flare = 1.0
+price = 0

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ringmaster_voltane"
+display_name = "Ringmaster Voltane"
+title = "Host of the Thunder Circus"
+bio = "Ladies, gentlemen and lanterns: please remain seated during the lightning."
+chapter = 12
+faction = "The Thunder Circus"
+role = 2
+behaviour = 4
+element = 1
+ultimate = 6
+patterns = PackedStringArray("volley", "cross", "charge")
+weapon = 2
+headgear = 9
+lantern_sides = 6
+paper = Color(0.7529, 0.8627, 1, 1)
+robe = Color(0.6902, 0.1647, 0.2275, 1)
+trim = Color(1, 0.8471, 0.2902, 1)
+scale = 1.4
+girth = 1.1
+health = 170.0
+power = 16.0
+speed = 7.2
+defense = 20.0
+flare = 1.2
+price = 6200

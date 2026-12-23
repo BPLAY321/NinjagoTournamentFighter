@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"herald_umbra"
+display_name = "Herald Umbra"
+title = "Voice of the Dark"
+bio = "Announces the end of the world. Punctually."
+chapter = 16
+faction = "The Eclipse"
+role = 1
+behaviour = 3
+element = 13
+ultimate = 3
+patterns = PackedStringArray()
+weapon = 4
+headgear = 3
+lantern_sides = 6
+paper = Color(0.8157, 0.4392, 0.5333, 1)
+robe = Color(0.102, 0.07843, 0.149, 1)
+trim = Color(0.8784, 0.6902, 0.502, 1)
+scale = 1.1
+girth = 1.05
+health = 130.0
+power = 16.0
+speed = 7.6
+defense = 16.0
+flare = 1.1
+price = 4200

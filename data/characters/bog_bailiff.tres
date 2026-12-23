@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bog_bailiff"
+display_name = "Bog Bailiff"
+title = ""
+bio = "Here about the rent."
+chapter = 7
+faction = "The Peat Barony"
+role = 3
+behaviour = 0
+element = 6
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 6
+headgear = 9
+lantern_sides = 4
+paper = Color(0.7765, 0.8392, 0.5804, 1)
+robe = Color(0.3137, 0.3216, 0.2275, 1)
+trim = Color(0.549, 0.6039, 0.3451, 1)
+scale = 1.0
+girth = 1.0
+health = 56.0
+power = 7.0
+speed = 4.4
+defense = 4.0
+flare = 1.0
+price = 0

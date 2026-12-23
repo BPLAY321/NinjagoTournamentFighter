@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"isk_pleat"
+display_name = "Isk Pleat"
+title = "Letter Carrier"
+bio = "Delivered post through the paper blizzards for nine winters. Never lost a letter."
+chapter = 4
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 3
+ultimate = 4
+patterns = PackedStringArray()
+weapon = 5
+headgear = 1
+lantern_sides = 4
+paper = Color(0.9176, 0.9804, 1, 1)
+robe = Color(0.3569, 0.5255, 0.7216, 1)
+trim = Color(1, 1, 1, 1)
+scale = 0.95
+girth = 0.9
+health = 100.0
+power = 12.0
+speed = 8.0
+defense = 8.0
+flare = 1.1
+price = 1100

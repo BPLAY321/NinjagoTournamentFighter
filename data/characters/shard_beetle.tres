@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shard_beetle"
+display_name = "Shard Beetle"
+title = ""
+bio = "Skitters. Clinks. Bites."
+chapter = 5
+faction = "The Glass Swarm"
+role = 3
+behaviour = 0
+element = 8
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 3
+lantern_sides = 6
+paper = Color(0.9686, 0.7216, 0.8118, 1)
+robe = Color(0.2902, 0.4157, 0.3843, 1)
+trim = Color(0.8471, 0.6588, 0.4078, 1)
+scale = 0.9
+girth = 1.2
+health = 46.0
+power = 7.0
+speed = 5.2
+defense = 3.0
+flare = 1.0
+price = 0

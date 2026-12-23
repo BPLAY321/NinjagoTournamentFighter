@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drip"
+display_name = "Drip"
+title = ""
+bio = "Throws hot wax and apologises for nothing."
+chapter = 1
+faction = "The Tallow Gang"
+role = 3
+behaviour = 1
+element = 0
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 2
+headgear = 5
+lantern_sides = 8
+paper = Color(1, 0.8118, 0.5882, 1)
+robe = Color(0.4902, 0.2902, 0.3569, 1)
+trim = Color(0.851, 0.698, 0.4784, 1)
+scale = 0.85
+girth = 1.0
+health = 30.0
+power = 5.0
+speed = 4.2
+defense = 0.0
+flare = 1.0
+price = 0

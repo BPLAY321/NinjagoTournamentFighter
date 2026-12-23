@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crease_guard"
+display_name = "Crease Guard"
+title = ""
+bio = "Stands very straight."
+chapter = 4
+faction = "The Folded Court"
+role = 3
+behaviour = 0
+element = 3
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 4
+headgear = 0
+lantern_sides = 4
+paper = Color(0.8941, 0.949, 0.9804, 1)
+robe = Color(0.7216, 0.7765, 0.8392, 1)
+trim = Color(0.4863, 0.5961, 0.7059, 1)
+scale = 1.0
+girth = 1.0
+health = 48.0
+power = 7.0
+speed = 4.6
+defense = 3.0
+flare = 1.0
+price = 0

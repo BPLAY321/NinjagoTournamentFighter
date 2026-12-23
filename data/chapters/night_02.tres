@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 2
+title = "The Rust Orchard"
+blurb = "Iron trees, bitter fruit, and a gardener who prunes visitors."
+saga = 0
+backdrop = 1
+floor_sides = 6
+floor_color = Color(0.3647, 0.2667, 0.2, 1)
+inlay_color = Color(0.7098, 0.3961, 0.2275, 1)
+sky_top = Color(0.102, 0.07843, 0.1255, 1)
+sky_horizon = Color(0.3686, 0.2275, 0.1725, 1)
+key_light = Color(1, 0.7255, 0.5412, 1)
+props = PackedStringArray("barrel", "crate", "jar")
+hazard = 6
+hazard_interval = 0.0
+minions = PackedStringArray("scrap_picker", "rust_reaper")
+rival = &"nettle_pike"
+champion = &"old_grafter"
+reward = 390

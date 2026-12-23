@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"umbral_hulk"
+display_name = "Umbral Hulk"
+title = ""
+bio = "A very large absence."
+chapter = 16
+faction = "The Eclipse"
+role = 3
+behaviour = 2
+element = 13
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 3
+headgear = 3
+lantern_sides = 8
+paper = Color(0.7843, 0.3765, 0.4706, 1)
+robe = Color(0.1176, 0.09412, 0.1569, 1)
+trim = Color(0.6275, 0.3137, 0.4392, 1)
+scale = 1.3
+girth = 1.35
+health = 120.0
+power = 13.0
+speed = 3.8
+defense = 14.0
+flare = 1.0
+price = 0

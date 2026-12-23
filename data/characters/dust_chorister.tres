@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dust_chorister"
+display_name = "Dust Chorister"
+title = ""
+bio = "Sings flat. Hits flatter."
+chapter = 6
+faction = "The Moth Choir"
+role = 3
+behaviour = 0
+element = 11
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 7
+lantern_sides = 8
+paper = Color(0.851, 0.8235, 0.902, 1)
+robe = Color(0.4157, 0.3608, 0.4392, 1)
+trim = Color(0.7216, 0.6431, 0.5333, 1)
+scale = 1.0
+girth = 1.0
+health = 50.0
+power = 7.0
+speed = 4.8
+defense = 2.0
+flare = 1.0
+price = 0

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"odile_brine"
+display_name = "Odile Brine"
+title = "Leading Lady"
+bio = "Her theatre sank in the second act. She finished the play."
+chapter = 3
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 4
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 5
+headgear = 12
+lantern_sides = 8
+paper = Color(0.7098, 0.9529, 0.902, 1)
+robe = Color(0.1176, 0.4353, 0.4863, 1)
+trim = Color(0.949, 0.7765, 0.6275, 1)
+scale = 1.0
+girth = 1.0
+health = 105.0
+power = 12.0
+speed = 7.6
+defense = 8.0
+flare = 1.15
+price = 1000

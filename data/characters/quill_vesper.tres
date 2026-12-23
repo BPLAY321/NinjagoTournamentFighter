@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"quill_vesper"
+display_name = "Quill Vesper"
+title = "Junior Archivist"
+bio = "Corrected one footnote. Now the entire library is trying to delete her."
+chapter = 10
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 7
+ultimate = 7
+patterns = PackedStringArray()
+weapon = 2
+headgear = 4
+lantern_sides = 8
+paper = Color(0.8157, 0.8, 1, 1)
+robe = Color(0.2471, 0.2275, 0.5412, 1)
+trim = Color(0.9098, 0.8471, 0.6902, 1)
+scale = 1.0
+girth = 1.0
+health = 104.0
+power = 13.0
+speed = 7.2
+defense = 8.0
+flare = 1.25
+price = 1700

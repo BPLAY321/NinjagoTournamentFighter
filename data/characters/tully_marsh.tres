@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tully_marsh"
+display_name = "Tully Marsh"
+title = "Ferry Hand"
+bio = "Has rowed the same fog for so long that it says good morning."
+chapter = 7
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 4
+ultimate = 1
+patterns = PackedStringArray()
+weapon = 3
+headgear = 2
+lantern_sides = 6
+paper = Color(0.7843, 0.9412, 0.8157, 1)
+robe = Color(0.2941, 0.4157, 0.2902, 1)
+trim = Color(0.7882, 0.6431, 0.4078, 1)
+scale = 1.05
+girth = 1.2
+health = 145.0
+power = 13.0
+speed = 6.4
+defense = 16.0
+flare = 0.9
+price = 1400

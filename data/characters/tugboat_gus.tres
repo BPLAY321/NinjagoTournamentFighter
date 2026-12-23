@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tugboat_gus"
+display_name = "Tugboat Gus"
+title = "Harbour Pilot"
+bio = "Swings an anchor because a hammer felt a bit light."
+chapter = 14
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 4
+ultimate = 1
+patterns = PackedStringArray()
+weapon = 3
+headgear = 2
+lantern_sides = 16
+paper = Color(0.7216, 0.9412, 0.9255, 1)
+robe = Color(0.7529, 0.3137, 0.2275, 1)
+trim = Color(0.9412, 0.9098, 0.8157, 1)
+scale = 1.15
+girth = 1.4
+health = 170.0
+power = 14.0
+speed = 6.2
+defense = 20.0
+flare = 0.9
+price = 2500

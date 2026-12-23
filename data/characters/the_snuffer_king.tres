@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"the_snuffer_king"
+display_name = "The Snuffer King"
+title = "Sovereign of the Wax Court"
+bio = "He wears a crown of extinguished subjects."
+chapter = 15
+faction = "The Wax Court"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 1
+patterns = PackedStringArray("slam", "cross", "summon")
+weapon = 3
+headgear = 6
+lantern_sides = 8
+paper = Color(0.8784, 0.502, 0.5961, 1)
+robe = Color(0.9098, 0.8627, 0.7843, 1)
+trim = Color(0.4157, 0.1647, 0.3529, 1)
+scale = 1.6
+girth = 1.35
+health = 200.0
+power = 18.0
+speed = 6.2
+defense = 26.0
+flare = 1.0
+price = 7800

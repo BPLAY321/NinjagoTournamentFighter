@@ -1,0 +1,144 @@
+extends Screen
+## The Workshop: train stats, buy suits and recruit fighters.
+
+@onready var _stage: FighterStage = %Stage
+@onready var _name: Label = %FighterName
+@onready var _hint: Label = %Hint
+@onready var _tabs: TabContainer = %Tabs
+@onready var _training: VBoxContainer = %TrainingList
+@onready var _wardrobe: VBoxContainer = %SuitList
+@onready var _recruits: VBoxContainer = %RecruitList
+
+var _viewing: String = ""
+
+
+func _ready() -> void:
+	Sound.play_music(&"menu")
+	%Back.pressed.connect(_go_back)
+	%Previous.pressed.connect(_cycle.bind(-1))
+	%Next.pressed.connect(_cycle.bind(1))
+	_viewing = Save.selected
+	_refresh()
+
+
+func _cycle(step: int) -> void:
+	var order: Array[String] = []
+	for fighter in Roster.playable():
+		if Save.is_unlocked(String(fighter.id)):
+			order.append(String(fighter.id))
+	_viewing = order[posmod(order.find(_viewing) + step, order.size())]
+	Sound.play(&"tap")
+	_refresh()
+
+
+func _refresh() -> void:
+	var data := Roster.character(_viewing)
+	_stage.show_fighter(data, Save.worn_suit(_viewing))
+	_name.text = data.display_name
+	_hint.text = ElementLibrary.status_text(data.element)
+	_fill_training()
+	_fill_wardrobe()
+	_fill_recruits()
+
+
+func _clear(list: Node) -> void:
+	for child in list.get_children():
+		child.queue_free()
+
+
+## A paper strip: text on the left, one button on the right.
+func _row(list: Node, heading: String, detail: String, button_text: String, enabled: bool, action: Callable, swatch: Color = Color.TRANSPARENT) -> void:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"RowPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.add_child(row)
+	if swatch.a > 0.0:
+		var chip := ColorRect.new()
+		chip.color = swatch
+		chip.custom_minimum_size = Vector2(14, 0)
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(chip)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override(&"separation", 0)
+	words.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(words)
+	for line: Array in [[heading, &"InkBold"], [detail, &"InkSmall"]]:
+		var label := Label.new()
+		label.text = line[0]
+		label.theme_type_variation = line[1]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(label)
+	var button := Button.new()
+	button.text = button_text
+	button.disabled = not enabled
+	button.custom_minimum_size = Vector2(168, 54)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.pressed.connect(action)
+	row.add_child(button)
+	list.add_child(panel)
+
+
+func _fill_training() -> void:
+	_clear(_training)
+	for stat in Save.STATS:
+		var level := Save.level(_viewing, stat)
+		var cost := Save.upgrade_cost(_viewing, stat)
+		var full := level >= Save.MAX_LEVEL
+		_row(
+			_training, "%s   %d / %d" % [Save.STAT_NAMES[stat], level, Save.MAX_LEVEL], Save.STAT_TEXT[stat] + " per level",
+			"Full" if full else "Train  %s" % grouped(cost), not full and Save.glims >= cost, _train.bind(stat)
+		)
+
+
+func _train(stat: String) -> void:
+	Sound.play(&"buy" if Save.upgrade(_viewing, stat) else &"deny", 0.0)
+	_refresh.call_deferred()
+
+
+func _fill_wardrobe() -> void:
+	_clear(_wardrobe)
+	for suit in Roster.suits:
+		var id := String(suit.id)
+		var owned := Save.owns_suit(_viewing, id)
+		var worn := Save.worn_suit(_viewing) == suit
+		var text := "Wearing" if worn else ("Wear" if owned else "Buy  %s" % grouped(suit.price))
+		var swatch := Roster.character(_viewing).robe.lerp(suit.robe, suit.tint)
+		_row(_wardrobe, suit.display_name, suit.perk, text, not worn and (owned or Save.glims >= suit.price), _dress.bind(id), swatch)
+
+
+func _dress(suit_id: String) -> void:
+	if Save.owns_suit(_viewing, suit_id):
+		Save.wear_suit(_viewing, suit_id)
+		Sound.play(&"tap")
+	else:
+		Sound.play(&"buy" if Save.buy_suit(_viewing, suit_id) else &"deny", 0.0)
+	_refresh.call_deferred()
+
+
+func _fill_recruits() -> void:
+	_clear(_recruits)
+	var locked := Roster.playable().filter(func(c: CharacterData) -> bool: return not Save.is_unlocked(String(c.id)))
+	locked.sort_custom(func(a: CharacterData, b: CharacterData) -> bool: return a.price < b.price)
+	if locked.is_empty():
+		var label := Label.new()
+		label.theme_type_variation = &"InkBold"
+		label.text = "Every fighter has joined you."
+		_recruits.add_child(label)
+		return
+	for fighter: CharacterData in locked:
+		var detail := "%s  ·  %s  ·  %s" % [ElementLibrary.title(fighter.element), fighter.weapon_name(), fighter.ultimate_name()]
+		_row(_recruits, fighter.display_name, detail, "Unlock  %s" % grouped(fighter.price), Save.glims >= fighter.price, _recruit.bind(String(fighter.id)), ElementLibrary.color(fighter.element))
+
+
+func _recruit(id: String) -> void:
+	if Save.unlock(id):
+		Sound.play(&"buy", 0.0)
+		_viewing = id
+	else:
+		Sound.play(&"deny")
+	_refresh.call_deferred()

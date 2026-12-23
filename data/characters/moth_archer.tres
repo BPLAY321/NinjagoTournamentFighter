@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moth_archer"
+display_name = "Moth Archer"
+title = ""
+bio = "Aims for the brightest thing in the room."
+chapter = 6
+faction = "The Moth Choir"
+role = 3
+behaviour = 1
+element = 11
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 2
+headgear = 12
+lantern_sides = 6
+paper = Color(0.902, 0.8627, 0.9608, 1)
+robe = Color(0.3059, 0.2745, 0.4, 1)
+trim = Color(0.7529, 0.6902, 0.5647, 1)
+scale = 0.95
+girth = 0.9
+health = 42.0
+power = 7.0
+speed = 4.6
+defense = 0.0
+flare = 1.0
+price = 0

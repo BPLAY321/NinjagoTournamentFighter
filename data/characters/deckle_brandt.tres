@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deckle_brandt"
+display_name = "Deckle Brandt"
+title = "Torn-Edge Duellist"
+bio = "Every duel leaves him a little more ragged and a great deal more pleased."
+chapter = 4
+faction = "The Folded Court"
+role = 1
+behaviour = 3
+element = 3
+ultimate = 2
+patterns = PackedStringArray()
+weapon = 0
+headgear = 1
+lantern_sides = 4
+paper = Color(0.8392, 0.9333, 1, 1)
+robe = Color(0.9098, 0.8941, 0.8471, 1)
+trim = Color(0.4275, 0.5608, 0.6902, 1)
+scale = 1.0
+girth = 1.0
+health = 112.0
+power = 13.0
+speed = 7.4
+defense = 10.0
+flare = 1.0
+price = 2000

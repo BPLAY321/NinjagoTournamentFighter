@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fold_king_oru"
+display_name = "Fold-King Oru"
+title = "Lord of the Paper Winter"
+bio = "Folded himself a crown, then a court, then a kingdom. Cannot fold himself a friend."
+chapter = 4
+faction = "The Folded Court"
+role = 2
+behaviour = 4
+element = 3
+ultimate = 6
+patterns = PackedStringArray("ring", "volley")
+weapon = 2
+headgear = 6
+lantern_sides = 4
+paper = Color(0.9569, 0.9843, 1, 1)
+robe = Color(0.8471, 0.8863, 0.9333, 1)
+trim = Color(0.7608, 0.2314, 0.2314, 1)
+scale = 1.45
+girth = 1.1
+health = 160.0
+power = 14.0
+speed = 6.4
+defense = 20.0
+flare = 1.2
+price = 4200

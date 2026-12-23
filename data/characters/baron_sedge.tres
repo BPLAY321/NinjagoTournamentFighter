@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"baron_sedge"
+display_name = "Baron Sedge"
+title = "Lord of the Sinking House"
+bio = "His manor sinks one inch a year. He has decided that this is the city's fault."
+chapter = 7
+faction = "The Peat Barony"
+role = 2
+behaviour = 4
+element = 6
+ultimate = 5
+patterns = PackedStringArray("cross", "summon")
+weapon = 7
+headgear = 9
+lantern_sides = 8
+paper = Color(0.7529, 0.8471, 0.502, 1)
+robe = Color(0.1843, 0.2275, 0.149, 1)
+trim = Color(0.7843, 0.6275, 0.3137, 1)
+scale = 1.5
+girth = 1.2
+health = 175.0
+power = 15.0
+speed = 6.0
+defense = 22.0
+flare = 1.0
+price = 5000

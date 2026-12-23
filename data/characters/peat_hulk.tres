@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"peat_hulk"
+display_name = "Peat Hulk"
+title = ""
+bio = "Mostly mud. Entirely cross."
+chapter = 7
+faction = "The Peat Barony"
+role = 3
+behaviour = 2
+element = 10
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 8
+lantern_sides = 6
+paper = Color(0.8471, 0.7216, 0.7843, 1)
+robe = Color(0.298, 0.2353, 0.1804, 1)
+trim = Color(0.4863, 0.5412, 0.2902, 1)
+scale = 1.25
+girth = 1.45
+health = 88.0
+power = 10.0
+speed = 3.5
+defense = 10.0
+flare = 1.0
+price = 0

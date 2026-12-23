@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"halley_marlin"
+display_name = "Halley Marlin"
+title = "Star Fisher"
+bio = "One harpoon, one line, one very large comet that got away."
+chapter = 14
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 12
+ultimate = 4
+patterns = PackedStringArray()
+weapon = 4
+headgear = 11
+lantern_sides = 6
+paper = Color(1, 0.9412, 0.7216, 1)
+robe = Color(0.1373, 0.3137, 0.4784, 1)
+trim = Color(1, 0.6039, 0.4157, 1)
+scale = 1.0
+girth = 1.0
+health = 110.0
+power = 14.0
+speed = 7.8
+defense = 10.0
+flare = 1.15
+price = 2400

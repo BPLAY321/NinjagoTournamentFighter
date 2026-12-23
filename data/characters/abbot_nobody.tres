@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"abbot_nobody"
+display_name = "Abbot Nobody"
+title = "Master of the Mirror Monastery"
+bio = "Achieved perfect emptiness. It was hungry."
+chapter = 13
+faction = "The Unreflected"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 7
+patterns = PackedStringArray("charge", "ring", "hunt")
+weapon = 8
+headgear = 10
+lantern_sides = 8
+paper = Color(0.9412, 0.6275, 0.6902, 1)
+robe = Color(0.7843, 0.8, 0.8471, 1)
+trim = Color(0.2275, 0.1255, 0.1882, 1)
+scale = 1.45
+girth = 1.2
+health = 180.0
+power = 17.0
+speed = 7.0
+defense = 22.0
+flare = 1.2
+price = 6800

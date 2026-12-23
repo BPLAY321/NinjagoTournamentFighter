@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lune_dapple"
+display_name = "Lune Dapple"
+title = "Choir Defector"
+bio = "Sang alto until she realised what the hymn was for."
+chapter = 6
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 11
+ultimate = 7
+patterns = PackedStringArray()
+weapon = 5
+headgear = 7
+lantern_sides = 16
+paper = Color(0.9373, 0.902, 1, 1)
+robe = Color(0.4275, 0.3529, 0.549, 1)
+trim = Color(0.9686, 0.8431, 0.6902, 1)
+scale = 1.0
+girth = 1.0
+health = 102.0
+power = 12.0
+speed = 7.8
+defense = 8.0
+flare = 1.2
+price = 1300

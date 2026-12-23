@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gloamer"
+display_name = "Gloamer"
+title = ""
+bio = "What is left when a lantern forgets itself."
+chapter = 16
+faction = "The Eclipse"
+role = 3
+behaviour = 0
+element = 13
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 1
+headgear = 5
+lantern_sides = 6
+paper = Color(0.8471, 0.5333, 0.5961, 1)
+robe = Color(0.1412, 0.102, 0.1882, 1)
+trim = Color(0.5412, 0.2902, 0.3765, 1)
+scale = 1.0
+girth = 1.0
+health = 62.0
+power = 10.0
+speed = 5.6
+defense = 4.0
+flare = 1.0
+price = 0

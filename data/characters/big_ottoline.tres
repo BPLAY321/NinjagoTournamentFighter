@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"big_ottoline"
+display_name = "Big Ottoline"
+title = "Strongwoman"
+bio = "Lifts a piano every morning. Plays it with the other hand."
+chapter = 12
+faction = "The Thunder Circus"
+role = 1
+behaviour = 3
+element = 9
+ultimate = 1
+patterns = PackedStringArray()
+weapon = 3
+headgear = 1
+lantern_sides = 8
+paper = Color(1, 0.8784, 0.6902, 1)
+robe = Color(0.2275, 0.3529, 0.6275, 1)
+trim = Color(0.9412, 0.7529, 0.251, 1)
+scale = 1.2
+girth = 1.35
+health = 165.0
+power = 14.0
+speed = 6.2
+defense = 20.0
+flare = 0.9
+price = 3100

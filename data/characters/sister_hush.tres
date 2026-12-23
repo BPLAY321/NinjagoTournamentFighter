@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sister_hush"
+display_name = "Sister Hush"
+title = "Silencer"
+bio = "Has not spoken in eleven years. Has never needed to."
+chapter = 6
+faction = "The Moth Choir"
+role = 1
+behaviour = 3
+element = 11
+ultimate = 6
+patterns = PackedStringArray()
+weapon = 1
+headgear = 5
+lantern_sides = 6
+paper = Color(0.8471, 0.8, 1, 1)
+robe = Color(0.2275, 0.2039, 0.3137, 1)
+trim = Color(0.7882, 0.7216, 0.6275, 1)
+scale = 1.0
+girth = 1.0
+health = 108.0
+power = 13.0
+speed = 8.0
+defense = 8.0
+flare = 1.1
+price = 2300

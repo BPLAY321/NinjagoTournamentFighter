@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"madam_tallow"
+display_name = "Madam Tallow"
+title = "Candle Baroness"
+bio = "Owns every candle in the market. A city without a sun is the best thing that ever happened to her."
+chapter = 1
+faction = "The Tallow Gang"
+role = 2
+behaviour = 4
+element = 0
+ultimate = 4
+patterns = PackedStringArray("slam", "hunt")
+weapon = 6
+headgear = 6
+lantern_sides = 8
+paper = Color(1, 0.7216, 0.4667, 1)
+robe = Color(0.4196, 0.1216, 0.2706, 1)
+trim = Color(0.9647, 0.8353, 0.5412, 1)
+scale = 1.35
+girth = 1.4
+health = 150.0
+power = 14.0
+speed = 6.2
+defense = 20.0
+flare = 1.0
+price = 3500

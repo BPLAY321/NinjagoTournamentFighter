@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nocturne"
+display_name = "Nocturne"
+title = "Mother's Last Shadow"
+bio = "Eclipse made her out of leftovers. She turned out better than the original."
+chapter = 16
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 13
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 7
+headgear = 12
+lantern_sides = 8
+paper = Color(1, 0.6902, 0.7529, 1)
+robe = Color(0.1647, 0.1098, 0.2196, 1)
+trim = Color(0.7529, 0.2902, 0.4157, 1)
+scale = 1.0
+girth = 1.0
+health = 112.0
+power = 16.0
+speed = 7.8
+defense = 10.0
+flare = 1.15
+price = 3400

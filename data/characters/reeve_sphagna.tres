@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"reeve_sphagna"
+display_name = "Reeve Sphagna"
+title = "Tax Collector"
+bio = "Collects a tenth of everything. Including breath."
+chapter = 7
+faction = "The Peat Barony"
+role = 1
+behaviour = 3
+element = 10
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 6
+headgear = 9
+lantern_sides = 8
+paper = Color(0.8784, 0.7529, 0.8784, 1)
+robe = Color(0.2902, 0.2902, 0.1725, 1)
+trim = Color(0.6588, 0.7529, 0.4392, 1)
+scale = 1.0
+girth = 1.0
+health = 125.0
+power = 13.0
+speed = 6.6
+defense = 14.0
+flare = 1.0
+price = 2400

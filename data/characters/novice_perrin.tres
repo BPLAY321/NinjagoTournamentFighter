@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"novice_perrin"
+display_name = "Novice Perrin"
+title = "Reluctant Monk"
+bio = "Took a vow of peace. Has read the small print very carefully."
+chapter = 13
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 12
+ultimate = 3
+patterns = PackedStringArray()
+weapon = 8
+headgear = 0
+lantern_sides = 16
+paper = Color(1, 0.9569, 0.8157, 1)
+robe = Color(0.7843, 0.4784, 0.2275, 1)
+trim = Color(0.5412, 0.2275, 0.1647, 1)
+scale = 0.98
+girth = 1.0
+health = 118.0
+power = 14.0
+speed = 7.6
+defense = 12.0
+flare = 1.15
+price = 2300

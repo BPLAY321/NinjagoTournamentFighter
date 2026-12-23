@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bodkin_rudd"
+display_name = "Bodkin Rudd"
+title = "Pot Mender"
+bio = "Fixes kettles by day. Fixes arguments with the same hammer by night."
+chapter = 1
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 9
+ultimate = 1
+patterns = PackedStringArray()
+weapon = 3
+headgear = 13
+lantern_sides = 4
+paper = Color(1, 0.8863, 0.6588, 1)
+robe = Color(0.302, 0.3647, 0.4196, 1)
+trim = Color(0.851, 0.6039, 0.2078, 1)
+scale = 1.05
+girth = 1.25
+health = 150.0
+power = 13.0
+speed = 6.3
+defense = 18.0
+flare = 0.9
+price = 0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SuitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/suit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"comet"
+display_name = "Comet Regalia"
+perk = "+12% power"
+price = 1300
+tint = 0.75
+robe = Color(0.1725, 0.1843, 0.4784, 1)
+trim = Color(1, 0.9412, 0.7216, 1)
+mantle = 2
+metallic = 0.35
+headgear = 10
+power_mult = 1.12

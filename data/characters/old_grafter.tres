@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_grafter"
+display_name = "Old Grafter"
+title = "Warden of the Rust Orchard"
+bio = "Joins living flame to scrap iron and calls the result fruit."
+chapter = 2
+faction = "The Grafters"
+role = 2
+behaviour = 4
+element = 9
+ultimate = 1
+patterns = PackedStringArray("slam", "cross")
+weapon = 3
+headgear = 7
+lantern_sides = 8
+paper = Color(0.9412, 0.6588, 0.3765, 1)
+robe = Color(0.4314, 0.2314, 0.1333, 1)
+trim = Color(0.7216, 0.7686, 0.4157, 1)
+scale = 1.45
+girth = 1.35
+health = 170.0
+power = 14.0
+speed = 5.8
+defense = 24.0
+flare = 0.9
+price = 3800

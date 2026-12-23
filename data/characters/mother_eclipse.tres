@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mother_eclipse"
+display_name = "Mother Eclipse"
+title = "She Who Put It Out"
+bio = "The sun was too loud. She only wanted everybody to sleep."
+chapter = 16
+faction = "The Eclipse"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 6
+patterns = PackedStringArray("hunt", "ring", "volley", "summon")
+weapon = 2
+headgear = 10
+lantern_sides = 16
+paper = Color(1, 0.5333, 0.5961, 1)
+robe = Color(0.07059, 0.04706, 0.1098, 1)
+trim = Color(0.9412, 0.7843, 0.5647, 1)
+scale = 1.65
+girth = 1.15
+health = 195.0
+power = 16.0
+speed = 7.0
+defense = 26.0
+flare = 1.3
+price = 9000

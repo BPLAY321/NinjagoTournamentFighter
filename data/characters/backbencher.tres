@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"backbencher"
+display_name = "Backbencher"
+title = ""
+bio = "Woke up specially to object."
+chapter = 11
+faction = "The Fungal Parliament"
+role = 3
+behaviour = 2
+element = 10
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 3
+headgear = 8
+lantern_sides = 8
+paper = Color(0.9098, 0.7529, 0.8471, 1)
+robe = Color(0.4157, 0.2902, 0.3529, 1)
+trim = Color(0.7843, 0.6588, 0.502, 1)
+scale = 1.2
+girth = 1.45
+health = 98.0
+power = 11.0
+speed = 3.6
+defense = 10.0
+flare = 1.0
+price = 0

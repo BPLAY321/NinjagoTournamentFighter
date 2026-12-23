@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 16
+title = "The Last Night"
+blurb = "One lamp left. It is you."
+saga = 1
+backdrop = 15
+floor_sides = 32
+floor_color = Color(0.1373, 0.102, 0.1882, 1)
+inlay_color = Color(0.8157, 0.3137, 0.4157, 1)
+sky_top = Color(0.01176, 0.007843, 0.03137, 1)
+sky_horizon = Color(0.2275, 0.0549, 0.1333, 1)
+key_light = Color(1, 0.6039, 0.6275, 1)
+props = PackedStringArray("statue", "crystal", "lantern")
+hazard = 13
+hazard_interval = 5.0
+minions = PackedStringArray("gloamer", "umbral_hulk")
+rival = &"herald_umbra"
+champion = &"mother_eclipse"
+reward = 1370

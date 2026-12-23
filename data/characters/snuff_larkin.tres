@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snuff_larkin"
+display_name = "Snuff Larkin"
+title = "Lamp Thief"
+bio = "Steals light for a living and has never once been caught holding it."
+chapter = 1
+faction = "The Tallow Gang"
+role = 1
+behaviour = 3
+element = 7
+ultimate = 2
+patterns = PackedStringArray()
+weapon = 1
+headgear = 5
+lantern_sides = 6
+paper = Color(0.7137, 0.6902, 1, 1)
+robe = Color(0.1686, 0.1529, 0.251, 1)
+trim = Color(0.5529, 0.4863, 0.8784, 1)
+scale = 1.0
+girth = 1.0
+health = 105.0
+power = 12.0
+speed = 8.0
+defense = 8.0
+flare = 1.0
+price = 1400

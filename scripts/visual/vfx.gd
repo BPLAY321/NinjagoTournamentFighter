@@ -1,0 +1,255 @@
+class_name Vfx
+extends RefCounted
+## One-shot elemental effects. GPUParticles3D for sparks and shards, tweened meshes for shockwaves.
+
+static var _processes: Dictionary = {}
+static var _sparks: Dictionary = {}
+
+
+static func clear() -> void:
+	_processes.clear()
+	_sparks.clear()
+
+
+## Sparks in the element's colours. Each element drifts, falls or scatters its own way.
+static func burst(parent: Node3D, at: Vector3, element: int, amount: int = 18, power: float = 1.0) -> void:
+	_emit(parent, at, _process_for(element, power), _spark_mesh(element), amount, 0.7)
+
+
+## Solid chunks of a broken prop or a fallen lantern.
+static func shards(parent: Node3D, at: Vector3, color: Color, amount: int = 14, size: float = 0.16) -> void:
+	var key := "shards"
+	if not _processes.has(key):
+		var process := ParticleProcessMaterial.new()
+		process.direction = Vector3.UP
+		process.spread = 70.0
+		process.initial_velocity_min = 3.0
+		process.initial_velocity_max = 7.5
+		process.gravity = Vector3(0, -18, 0)
+		process.angle_min = -180.0
+		process.angle_max = 180.0
+		process.angular_velocity_min = -420.0
+		process.angular_velocity_max = 420.0
+		process.scale_min = 0.5
+		process.scale_max = 1.3
+		process.scale_curve = _fade_curve()
+		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		process.emission_sphere_radius = 0.35
+		_processes[key] = process
+	var mesh_key := "shard%s%.2f" % [color.to_html(), size]
+	if not _sparks.has(mesh_key):
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(size, size * 0.6, size * 0.8)
+		mesh.material = MeshKit.lacquer(color)
+		_sparks[mesh_key] = mesh
+	_emit(parent, at, _processes[key], _sparks[mesh_key], amount, 0.85)
+
+
+## A looping trickle of sparks that follows `host`. The caller frees it.
+static func aura(host: Node3D, element: int, amount: int = 24) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	particles.amount = _scaled(amount)
+	particles.lifetime = 0.8
+	particles.process_material = _process_for(element, 0.55)
+	particles.draw_pass_1 = _spark_mesh(element)
+	particles.position = Vector3.UP * 0.7
+	host.add_child(particles)
+	return particles
+
+
+## Expanding ring on the floor.
+static func ring(parent: Node3D, at: Vector3, color: Color, radius: float, seconds: float = 0.4) -> void:
+	var material := MeshKit.make_light(Color(color, 0.95))
+	var instance := MeshKit.add(parent, MeshKit.ring(1.0, 0.16, 32), material, Vector3.ZERO, Vector3.ZERO, Vector3(0.1, 0.5, 0.1))
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.global_position = at + Vector3.UP * 0.12
+	var tween := instance.create_tween().set_parallel()
+	tween.tween_property(instance, "scale", Vector3(radius, 1.4, radius), seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_property(material, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(instance.queue_free)
+
+
+## Pillar of light, for spawns, landings and strikes from above.
+static func pillar(parent: Node3D, at: Vector3, color: Color, radius: float = 0.6, seconds: float = 0.45) -> void:
+	var material := MeshKit.make_light(Color(color, 0.8))
+	var instance := MeshKit.add(parent, MeshKit.prism(radius * 0.7, radius, 9.0, 12), material)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.global_position = at + Vector3.UP * 4.4
+	var tween := instance.create_tween().set_parallel()
+	tween.tween_property(instance, "scale", Vector3(0.05, 1.0, 0.05), seconds).set_ease(Tween.EASE_IN)
+	tween.tween_property(material, "albedo_color:a", 0.0, seconds)
+	tween.chain().tween_callback(instance.queue_free)
+
+
+## Jagged line of light between two points.
+static func arc(parent: Node3D, from: Vector3, to: Vector3, color: Color) -> void:
+	var material := MeshKit.make_light(Color(color, 1.0))
+	var root := Node3D.new()
+	parent.add_child(root)
+	var steps := 5
+	var previous := from
+	for i in range(1, steps + 1):
+		var next := from.lerp(to, float(i) / steps)
+		if i < steps:
+			next += Vector3(randf_range(-0.35, 0.35), randf_range(-0.3, 0.3), randf_range(-0.35, 0.35))
+		var length := previous.distance_to(next)
+		if length > 0.02:
+			var piece := MeshKit.add(root, MeshKit.box(Vector3(0.07, 0.07, 1.0)), material)
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var up := Vector3.RIGHT if absf((next - previous).normalized().y) > 0.95 else Vector3.UP
+			piece.look_at_from_position((previous + next) * 0.5, next, up)
+			piece.scale = Vector3(1, 1, length)
+		previous = next
+	var tween := root.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.22)
+	tween.tween_callback(root.queue_free)
+
+
+static func number(parent: Node3D, at: Vector3, text: String, color: Color, big: bool = false) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font = preload("res://assets/fonts/Skranji-Bold.ttf")
+	label.font_size = 88 if big else 60
+	label.outline_size = 18
+	label.pixel_size = 0.007
+	label.modulate = color
+	label.outline_modulate = Color("1b1020")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	parent.add_child(label)
+	label.global_position = at + Vector3(randf_range(-0.3, 0.3), 0.2, 0)
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "position:y", label.position.y + 1.1, 0.6).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, 0.25).set_delay(0.35)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.25).set_delay(0.35)
+	tween.chain().tween_callback(label.queue_free)
+
+
+## Draws every effect once behind the intro card, so phones compile the
+## shaders before the fight instead of stuttering on the first hit.
+static func prewarm(parent: Node3D, at: Vector3, elements: Array[int]) -> void:
+	for element in elements:
+		burst(parent, at, element, 4, 0.3)
+		ring(parent, at, ElementLibrary.color(element), 0.5)
+	pillar(parent, at, Color(1, 1, 1, 0.2), 0.1)
+	shards(parent, at, Color("6b4226"), 3)
+	number(parent, at, "0", Color(1, 1, 1, 0.05))
+
+
+static func _emit(parent: Node3D, at: Vector3, process: ParticleProcessMaterial, mesh: Mesh, amount: int, life: float) -> void:
+	var particles := GPUParticles3D.new()
+	particles.amount = _scaled(amount)
+	particles.lifetime = life
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	particles.process_material = process
+	particles.draw_pass_1 = mesh
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(particles)
+	particles.global_position = at
+	particles.emitting = true
+	var tween := particles.create_tween()
+	tween.tween_interval(life + 0.2)
+	tween.tween_callback(particles.queue_free)
+
+
+static func _scaled(amount: int) -> int:
+	return maxi(3, amount if Game.is_high_quality() else amount / 2)
+
+
+static func _process_for(element: int, power: float) -> ParticleProcessMaterial:
+	var key := "%d,%.2f" % [element, power]
+	if _processes.has(key):
+		return _processes[key]
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.3
+	process.direction = Vector3.UP
+	process.spread = 180.0
+	var slow := 2.5
+	var fast := 7.0
+	process.gravity = Vector3(0, -4, 0)
+	process.damping_min = 2.0
+	process.damping_max = 5.0
+	match element:
+		ElementLibrary.Element.FLAME, ElementLibrary.Element.LUMEN:
+			process.gravity = Vector3(0, 7, 0)
+		ElementLibrary.Element.STORM:
+			slow = 7.0
+			fast = 13.0
+			process.damping_min = 14.0
+			process.damping_max = 20.0
+		ElementLibrary.Element.STONE, ElementLibrary.Element.BRASS, ElementLibrary.Element.GLASS:
+			process.gravity = Vector3(0, -20, 0)
+			process.spread = 75.0
+		ElementLibrary.Element.FROST:
+			process.gravity = Vector3(0, -1.5, 0)
+		ElementLibrary.Element.TIDE, ElementLibrary.Element.INK:
+			process.gravity = Vector3(0, -14, 0)
+			process.spread = 85.0
+			fast = 8.0
+		ElementLibrary.Element.GALE, ElementLibrary.Element.ECHO:
+			process.gravity = Vector3(0, 1.5, 0)
+			process.tangential_accel_min = 18.0
+			process.tangential_accel_max = 26.0
+		ElementLibrary.Element.VOID:
+			process.gravity = Vector3(0, 2, 0)
+			process.radial_accel_min = -16.0
+			process.radial_accel_max = -10.0
+		_:
+			process.gravity = Vector3(0, -2.5, 0)
+	process.initial_velocity_min = slow * power
+	process.initial_velocity_max = fast * power
+	process.angle_min = -180.0
+	process.angle_max = 180.0
+	process.angular_velocity_min = -200.0
+	process.angular_velocity_max = 200.0
+	process.scale_min = 0.5
+	process.scale_max = 1.25
+	process.scale_curve = _fade_curve()
+	var gradient := Gradient.new()
+	gradient.set_color(0, ElementLibrary.accent(element))
+	gradient.set_color(1, Color(ElementLibrary.color(element), 0.0))
+	gradient.add_point(0.4, ElementLibrary.color(element))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = gradient
+	process.color_ramp = ramp
+	_processes[key] = process
+	return process
+
+
+static func _spark_mesh(element: int) -> Mesh:
+	var hard := element in [
+		ElementLibrary.Element.STONE, ElementLibrary.Element.BRASS, ElementLibrary.Element.GLASS,
+		ElementLibrary.Element.FROST, ElementLibrary.Element.STORM,
+	]
+	var key := "hard" if hard else "soft"
+	if not _sparks.has(key):
+		var material := MeshKit.make_light(Color.WHITE)
+		var mesh: PrimitiveMesh
+		if hard:
+			var prism := PrismMesh.new()
+			prism.size = Vector3(0.13, 0.26, 0.07)
+			mesh = prism
+		else:
+			material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			material.billboard_keep_scale = true
+			material.albedo_texture = MeshKit.soft_dot()
+			var quad := QuadMesh.new()
+			quad.size = Vector2.ONE * 0.42
+			mesh = quad
+		mesh.material = material
+		_sparks[key] = mesh
+	return _sparks[key]
+
+
+static func _fade_curve() -> CurveTexture:
+	if not _processes.has("curve"):
+		var curve := Curve.new()
+		curve.add_point(Vector2(0.0, 1.0))
+		curve.add_point(Vector2(0.55, 0.8))
+		curve.add_point(Vector2(1.0, 0.0))
+		var texture := CurveTexture.new()
+		texture.curve = curve
+		_processes["curve"] = texture
+	return _processes["curve"]

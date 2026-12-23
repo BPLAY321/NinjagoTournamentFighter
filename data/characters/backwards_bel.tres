@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"backwards_bel"
+display_name = "Backwards Bel"
+title = "The Wrong Reflection"
+bio = "Left-handed. Left behind. Left the mirror."
+chapter = 13
+faction = "The Unreflected"
+role = 1
+behaviour = 3
+element = 13
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 0
+headgear = 1
+lantern_sides = 6
+paper = Color(1, 0.6039, 0.6588, 1)
+robe = Color(0.5412, 0.6275, 0.6902, 1)
+trim = Color(0.1647, 0.102, 0.1647, 1)
+scale = 1.0
+girth = 1.0
+health = 118.0
+power = 15.0
+speed = 7.8
+defense = 10.0
+flare = 1.1
+price = 3300

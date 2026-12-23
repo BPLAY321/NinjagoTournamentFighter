@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bracken_cap"
+display_name = "Bracken Cap"
+title = "Forager"
+bio = "Knows which mushrooms are edible. Learned the hard way, mostly."
+chapter = 11
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 10
+ultimate = 6
+patterns = PackedStringArray()
+weapon = 6
+headgear = 8
+lantern_sides = 16
+paper = Color(1, 0.8471, 0.9412, 1)
+robe = Color(0.4784, 0.2902, 0.2275, 1)
+trim = Color(0.9412, 0.8784, 0.7529, 1)
+scale = 0.95
+girth = 1.1
+health = 125.0
+power = 13.0
+speed = 6.9
+defense = 12.0
+flare = 1.1
+price = 1800

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blot"
+display_name = "Blot"
+title = ""
+bio = "A mistake that learned to walk."
+chapter = 10
+faction = "The Redaction Office"
+role = 3
+behaviour = 0
+element = 7
+ultimate = 0
+patterns = PackedStringArray()
+weapon = 8
+headgear = 0
+lantern_sides = 16
+paper = Color(0.6667, 0.6431, 0.8784, 1)
+robe = Color(0.149, 0.1412, 0.2275, 1)
+trim = Color(0.4157, 0.3922, 0.6902, 1)
+scale = 0.9
+girth = 1.25
+health = 54.0
+power = 8.0
+speed = 5.0
+defense = 3.0
+flare = 1.0
+price = 0

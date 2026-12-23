@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SuitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/suit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harvest"
+display_name = "Harvest Wrap"
+perk = "+30% Glims"
+price = 900
+tint = 0.6
+robe = Color(0.7882, 0.5412, 0.2275, 1)
+trim = Color(0.498, 0.6275, 0.2902, 1)
+mantle = 3
+metallic = 0.0
+headgear = 2
+glim_mult = 1.3

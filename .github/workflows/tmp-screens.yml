@@ -1,0 +1,24 @@
+name: tmp-screens
+on:
+  push:
+    branches: ["arena/129a0814-ninjagotournamentfighter"]
+permissions:
+  contents: write
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
+          curl -fsSL --retry 5 -o g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q g.zip && rm g.zip && mv Godot_v4.3* /tmp/godot
+          /tmp/godot --headless --path . --import > /dev/null 2>&1 || true
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1100 /tmp/godot --path . --rendering-method mobile --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 res://tests/shots.tscn 2>&1 | tee /tmp/log.txt | tail -60 || true
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          put() { jq -n --rawfile c <(base64 -w0 "$1") '{content:$c,encoding:"base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha; }
+          D=$(dirname "$(find ~/.local/share/godot -name menu.jpg | head -1)"); cd "$D" && tar cf /tmp/shots.tar *.jpg; cp /tmp/log.txt . 2>/dev/null
+          echo "::notice title=shots::$(put /tmp/shots.tar)"; echo "::notice title=log::$(put /tmp/log.txt)"

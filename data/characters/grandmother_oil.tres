@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grandmother_oil"
+display_name = "Grandmother Oil"
+title = "Keeper of the First Lamp"
+bio = "Has been burning for two hundred years. Will tell you about all of them if you let her sit down."
+chapter = 1
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 12
+ultimate = 6
+patterns = PackedStringArray()
+weapon = 2
+headgear = 2
+lantern_sides = 16
+paper = Color(1, 0.9412, 0.7608, 1)
+robe = Color(0.4824, 0.4157, 0.2902, 1)
+trim = Color(1, 0.9529, 0.8157, 1)
+scale = 0.95
+girth = 1.1
+health = 110.0
+power = 13.0
+speed = 6.6
+defense = 12.0
+flare = 1.35
+price = 1800
