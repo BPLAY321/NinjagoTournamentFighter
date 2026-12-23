@@ -177,7 +177,7 @@ func _aim_assist() -> void:
 	var best_score := INF
 	for enemy in arena.fighters_against(self):
 		var distance := flat_distance_to(enemy.global_position)
-		if distance > LOCK_ON_RANGE + attack_reach() * 0.5:
+		if distance > (CharacterData.SHOT_RANGE if data.shoots() else LOCK_ON_RANGE + attack_reach() * 0.5):
 			continue
 		var alignment := facing.dot(direction_to_flat(enemy.global_position))
 		if alignment < 0.1 and distance > 2.4:

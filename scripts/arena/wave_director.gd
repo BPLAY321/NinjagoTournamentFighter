@@ -79,7 +79,7 @@ func _endless_wave(number: int) -> Dictionary:
 	for i in count:
 		foes.append(StringName(source.minions[1] if i % 3 == 2 else source.minions[0]))
 	var detail := "Champion wave" if number % 5 == 0 else ("A rival steps in" if number % 5 == 3 else source.title)
-	return {"round": number, "title": "Wave %d" % number, "detail": detail, "foes": foes}
+	return {"round": number, "title": tr("Wave %d") % number, "detail": detail, "foes": foes}
 
 
 func _next_wave(delay: float) -> void:

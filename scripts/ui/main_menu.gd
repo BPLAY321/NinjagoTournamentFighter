@@ -11,9 +11,7 @@ func _ready() -> void:
 	Sound.play_music(&"menu")
 	_stage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
 	_fighter.text = Save.selected_character().display_name
-	_record.text = "Nights won: %d of %d" % [Save.nights_cleared, Roster.chapters.size()]
-	if Save.best_wave > 0:
-		_record.text += "     Best wave: %d" % Save.best_wave
+	_retranslate()
 	%Tournament.pressed.connect(_open.bind(Game.BRACKET))
 	%Fighters.pressed.connect(_open.bind(Game.SELECT))
 	%Workshop.pressed.connect(_open.bind(Game.SHOP))
@@ -23,6 +21,12 @@ func _ready() -> void:
 	%SettingsButton.pressed.connect(func() -> void:
 		Sound.play(&"tap")
 		_settings.open())
+
+
+func _retranslate() -> void:
+	_record.text = tr("Nights won: %d of %d") % [Save.nights_cleared, Roster.chapters.size()]
+	if Save.best_wave > 0:
+		_record.text += "     " + tr("Best wave: %d") % Save.best_wave
 
 
 func _open(path: String) -> void:

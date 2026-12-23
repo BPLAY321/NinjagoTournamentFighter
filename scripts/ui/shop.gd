@@ -90,8 +90,8 @@ func _fill_training() -> void:
 		var cost := Save.upgrade_cost(_viewing, stat)
 		var full := level >= Save.MAX_LEVEL
 		_row(
-			_training, "%s   %d / %d" % [Save.STAT_NAMES[stat], level, Save.MAX_LEVEL], Save.STAT_TEXT[stat] + " per level",
-			"Full" if full else "Train  %s" % grouped(cost), not full and Save.glims >= cost, _train.bind(stat)
+			_training, "%s   %d / %d" % [tr(Save.STAT_NAMES[stat]), level, Save.MAX_LEVEL], tr("%s per level") % tr(Save.STAT_TEXT[stat]),
+			"Full" if full else tr("Train  %s") % grouped(cost), not full and Save.glims >= cost, _train.bind(stat)
 		)
 
 
@@ -106,8 +106,8 @@ func _fill_wardrobe() -> void:
 		var id := String(suit.id)
 		var owned := Save.owns_suit(_viewing, id)
 		var worn := Save.worn_suit(_viewing) == suit
-		var text := "Wearing" if worn else ("Wear" if owned else "Buy  %s" % grouped(suit.price))
-		var swatch := Roster.character(_viewing).robe.lerp(suit.robe, suit.tint)
+		var text := "Wearing" if worn else ("Wear" if owned else tr("Buy  %s") % grouped(suit.price))
+		var swatch := Roster.character(_viewing).look.main.lerp(suit.robe, suit.tint)
 		_row(_wardrobe, suit.display_name, suit.perk, text, not worn and (owned or Save.glims >= suit.price), _dress.bind(id), swatch)
 
 
@@ -131,8 +131,8 @@ func _fill_recruits() -> void:
 		_recruits.add_child(label)
 		return
 	for fighter: CharacterData in locked:
-		var detail := "%s  ·  %s  ·  %s" % [ElementLibrary.title(fighter.element), fighter.weapon_name(), fighter.ultimate_name()]
-		_row(_recruits, fighter.display_name, detail, "Unlock  %s" % grouped(fighter.price), Save.glims >= fighter.price, _recruit.bind(String(fighter.id)), ElementLibrary.color(fighter.element))
+		var detail := "%s  ·  %s  ·  %s" % [tr(ElementLibrary.title(fighter.element)), tr(fighter.weapon_name()), tr(fighter.ultimate_name())]
+		_row(_recruits, fighter.display_name, detail, tr("Unlock  %s") % grouped(fighter.price), Save.glims >= fighter.price, _recruit.bind(String(fighter.id)), ElementLibrary.color(fighter.element))
 
 
 func _recruit(id: String) -> void:

@@ -19,15 +19,15 @@ func show_result(result: Dictionary) -> void:
 	var number: int = result["chapter"]
 	_next.hide()
 	if Game.mode == Game.Mode.ENDLESS:
-		_title.text = "Wave %d" % result["wave"]
-		_story.text = "A new best. The vigil remembers." if result["new_best"] else "The vigil ends here. Your best is wave %d." % Save.best_wave
+		_title.text = tr("Wave %d") % result["wave"]
+		_story.text = "A new best. The vigil remembers." if result["new_best"] else tr("The vigil ends here. Your best is wave %d.") % Save.best_wave
 	elif won:
-		_title.text = "Night %d won" % number
+		_title.text = tr("Night %d won") % number
 		var chapter := Roster.chapter(number)
-		_story.text = "%s bows to you." % Roster.character(chapter.champion).display_name
+		_story.text = tr("%s bows to you.") % tr(Roster.character(chapter.champion).display_name)
 		if number < Roster.chapters.size():
 			_next.show()
-			_next.text = "Night %d" % (number + 1)
+			_next.text = tr("Night %d") % (number + 1)
 			_next.pressed.connect(func() -> void: Game.start_tournament(number + 1))
 		else:
 			_story.text = "The sun comes up over the city."
@@ -39,7 +39,7 @@ func show_result(result: Dictionary) -> void:
 	_row("Glims picked up", Screen.grouped(result["glims"]))
 	_row("Vigil bonus" if Game.mode == Game.Mode.ENDLESS else "Purse", Screen.grouped(result["bonus"]))
 	_row("Knockouts", str(result["knockouts"]))
-	_row("Longest chain", "%d hits" % result["best_chain"])
+	_row("Longest chain", tr("%d hits") % result["best_chain"])
 	show()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)

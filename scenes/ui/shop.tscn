@@ -86,7 +86,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Hint"
 horizontal_alignment = 1
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="Switch" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
 layout_mode = 2

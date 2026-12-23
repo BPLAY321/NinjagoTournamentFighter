@@ -27,6 +27,7 @@ func _ready() -> void:
 func _run() -> void:
 	_test_data()
 	_test_save()
+	await _test_languages()
 	await _test_rigs()
 	await _test_screens()
 	await _test_touch_controls()
@@ -59,11 +60,24 @@ func _test_data() -> void:
 	for character in Roster.characters:
 		_check(not names.has(character.display_name), "duplicate name %s" % character.display_name)
 		names[character.display_name] = true
+		_check(CharacterData.MODELS.has(character.weapon_model) and WeaponForge.MODELS.has(character.weapon_model) and FighterRig.COMBOS.has(character.weapon_model), "%s has a known weapon" % character.id)
+		_check(character.look != null and character.portrait >= 0, "%s has a look and a portrait" % character.id)
+		if character.look != null:
+			for piece in character.look.hair:
+				_check(AnimeBody.has_piece("hair_", piece), "%s: hair piece %s exists" % [character.id, piece])
+			for piece in character.look.outfit:
+				_check(AnimeBody.has_piece("wear_", piece), "%s: outfit piece %s exists" % [character.id, piece])
 		_check(character.health > 0 and character.power > 0 and character.speed > 0, "%s has valid stats" % character.id)
 		if character.role == CharacterData.Role.BOSS:
 			_check(not character.patterns.is_empty(), "%s has patterns" % character.id)
 		if character.is_playable() and not Save.STARTERS.has(String(character.id)):
 			_check(character.price > 0, "%s has a price" % character.id)
+	for type: int in CharacterData.WeaponType.values():
+		_check(Roster.playable_with(type).size() >= 6, "%s has several fighters" % CharacterData.TYPE_NAMES[type])
+	for suit in Roster.suits:
+		for piece in suit.extra:
+			_check(AnimeBody.has_piece("wear_", piece), "%s: piece %s exists" % [suit.id, piece])
+		_check(suit.hat == "" or AnimeBody.has_piece("wear_", suit.hat), "%s: hat %s exists" % [suit.id, suit.hat])
 	for chapter in Roster.chapters:
 		_check(chapter.minions.size() == 2, "Night %d has two minions" % chapter.number)
 		for id in chapter.minions:
@@ -71,7 +85,7 @@ func _test_data() -> void:
 		_check(Roster.has_character(chapter.rival) and Roster.has_character(chapter.champion), "Night %d has a rival and champion" % chapter.number)
 		for kind in chapter.props:
 			_check(BreakableProp.TOUGHNESS.has(kind), "prop kind %s exists" % kind)
-		_check(not Roster.playable_in_chapter(chapter.number).is_empty(), "Night %d has playable fighters" % chapter.number)
+		_check(Roster.has_character(chapter.champion), "Night %d has a champion" % chapter.number)
 
 
 func _test_save() -> void:
@@ -117,6 +131,67 @@ func _test_save() -> void:
 	Save.reset()
 
 
+# --- Languages ---------------------------------------------------------------
+
+func _test_languages() -> void:
+	print("Languages")
+	var picked := LocalizationManager.language
+	for pair: Array in [["ru_RU", "ru"], ["zh_Hans_CN", "zh_CN"], ["zh-TW", "zh_CN"], ["ja_JP", "ja"], ["ko", "ko"], ["en_GB", "en"], ["fr_FR", "en"], ["", "en"]]:
+		_check(LocalizationManager.match_locale(pair[0]) == pair[1], "phone language '%s' picks %s" % pair)
+	var texts: Array[String] = ["Tournament", "Settings", "Resume", "Nights won: %d of %d", "PARRY"]
+	for character in Roster.characters:
+		for text: String in [character.display_name, character.title, character.bio, character.faction, character.weapon_name(), character.ultimate_name()]:
+			if text != "" and not texts.has(text):
+				texts.append(text)
+	for chapter in Roster.chapters:
+		texts.append_array([chapter.title, chapter.blurb, chapter.saga_name()])
+	for suit in Roster.suits:
+		texts.append_array([suit.display_name, suit.perk])
+	for type: int in CharacterData.WeaponType.values():
+		texts.append_array([CharacterData.TYPE_NAMES[type], CharacterData.TYPE_TEXT[type], FighterBrowser.SHORT_NAMES[type + 1]])
+	for element: int in ElementLibrary.Element.values():
+		texts.append_array([ElementLibrary.title(element), ElementLibrary.status_text(element)])
+	var theme := ThemeDB.get_project_theme()
+	var placeholder := RegEx.create_from_string("%[ds]")
+	for code: String in LocalizationManager.LANGUAGES:
+		LocalizationManager.choose(code)
+		_check(TranslationServer.get_locale() == code, "%s becomes the locale" % code)
+		_check(TranslationServer.get_loaded_locales().has(code), "%s is registered" % code)
+		var messages := LocalizationManager.load_messages(code) if code != "en" else {}
+		if code != "en":
+			for text in texts:
+				_check(messages.has(text), "%s translates '%s'" % [code, text])
+				_check(tr(text) == str(messages.get(text, "")), "%s shows its translation of '%s'" % [code, text])
+		else:
+			_check(tr("Tournament") == "Tournament", "English stays English")
+		# No empty boxes: some font in the chain must have every character that is shown.
+		var shown: String = LocalizationManager.LANGUAGES[code]
+		for key: String in messages:
+			shown += messages[key]
+			_check(placeholder.search_all(key).map(func(m: RegExMatch) -> String: return m.get_string()) == placeholder.search_all(messages[key]).map(func(m: RegExMatch) -> String: return m.get_string()), "%s keeps the placeholders of '%s'" % [code, key])
+		for type: StringName in [&"Label", &"InkBold", &"Button"]:
+			var font := theme.get_font(&"font", type)
+			var missing := ""
+			for i in shown.length():
+				var character := shown.unicode_at(i)
+				if character > 32 and not font.has_char(character) and not missing.contains(shown[i]):
+					missing += shown[i]
+			_check(missing == "", "%s: the %s font can draw '%s'" % [code, type, missing])
+		var label := Label.new()
+		label.text = "Tournament"
+		add_child(label)
+		await get_tree().process_frame
+		_check(label.atr(label.text) == tr("Tournament"), "labels follow the language")
+		label.queue_free()
+	LocalizationManager.choose("ko")
+	Save.load_game()
+	_check(Save.settings["language"] == "ko", "the language survives a reload")
+	Save.settings["language"] = "klingon"
+	LocalizationManager.apply_saved()
+	_check(LocalizationManager.language == LocalizationManager.match_locale(OS.get_locale()), "an unknown language falls back to the phone's")
+	LocalizationManager.choose(picked)
+
+
 # --- Visuals and menus -------------------------------------------------------
 
 func _test_rigs() -> void:
@@ -128,7 +203,7 @@ func _test_rigs() -> void:
 		for step in 3:
 			rig.play_attack(step, 0.1)
 			await get_tree().process_frame
-		_check(rig.get_child_count() == 1, "%s builds a rig" % character.id)
+		_check(rig.find_child("Bones", true, false) is Skeleton3D, "%s builds a rig" % character.id)
 	for suit in Roster.suits:
 		rig.build(Roster.character(&"tamsin_wick"), suit)
 		await get_tree().process_frame
@@ -148,7 +223,7 @@ func _test_screens() -> void:
 		_check(screen.is_inside_tree(), "%s opens" % path)
 		var browser := screen.find_child("Browser", true, false) as FighterBrowser
 		if browser != null:
-			_check(browser.get_tab_count() == 17, "one tab for all fighters and one per Night")
+			_check(browser.get_tab_count() == 6, "one tab for all fighters and one per weapon type")
 			for tab in browser.get_tab_count():
 				browser.current_tab = tab
 				await get_tree().process_frame

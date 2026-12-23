@@ -40,10 +40,10 @@ func _add_night(chapter: ChapterData) -> void:
 	button.custom_minimum_size = Vector2(0, 58)
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	var open := Save.is_night_open(chapter.number)
-	var mark := "" if open else "   (locked)"
+	var mark := "" if open else "   " + tr("(locked)")
 	if chapter.number <= Save.nights_cleared:
-		mark = "   (won)"
-	button.text = "%d. %s%s" % [chapter.number, chapter.title, mark]
+		mark = "   " + tr("(won)")
+	button.text = "%d. %s%s" % [chapter.number, tr(chapter.title), mark]
 	button.disabled = not open
 	button.button_pressed = chapter.number == _night
 	button.name = "Night%d" % chapter.number
@@ -62,11 +62,11 @@ func _scroll_to_current() -> void:
 func _show_night(number: int) -> void:
 	_night = number
 	var chapter := Roster.chapter(number)
-	_title.text = "Night %d: %s" % [number, chapter.title]
+	_title.text = tr("Night %d: %s") % [number, tr(chapter.title)]
 	_blurb.text = chapter.blurb
 	_bracket.show_chapter(chapter)
 	var cleared := number <= Save.nights_cleared
-	_reward.text = "Purse: %s Glims%s" % [grouped(chapter.reward / 3 if cleared else chapter.reward), "  (rematch)" if cleared else ""]
+	_reward.text = tr("Purse: %s Glims") % grouped(chapter.reward / 3 if cleared else chapter.reward) + ("  " + tr("(rematch)") if cleared else "")
 
 
 func _on_start() -> void:

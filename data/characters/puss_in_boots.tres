@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9176, 0.7255, 0.5412, 1)
+eyes = Color(0.8784, 0.698, 0.2353, 1)
+hair_color = Color(0.1137, 0.1098, 0.1412, 1)
+hair_tip = Color(0.949, 0.9412, 0.9176, 1)
+main = Color(0.1216, 0.4157, 0.4235, 1)
+second = Color(0.1255, 0.149, 0.1804, 1)
+accent = Color(0.9451, 0.902, 0.8235, 1)
+metal = Color(0.7725, 0.4784, 0.2706, 1)
+hair = PackedStringArray("cap", "sweep", "short")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "boots", "cape", "gloves", "tricorn", "cat_ears", "cat_tail", "whiskers")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"puss_in_boots"
+display_name = "Puss in Boots"
+title = "Swashbuckler in Fine Leather"
+bio = "One sack, one pair of boots, one very good lie. The rapier came later."
+chapter = 1
+role = 0
+behaviour = 0
+element = 9
+ultimate = 2
+scale = 0.92
+health = 108.0
+power = 12.5
+speed = 8.2
+defense = 8.0
+flare = 1.1
+price = 1400
+portrait = 94
+look = SubResource("look")
+weapon_model = &"rapier_flintlock"

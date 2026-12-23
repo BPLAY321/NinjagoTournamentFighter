@@ -49,5 +49,5 @@ func playable() -> Array[CharacterData]:
 	return characters.filter(func(c: CharacterData) -> bool: return c.is_playable())
 
 
-func playable_in_chapter(number: int) -> Array[CharacterData]:
-	return characters.filter(func(c: CharacterData) -> bool: return c.is_playable() and c.chapter == number)
+func playable_with(type: CharacterData.WeaponType) -> Array[CharacterData]:
+	return characters.filter(func(c: CharacterData) -> bool: return c.is_playable() and c.weapon_type() == type)

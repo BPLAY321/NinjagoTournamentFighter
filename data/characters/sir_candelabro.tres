@@ -1,6 +1,22 @@
-[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9333, 0.7843, 0.6588, 1)
+eyes = Color(0.7843, 0.2275, 0.2824, 1)
+hair_color = Color(0.6902, 0.7216, 0.7843, 1)
+hair_tip = Color(1, 1, 1, 1)
+main = Color(0.5412, 0.5804, 0.6588, 1)
+second = Color(0.2392, 0.2431, 0.3059, 1)
+accent = Color(1, 0.9216, 0.7765, 1)
+metal = Color(0.7529, 0.1647, 0.2275, 1)
+hair = PackedStringArray("cap", "sweep", "short")
+outfit = PackedStringArray("armor", "trousers", "pauldrons", "bracers", "greaves", "cape")
+mood = &"calm"
+floating = &"embers"
 
 [resource]
 script = ExtResource("1")
@@ -15,17 +31,13 @@ behaviour = 0
 element = 0
 ultimate = 3
 patterns = PackedStringArray()
-weapon = 4
-headgear = 6
-lantern_sides = 6
-paper = Color(1, 0.8784, 0.6588, 1)
-robe = Color(0.5412, 0.5804, 0.6588, 1)
-trim = Color(0.7529, 0.1647, 0.2275, 1)
 scale = 1.05
-girth = 1.1
 health = 135.0
 power = 14.0
 speed = 6.8
 defense = 18.0
 flare = 1.0
 price = 2600
+portrait = 75
+look = SubResource("look")
+weapon_model = &"greatsword"

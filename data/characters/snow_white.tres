@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9686, 0.9255, 0.9137, 1)
+eyes = Color(0.6039, 0.4353, 0.8157, 1)
+hair_color = Color(0.0824, 0.0706, 0.1137, 1)
+hair_tip = Color(0.2392, 0.2, 0.3451, 1)
+main = Color(0.2902, 0.1373, 0.2824, 1)
+second = Color(0.0784, 0.0627, 0.098, 1)
+accent = Color(0.7255, 0.6627, 0.7686, 1)
+metal = Color(0.5608, 0.5882, 0.651, 1)
+hair = PackedStringArray("cap", "sweep", "long")
+outfit = PackedStringArray("corset", "sleeves", "gown", "gloves", "ribbon")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"snow_white"
+display_name = "Snow White"
+title = "The Mirror Witch"
+bio = "She ate the apple, kept the mirror, and now asks it much better questions."
+chapter = 13
+role = 0
+behaviour = 0
+element = 7
+ultimate = 6
+scale = 0.98
+health = 106.0
+power = 14.0
+speed = 7.0
+defense = 8.0
+flare = 1.2
+price = 2000
+portrait = 97
+look = SubResource("look")
+weapon_model = &"mirror"

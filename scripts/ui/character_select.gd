@@ -33,15 +33,15 @@ func _view(id: String) -> void:
 	var open := Save.is_unlocked(id)
 	_stage.show_fighter(data, Save.worn_suit(id))
 	_name.text = data.display_name
-	_title.text = "%s  ·  %s" % [data.title, data.role_name()]
-	_kit.text = "%s  ·  %s  ·  %s" % [ElementLibrary.title(data.element), data.weapon_name(), data.ultimate_name()]
+	_title.text = "%s  ·  %s" % [tr(data.title), tr(data.role_name())]
+	_kit.text = "%s  ·  %s  ·  %s" % [tr(ElementLibrary.title(data.element)), tr(data.weapon_name()), tr(data.ultimate_name())]
 	_kit.add_theme_color_override(&"font_color", ElementLibrary.color(data.element).lightened(0.25))
 	_bio.text = data.bio
 	StatBars.fill(_stats, data)
 	_suit_row.visible = open
 	_suit_name.text = Save.worn_suit(id).display_name
 	if not open:
-		_action.text = "Unlock for %s" % grouped(data.price)
+		_action.text = tr("Unlock for %s") % grouped(data.price)
 		_action.disabled = Save.glims < data.price
 	elif Save.selected == id:
 		_action.text = "Chosen"

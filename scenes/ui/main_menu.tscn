@@ -1,5 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/language_picker.gd" id="6_picker"]
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://scripts/ui/lantern_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
@@ -123,6 +124,10 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudText"
 text = "Nights won: 0 of 16"
+
+[node name="Languages" type="HBoxContainer" parent="Safe/Columns/Menu"]
+layout_mode = 2
+script = ExtResource("6_picker")
 
 [node name="Fighter" type="Label" parent="."]
 unique_name_in_owner = true

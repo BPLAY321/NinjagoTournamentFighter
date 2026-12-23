@@ -1,25 +1,45 @@
 class_name FighterRig
 extends Node3D
-## A lantern puppet built and animated entirely in code: a faceted paper lantern for a head,
-## a bell-shaped robe, clogs, and two hands that float free of the body.
-## The rig faces -Z. One unit is one metre and a scale-1 fighter is about 1.9 m tall.
+## An anime fighter built and animated entirely in code. AnimeBody sculpts the skinned mesh,
+## WeaponForge the weapons; this script poses the skeleton with two-bone IK towards the hands
+## and feet, swings capes, skirts and tails, and draws the weapon trail.
+## The rig faces -Z. One unit is one metre and a scale-1 fighter is about 1.8 m tall.
 
-const REST_RIGHT := Vector3(0.5, 0.72, -0.12)
-const REST_LEFT := Vector3(-0.5, 0.72, -0.12)
+const REST_RIGHT := Vector3(0.30, 0.84, -0.14)
+const REST_LEFT := Vector3(-0.30, 0.84, -0.12)
 const STRIKE_FROM := 0.28
 const STRIKE_TO := 0.6
+const UPPER_ARM := 0.255
+const FOREARM := 0.250
+const THIGH := 0.39
+const SHIN := 0.37
 
-## Swing styles for each hit of the three-hit combo, per weapon.
-const COMBOS: Array[Array] = [
-	[&"slash_right", &"slash_left", &"overhead"],
-	[&"slash_right", &"slash_left", &"cross"],
-	[&"thrust", &"slash_left", &"whirl"],
-	[&"slash_right", &"slash_left", &"overhead"],
-	[&"thrust", &"thrust", &"whirl"],
-	[&"slash_right", &"slash_left", &"whirl"],
-	[&"slash_left", &"slash_right", &"overhead"],
-	[&"slash_right", &"slash_left", &"whirl"],
-	[&"punch_right", &"punch_left", &"uppercut"],
+## Swing styles for each hit of the three-hit combo, per weapon model.
+const COMBOS: Dictionary = {
+	&"katana": [&"slash_right", &"slash_left", &"overhead"],
+	&"vorpal": [&"slash_right", &"thrust", &"whirl"],
+	&"sabre": [&"slash_left", &"slash_right", &"thrust"],
+	&"scythe": [&"slash_right", &"slash_left", &"whirl"],
+	&"greatsword": [&"slash_right", &"slash_left", &"overhead"],
+	&"trident": [&"thrust", &"slash_left", &"whirl"],
+	&"halberd": [&"slash_right", &"thrust", &"overhead"],
+	&"hammer": [&"slash_right", &"slash_left", &"overhead"],
+	&"twin_blades": [&"slash_right", &"slash_left", &"cross"],
+	&"claws": [&"cross", &"slash_left", &"uppercut"],
+	&"gauntlets": [&"punch_right", &"punch_left", &"uppercut"],
+	&"rapier_flintlock": [&"thrust", &"thrust", &"shoot_left"],
+	&"pistols": [&"shoot_right", &"shoot_left", &"shoot_both"],
+	&"rifle": [&"aim", &"aim", &"aim"],
+	&"bow": [&"draw", &"draw", &"draw"],
+	&"cards": [&"toss_right", &"toss_left", &"cross"],
+	&"staff": [&"conjure", &"conjure", &"overhead"],
+	&"mirror": [&"conjure", &"slash_left", &"raise"],
+	&"lantern": [&"conjure", &"slash_left", &"raise"],
+	&"fan": [&"slash_right", &"slash_left", &"whirl"],
+}
+const SWINGS: Array[StringName] = [
+	&"slash_right", &"slash_left", &"overhead", &"thrust", &"punch_right", &"punch_left",
+	&"uppercut", &"cross", &"whirl", &"toss_right", &"toss_left",
 ]
 
 var data: CharacterData
@@ -28,30 +48,38 @@ var glow: Color
 var stride: float = 0.0
 var airborne: bool = false
 
-var _body: Node3D
-var _head: Node3D
+var _spinner: Node3D
+var _bones: Skeleton3D
+var _face: MeshInstance3D
 var _right: Node3D
 var _left: Node3D
-var _foot_right: Node3D
-var _foot_left: Node3D
-var _eyes: Node3D
-var _spinner: Node3D
-var _swoosh: MeshInstance3D
-var _swoosh_material: StandardMaterial3D
 var _telegraph: MeshInstance3D
-var _parts: Array[MeshInstance3D] = []
-var _flash: StandardMaterial3D
+var _parts: Array[GeometryInstance3D] = []
+var _trails: Array[WeaponTrail] = []
+var _sparks: Array[GPUParticles3D] = []
+var _model: StringName = &"katana"
+var _span := Vector2(0.3, 1.1)
+
+var _orbiters: Array[MeshInstance3D] = []
 
 var _anim: StringName = &"idle"
 var _anim_time: float = 0.0
 var _anim_length: float = 1.0
-var _swooshed: bool = false
 var _time: float = 0.0
 var _walk: float = 0.0
 var _flash_left: float = 0.0
 var _telegraph_left: float = 0.0
 var _telegraph_total: float = 1.0
 var _blink: float = 2.0
+var _shrink: float = 1.0
+
+# Current pose, eased towards the targets below.
+var _hips := Vector3.ZERO
+var _hips_rot := Vector3.ZERO
+var _chest_rot := Vector3.ZERO
+var _head_rot := Vector3.ZERO
+var _foot_right := Vector3(0.10, 0, 0)
+var _foot_left := Vector3(-0.10, 0, 0)
 
 # Pose targets, refilled every frame.
 var _t_body := Vector3.ZERO
@@ -65,70 +93,127 @@ var _t_foot_right := Vector3.ZERO
 var _t_foot_left := Vector3.ZERO
 var _stiffness: float = 14.0
 
+# Cloth: how far capes and tails lag behind the body.
+var _last_at := Vector3.ZERO
+var _drag := Vector3.ZERO
+var _sway := Vector3.ZERO
+
 
 func build(character: CharacterData, suit: SuitData = null) -> void:
 	data = character
 	for child in get_children():
 		child.free()
 	_parts.clear()
+	_trails.clear()
+	_sparks.clear()
+	_orbiters.clear()
+	glow = ElementLibrary.color(character.element)
+	_model = character.weapon_model
+	_time = randf() * 10.0
+	_shrink = 1.0
+	var look := character.look if character.look != null else FighterLook.new()
 	var suit_id := "everyday"
-	var robe := character.robe
-	var trim := character.trim
-	var headgear: int = character.headgear
-	var metallic := 0.0
-	var mantle := SuitData.Mantle.NONE
 	if suit != null:
 		suit_id = suit.id
-		robe = robe.lerp(suit.robe, suit.tint)
-		trim = trim.lerp(suit.trim, suit.tint)
-		metallic = suit.metallic
-		mantle = suit.mantle
-		if suit.headgear >= 0:
-			headgear = suit.headgear
-	if character.role == CharacterData.Role.BOSS and mantle == SuitData.Mantle.NONE:
-		mantle = SuitData.Mantle.CAPE
-	glow = ElementLibrary.color(character.element)
-	_time = randf() * 10.0
-	_flash = MeshKit.make_light(Color(1, 1, 1, 0.4), false)
+		look = suit.dress(look)
+	var key := "%s:%s" % [character.id, suit_id]
 
-	var key := "rig:%s:%s:" % [character.id, suit_id]
 	_spinner = MeshKit.pivot(self, "Spinner")
 	_spinner.scale = Vector3.ONE * character.scale
-	_body = MeshKit.pivot(_spinner, "Body")
-	_part(_body, key + "body", _build_body.bind(robe, trim, metallic, mantle, character.girth))
-	_head = MeshKit.pivot(_body, "Head", Vector3(0, 1.0, 0))
-	_part(_head, key + "head", _build_head.bind(character, headgear, robe, trim))
-	_eyes = MeshKit.pivot(_head, "Eyes", Vector3(0, 0.37, -0.375))
-	_part(_eyes, key + "eyes", _build_eyes.bind(character))
-	if character.role != CharacterData.Role.MINION:
-		MeshKit.halo(_head, Color(glow, 0.18), 1.9, Vector3(0, 0.38, 0))
-	_right = MeshKit.pivot(_spinner, "RightHand", REST_RIGHT)
-	_part(_right, key + "right", _build_hand.bind(character, trim, true))
-	_left = MeshKit.pivot(_spinner, "LeftHand", REST_LEFT)
-	_part(_left, key + "left", _build_hand.bind(character, trim, WeaponBuilder.is_paired(character.weapon)))
-	_foot_right = MeshKit.pivot(_spinner, "RightFoot", Vector3(0.18 * character.girth, 0, 0))
-	_foot_left = MeshKit.pivot(_spinner, "LeftFoot", Vector3(-0.18 * character.girth, 0, 0))
-	for foot: Node3D in [_foot_right, _foot_left]:
-		_part(foot, "rig:foot:" + trim.to_html(), _build_foot.bind(trim))
+	_bones = AnimeBody.skeleton()
+	_bones.name = "Bones"
+	_spinner.add_child(_bones)
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = AnimeBody.body(key, look, glow)
+	body.skin = AnimeBody.skin()
+	_bones.add_child(body)
+	body.skeleton = NodePath("..")
+	body.extra_cull_margin = 1.0
+	_parts.append(body)
+	_face = MeshInstance3D.new()
+	_face.name = "Face"
+	_face.mesh = AnimeBody.face(key, look, glow)
+	_spinner.add_child(_face)
+	_parts.append(_face)
 
-	_swoosh_material = MeshKit.make_light(glow)
-	var reach: float = character.weapon_stats()["reach"]
-	_swoosh = MeshKit.add(_spinner, MeshKit.crescent(reach * 0.45, reach, 150.0), _swoosh_material, Vector3(0, 0.78, 0))
-	_swoosh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_swoosh.visible = false
-	_telegraph = MeshKit.halo(_head, Color(1.0, 0.25, 0.15, 0.9), 2.4, Vector3(0, 0.38, 0))
+	_right = _make_hand("RightHand", look, 1.0)
+	_left = _make_hand("LeftHand", look, -1.0)
+	_right.position = REST_RIGHT
+	_left.position = REST_LEFT
+	if look.floating != &"":
+		for i in 5:
+			var prop := MeshInstance3D.new()
+			prop.mesh = WeaponForge.floater(look.floating, look.main, glow)
+			prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_spinner.add_child(prop)
+			_parts.append(prop)
+			_orbiters.append(prop)
+	_telegraph = MeshKit.halo(_spinner, Color(1.0, 0.25, 0.15, 0.9), 1.9, AnimeBody.HEAD_AT)
 	_telegraph.visible = false
+	_last_at = global_position if is_inside_tree() else Vector3.ZERO
+	_anim = &"idle"
+	_solve()
+	_apply(1.0)
+
+
+func _make_hand(node_name: String, look: FighterLook, side: float) -> Node3D:
+	var hand := MeshKit.pivot(_spinner, node_name)
+	var gloved := look.outfit.has("gloves") or look.outfit.has("bracers") or look.outfit.has("coat")
+	var tone := look.second if gloved else look.skin
+	var fist := MeshInstance3D.new()
+	fist.mesh = _fist(tone, side)
+	hand.add_child(fist)
+	_parts.append(fist)
+	if WeaponForge.in_hand(_model, side):
+		var info := WeaponForge.info(_model)
+		var size: float = info.get("size", 1.0)
+		var weapon := MeshInstance3D.new()
+		weapon.name = "Weapon"
+		weapon.mesh = WeaponForge.mesh(_model, side, look.main, look.metal, glow)
+		weapon.scale = Vector3.ONE * size
+		hand.add_child(weapon)
+		_parts.append(weapon)
+		_span = Vector2(info["base"], info["tip"])
+		var trail := WeaponTrail.new()
+		trail.setup(glow)
+		add_child(trail)
+		trail.set_meta(&"hand", hand)
+		_trails.append(trail)
+		# Minions come in crowds, so only named fighters shed sparks.
+		if data.title != "":
+			_sparks.append(Vfx.weapon_sparks(hand, data.element, Vector3(0, 0, -_span.y * 0.85)))
+	return hand
+
+
+static var _fists: Dictionary = {}
+
+
+static func clear() -> void:
+	_fists.clear()
+
+
+static func _fist(tone: Color, side: float) -> ArrayMesh:
+	var key := "%s:%d" % [tone.to_html(), int(side)]
+	if not _fists.has(key):
+		var s := Sculpt.new()
+		s.paint(tone)
+		s.ball(Vector3(0, 0, 0), Vector3(0.040, 0.044, 0.046), 9, 6)
+		s.ball(Vector3(-0.030 * side, 0.020, -0.018), Vector3(0.015, 0.017, 0.030), 6, 4)
+		for i in 4:
+			s.ball(Vector3(0.026 * side, 0.026 - i * 0.017, -0.026), Vector3(0.016, 0.010, 0.018), 6, 4)
+		_fists[key] = s.bake()
+	return _fists[key]
 
 
 func play(anim: StringName, length: float = 1.0) -> void:
 	_anim = anim
 	_anim_time = 0.0
 	_anim_length = maxf(length, 0.05)
-	_swooshed = false
 
 
 func play_attack(step: int, length: float) -> void:
-	play(COMBOS[data.weapon][step % 3], length)
+	play((COMBOS.get(_model, COMBOS[&"katana"]) as Array)[step % 3], length)
 
 
 func current() -> StringName:
@@ -137,11 +222,21 @@ func current() -> StringName:
 
 func flash() -> void:
 	_flash_left = 0.09
+	_set_flash(0.75)
+
+
+func _set_flash(amount: float) -> void:
 	for part in _parts:
-		part.material_overlay = _flash
+		part.set_instance_shader_parameter(&"flash", amount)
 
 
-## A red pulse around the lantern that says "I am about to hit you".
+## Tints the rim light, used while a fighter is charged up.
+func set_aura(color: Color, amount: float) -> void:
+	for part in _parts:
+		part.set_instance_shader_parameter(&"aura_color", Color(color, amount))
+
+
+## A red pulse around the head that says "I am about to hit you".
 func telegraph(seconds: float) -> void:
 	_telegraph_left = seconds
 	_telegraph_total = maxf(seconds, 0.05)
@@ -149,144 +244,200 @@ func telegraph(seconds: float) -> void:
 
 
 func head_position() -> Vector3:
-	return _head.global_position + Vector3.UP * 0.4 * data.scale
+	return _face.global_position + Vector3.UP * 0.3 * data.scale
 
 
 func hand_position() -> Vector3:
 	return _right.global_position
 
 
-func _part(parent: Node3D, key: String, builder: Callable) -> void:
-	_parts.append(MeshKit.baked(parent, key, builder))
+## Where shots and spells leave the weapon.
+func muzzle(left_hand: bool = false) -> Vector3:
+	var hand := _left if left_hand or not WeaponForge.in_hand(_model, 1.0) else _right
+	return hand.global_transform * Vector3(0, 0, -_span.y * 0.9)
 
 
-# --- Building ----------------------------------------------------------------
-
-func _build_body(node: Node3D, robe: Color, trim: Color, metallic: float, mantle: int, girth: float) -> void:
-	var cloth := MeshKit.lacquer(robe, metallic)
-	var brass := MeshKit.lacquer(trim, 0.55, 0.3)
-	var dark := MeshKit.lacquer(robe.darkened(0.4), metallic)
-	var g := girth
-	MeshKit.add(node, MeshKit.prism(0.23 * g, 0.42 * g, 0.72, 8), cloth, Vector3(0, 0.56, 0))
-	MeshKit.add(node, MeshKit.prism(0.43 * g, 0.45 * g, 0.08, 8), brass, Vector3(0, 0.22, 0))
-	MeshKit.add(node, MeshKit.prism(0.315 * g, 0.345 * g, 0.13, 8), dark, Vector3(0, 0.6, 0))
-	MeshKit.add(node, MeshKit.box(Vector3(0.13, 0.13, 0.06)), brass, Vector3(0, 0.6, -0.33 * g))
-	MeshKit.add(node, MeshKit.box(Vector3(0.11, 0.26, 0.03)), dark, Vector3(0.05, 0.42, -0.37 * g), Vector3(-14, 0, 6))
-	MeshKit.add(node, MeshKit.prism(0.27 * g, 0.24 * g, 0.09, 8), brass, Vector3(0, 0.94, 0))
-	# A crossed collar.
-	for side: float in [-1.0, 1.0]:
-		MeshKit.add(node, MeshKit.box(Vector3(0.07, 0.34, 0.03)), brass, Vector3(0.07 * side, 0.79, -0.265 * g), Vector3(-15, 0, -24 * side))
-		MeshKit.add(node, MeshKit.ball(0.17, 0.85), cloth, Vector3(0.29 * g * side, 0.86, 0))
-	match mantle:
-		SuitData.Mantle.PADS:
-			for side: float in [-1.0, 1.0]:
-				MeshKit.add(node, MeshKit.prism(0.12, 0.26, 0.16, 6), brass, Vector3(0.36 * g * side, 0.94, 0), Vector3(0, 0, -22 * side))
-				MeshKit.add(node, MeshKit.prism(0.2, 0.3, 0.1, 6), cloth, Vector3(0.42 * g * side, 0.84, 0), Vector3(0, 0, -26 * side))
-			MeshKit.add(node, MeshKit.box(Vector3(0.4 * g, 0.26, 0.08)), brass, Vector3(0, 0.78, -0.27 * g), Vector3(-14, 0, 0))
-		SuitData.Mantle.CAPE:
-			for i in 5:
-				MeshKit.add(node, MeshKit.box(Vector3(0.2, 0.84, 0.03)), dark if i % 2 == 0 else cloth, Vector3((i - 2) * 0.17 * g, 0.54, 0.4 * g - absf(i - 2) * 0.05), Vector3(-16, (i - 2) * -14, (i - 2) * 4))
-			MeshKit.add(node, MeshKit.prism(0.34 * g, 0.4 * g, 0.1, 8), brass, Vector3(0, 0.96, 0.03))
-		SuitData.Mantle.SCARF:
-			MeshKit.add(node, MeshKit.prism(0.32 * g, 0.36 * g, 0.15, 8), brass, Vector3(0, 0.98, 0))
-			MeshKit.add(node, MeshKit.box(Vector3(0.16, 0.62, 0.03)), brass, Vector3(0.12, 0.72, 0.36 * g), Vector3(-24, 0, 10))
-			MeshKit.add(node, MeshKit.box(Vector3(0.14, 0.5, 0.03)), brass, Vector3(-0.08, 0.78, 0.37 * g), Vector3(-30, 0, -12))
-		SuitData.Mantle.WINGS:
-			var lit := MeshKit.paper(trim, trim, 0.9)
-			for side: float in [-1.0, 1.0]:
-				for i in 4:
-					MeshKit.add(node, MeshKit.box(Vector3(0.2, 0.9 - i * 0.14, 0.025)), lit if i % 2 == 0 else cloth, Vector3((0.3 + i * 0.2) * side, 1.0 - i * 0.07, 0.34 + i * 0.05), Vector3(-10, 14 * side, (-34 - i * 16) * side))
-
-
-func _build_head(node: Node3D, character: CharacterData, headgear: int, robe: Color, trim: Color) -> void:
-	var sides := character.lantern_sides
-	var paper := MeshKit.paper(character.paper, character.paper.lerp(glow, 0.55), 0.6)
-	var brass := MeshKit.lacquer(trim, 0.55, 0.3)
-	# Every lantern shape gets the same width across its front face.
-	var radius := 0.36 / cos(PI / sides)
-	MeshKit.add(node, MeshKit.prism(radius * 0.86, radius * 0.6, 0.09, sides), brass, Vector3(0, 0.045, 0))
-	MeshKit.add(node, MeshKit.prism(radius, radius * 0.88, 0.34, sides), paper, Vector3(0, 0.26, 0))
-	MeshKit.add(node, MeshKit.prism(radius * 0.84, radius, 0.24, sides), paper, Vector3(0, 0.55, 0))
-	MeshKit.add(node, MeshKit.prism(radius * 0.4, radius * 1.12, 0.11, sides), brass, Vector3(0, 0.72, 0))
-	if sides <= 8:
-		for i in sides:
-			var angle := TAU * (i + 0.5) / sides
-			MeshKit.add(node, MeshKit.box(Vector3(0.035, 0.36, 0.035)), brass, Vector3(sin(angle) * radius * 0.95, 0.27, cos(angle) * radius * 0.95), Vector3(0, rad_to_deg(angle), 0))
-	else:
-		for height: float in [0.18, 0.4, 0.58]:
-			MeshKit.add(node, MeshKit.ring(radius * (1.0 if height < 0.5 else 0.93) + 0.012, 0.03, 16), brass, Vector3(0, height, 0))
-	var top := MeshKit.pivot(node, "Top", Vector3(0, 0.77, 0))
-	HeadgearBuilder.build(top, headgear, robe, trim, glow)
-
-
-func _build_eyes(node: Node3D, character: CharacterData) -> void:
-	var ink := MeshKit.lacquer(Color("1b1020"), 0.0, 0.2)
-	var glint := MeshKit.paper(Color.WHITE, Color.WHITE, 1.2)
-	match character.role:
-		CharacterData.Role.HERO:
-			for side: float in [-1.0, 1.0]:
-				MeshKit.add(node, MeshKit.ball(0.068, 1.55), ink, Vector3(0.14 * side, 0, 0), Vector3.ZERO, Vector3(1, 1, 0.5))
-				MeshKit.add(node, MeshKit.ball(0.02), glint, Vector3(0.14 * side + 0.022, 0.04, -0.034))
-		CharacterData.Role.MINION:
-			for side: float in [-1.0, 1.0]:
-				MeshKit.add(node, MeshKit.box(Vector3(0.14, 0.05, 0.05)), ink, Vector3(0.13 * side, 0, 0), Vector3(0, 0, 14 * side))
-		_:
-			for side: float in [-1.0, 1.0]:
-				MeshKit.add(node, MeshKit.box(Vector3(0.17, 0.085, 0.05)), ink, Vector3(0.14 * side, 0, 0), Vector3(0, 0, 24 * side))
-				MeshKit.add(node, MeshKit.box(Vector3(0.05, 0.03, 0.03)), MeshKit.paper(glow, glow, 2.5), Vector3(0.13 * side, -0.005, -0.028), Vector3(0, 0, 24 * side))
-
-
-func _build_hand(node: Node3D, character: CharacterData, trim: Color, armed: bool) -> void:
-	var glove := MeshKit.lacquer(character.robe.lerp(Color("f3e3c3"), 0.72), 0.0, 0.5)
-	MeshKit.add(node, MeshKit.ball(0.125), glove, Vector3.ZERO)
-	MeshKit.add(node, MeshKit.prism(0.1, 0.13, 0.09, 6), MeshKit.lacquer(trim, 0.55, 0.3), Vector3(0, 0, 0.12), Vector3(-90, 0, 0))
-	if armed:
-		WeaponBuilder.build(node, character.weapon, trim, glow)
-
-
-func _build_foot(node: Node3D, trim: Color) -> void:
-	MeshKit.add(node, MeshKit.box(Vector3(0.21, 0.09, 0.36)), MeshKit.lacquer(Color("6b4226")), Vector3(0, 0.13, -0.04))
-	for offset: float in [-0.13, 0.07]:
-		MeshKit.add(node, MeshKit.box(Vector3(0.19, 0.09, 0.06)), MeshKit.lacquer(Color("4a2c1a")), Vector3(0, 0.045, offset))
-	MeshKit.add(node, MeshKit.box(Vector3(0.22, 0.03, 0.07)), MeshKit.lacquer(trim, 0.55, 0.3), Vector3(0, 0.18, -0.08))
-
-
-# --- Animation ---------------------------------------------------------------
+# --- Posing ------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	if data == null:
 		return
 	_time += delta
 	_anim_time += delta
-	_walk += delta * lerpf(6.0, 15.0, stride)
+	_walk += delta * lerpf(6.0, 14.0, stride)
 	_solve()
-	var blend := 1.0 - exp(-_stiffness * delta)
-	_body.position = _body.position.lerp(_t_body, blend)
-	_body.rotation = _body.rotation.lerp(_t_body_rot, blend)
-	_head.rotation = _head.rotation.lerp(_t_head_rot, blend)
+	_apply(1.0 - exp(-_stiffness * delta))
+	_tick_cloth(delta)
+	_tick_face(delta)
+	_tick_trails(delta)
+	_tick_orbit()
+
+
+func _apply(blend: float) -> void:
+	_hips = _hips.lerp(_t_body, blend)
+	_hips_rot = _hips_rot.lerp(_t_body_rot * 0.35, blend)
+	_chest_rot = _chest_rot.lerp(_t_body_rot * 0.85, blend)
+	_head_rot = _head_rot.lerp(_t_head_rot - _t_body_rot * 0.75, blend)
+	_foot_right = _foot_right.lerp(_t_foot_right, blend)
+	_foot_left = _foot_left.lerp(_t_foot_left, blend)
 	_right.position = _right.position.lerp(_t_right, blend)
 	_right.rotation = _mix_angles(_right.rotation, _t_right_rot, blend)
 	_left.position = _left.position.lerp(_t_left, blend)
 	_left.rotation = _mix_angles(_left.rotation, _t_left_rot, blend)
-	_foot_right.position = _foot_right.position.lerp(_t_foot_right, blend)
-	_foot_left.position = _foot_left.position.lerp(_t_foot_left, blend)
-	_tick_face(delta)
+	_pose_bones()
 
 
 func _mix_angles(from: Vector3, to: Vector3, weight: float) -> Vector3:
 	return Vector3(lerp_angle(from.x, to.x, weight), lerp_angle(from.y, to.y, weight), lerp_angle(from.z, to.z, weight))
 
 
+func _rest(bone: int) -> Vector3:
+	return AnimeBody.REST[bone][1]
+
+
+func _pose_bones() -> void:
+	# Knees give a little, more when the hips drop or the feet are far apart.
+	var spread := absf(_foot_right.z - _foot_left.z) * 0.10 + absf(_foot_right.x - _foot_left.x - 0.2) * 0.08
+	var hips := Transform3D(Basis.from_euler(_hips_rot), _rest(AnimeBody.Bone.HIPS) + _hips - Vector3(0, 0.025 + spread, 0))
+	_put(AnimeBody.Bone.HIPS, Transform3D.IDENTITY, hips)
+	var chest := hips * Transform3D(Basis.from_euler(_chest_rot - _hips_rot), _rest(AnimeBody.Bone.CHEST) - _rest(AnimeBody.Bone.HIPS))
+	_put(AnimeBody.Bone.CHEST, hips, chest)
+	var head := chest * Transform3D(Basis.from_euler(_head_rot), _rest(AnimeBody.Bone.HEAD) - _rest(AnimeBody.Bone.CHEST))
+	_put(AnimeBody.Bone.HEAD, chest, head)
+	_face.transform = head * Transform3D(Basis.from_scale(Vector3(1, _lid(), 1)), AnimeBody.HEAD_AT + Vector3(0, AnimeBody.EYE_Y, 0) - _rest(AnimeBody.Bone.HEAD))
+	_telegraph.position = head.origin + Vector3(0, 0.2, 0)
+	for side: float in [1.0, -1.0]:
+		_pose_arm(side, chest)
+		_pose_leg(side, hips)
+	_pose_cloth(hips, chest, head)
+
+
+func _put(bone: int, parent: Transform3D, pose: Transform3D) -> void:
+	var local := parent.affine_inverse() * pose
+	_bones.set_bone_pose_position(bone, local.origin)
+	_bones.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
+
+
+## Aims a bone that rests pointing straight down.
+func _aim(from: Vector3, to: Vector3, hinge: Vector3) -> Transform3D:
+	var down := (to - from).normalized()
+	var side := hinge - down * hinge.dot(down)
+	if side.length_squared() < 0.0001:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	return Transform3D(Basis(side, -down, side.cross(-down)).orthonormalized(), from)
+
+
+## Middle joint of a two-bone limb, bent towards `pole`.
+func _joint(from: Vector3, to: Vector3, upper: float, lower: float, pole: Vector3) -> Vector3:
+	var span := to - from
+	var length := clampf(span.length(), 0.02, upper + lower - 0.002)
+	var along := span.normalized()
+	var reach := (upper * upper - lower * lower + length * length) / (2.0 * length)
+	var out := pole - along * pole.dot(along)
+	out = out.normalized() if out.length_squared() > 0.0001 else Vector3.BACK
+	return from + along * reach + out * sqrt(maxf(0.0, upper * upper - reach * reach))
+
+
+func _pose_arm(side: float, chest: Transform3D) -> void:
+	var upper := AnimeBody.Bone.ARM_R if side > 0.0 else AnimeBody.Bone.ARM_L
+	var fore := AnimeBody.Bone.FOREARM_R if side > 0.0 else AnimeBody.Bone.FOREARM_L
+	var hand := _right if side > 0.0 else _left
+	var shoulder := chest * (_rest(upper) - _rest(AnimeBody.Bone.CHEST))
+	# Hands never leave the arm, however far an animation throws them.
+	var most := UPPER_ARM + FOREARM - 0.006
+	var offset := hand.position - shoulder
+	if offset.length() > most:
+		hand.position = shoulder + offset.normalized() * most
+	var elbow := _joint(shoulder, hand.position, UPPER_ARM, FOREARM, chest.basis * Vector3(0.55 * side, -0.75, 0.55))
+	var hinge := chest.basis.x
+	var top := _aim(shoulder, elbow, hinge)
+	_put(upper, chest, top)
+	_put(fore, top, _aim(elbow, hand.position, hinge))
+
+
+func _pose_leg(side: float, hips: Transform3D) -> void:
+	var thigh := AnimeBody.Bone.THIGH_R if side > 0.0 else AnimeBody.Bone.THIGH_L
+	var shin := AnimeBody.Bone.SHIN_R if side > 0.0 else AnimeBody.Bone.SHIN_L
+	var foot := AnimeBody.Bone.FOOT_R if side > 0.0 else AnimeBody.Bone.FOOT_L
+	var root := hips * (_rest(thigh) - _rest(AnimeBody.Bone.HIPS))
+	var goal := (_foot_right if side > 0.0 else _foot_left) + Vector3(0, 0.08, 0)
+	var offset := goal - root
+	if offset.length() > THIGH + SHIN - 0.004:
+		goal = root + offset.normalized() * (THIGH + SHIN - 0.004)
+	var knee := _joint(root, goal, THIGH, SHIN, Vector3(0.22 * side, 0.1, -1.0))
+	var upper := _aim(root, knee, Vector3.RIGHT)
+	var lower := _aim(knee, goal, Vector3.RIGHT)
+	_put(thigh, hips, upper)
+	_put(shin, upper, lower)
+	var lift := clampf(goal.y - 0.08, 0.0, 0.3)
+	_put(foot, lower, Transform3D(Basis.from_euler(Vector3(-lift * 2.2, -0.16 * side, 0)), goal))
+
+
+func _pose_cloth(hips: Transform3D, chest: Transform3D, head: Transform3D) -> void:
+	var wind := sin(_time * 2.1) * 0.05
+	var flutter := sin(_time * 7.3) * 0.05 * clampf(_drag.length(), 0.0, 1.0)
+	var back := clampf(_drag.z, -0.35, 1.0)
+	_put(AnimeBody.Bone.CAPE, chest, chest * Transform3D(
+		Basis.from_euler(Vector3(-0.05 - maxf(back, 0.0) * 0.48 - _drag.y * 0.30 + wind * 0.4 - _chest_rot.x, _drag.x * 0.2, _drag.x * 0.30)),
+		_rest(AnimeBody.Bone.CAPE) - _rest(AnimeBody.Bone.CHEST)))
+	var cape := _bones.get_bone_global_pose(AnimeBody.Bone.CAPE)
+	_put(AnimeBody.Bone.CAPE_TIP, cape, cape * Transform3D(
+		Basis.from_euler(Vector3(-maxf(back, 0.0) * 0.28 + wind + flutter, 0, _drag.x * 0.25)),
+		_rest(AnimeBody.Bone.CAPE_TIP) - _rest(AnimeBody.Bone.CAPE)))
+	# The skirt opens over whichever knee is raised.
+	var forward := 0.05 + maxf(0.0, maxf(-_foot_right.z, -_foot_left.z)) * 1.15 + maxf(0.0, maxf(_foot_right.y, _foot_left.y)) * 0.8
+	var behind := maxf(0.0, maxf(_foot_right.z, _foot_left.z)) * 0.9
+	var lift := clampf(-_drag.y * 0.35, -0.1, 0.4)
+	var turns := {
+		AnimeBody.Bone.SKIRT_F: Vector3(forward + lift + minf(0.0, -back) * 0.25, 0, 0),
+		AnimeBody.Bone.SKIRT_B: Vector3(-behind - lift - maxf(back, 0.0) * 0.5 + wind * 0.5, 0, 0),
+		AnimeBody.Bone.SKIRT_R: Vector3(-back * 0.2, 0, 0.05 + lift + maxf(_drag.x, 0.0) * 0.4),
+		AnimeBody.Bone.SKIRT_L: Vector3(-back * 0.2, 0, -0.05 - lift + minf(_drag.x, 0.0) * 0.4),
+	}
+	for bone: int in turns:
+		_put(bone, hips, hips * Transform3D(Basis.from_euler(turns[bone]), _rest(bone) - _rest(AnimeBody.Bone.HIPS)))
+	for side: float in [1.0, -1.0]:
+		var bone := AnimeBody.Bone.TAIL_R if side > 0.0 else AnimeBody.Bone.TAIL_L
+		_put(bone, head, head * Transform3D(
+			Basis.from_euler(Vector3(-back * 0.7 - _head_rot.x + wind + flutter, 0, 0.06 * side + _drag.x * 0.4 - _drag.y * 0.25 * side)),
+			_rest(bone) - _rest(AnimeBody.Bone.HEAD)))
+
+
+func _tick_cloth(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var moved := (global_position - _last_at) / delta
+	_last_at = global_position
+	if moved.length() > 40.0:
+		moved = Vector3.ZERO
+	# Local space: running forwards (-Z) pushes cloth towards +Z.
+	var local := global_basis.inverse() * moved
+	var target := Vector3(-local.x, -local.y, -local.z) / 8.0
+	target.y = clampf(target.y, -1.0, 1.0)
+	if _anim == &"whirl" or _anim == &"dodge":
+		target += Vector3(0, -0.5, 0.6)
+	_sway += (target.limit_length(1.4) - _drag) * delta * 70.0
+	_sway *= exp(-9.0 * delta)
+	_drag = (_drag + _sway * delta).limit_length(1.6)
+
+
+func _lid() -> float:
+	if _anim == &"ko" or _blink < 0.1:
+		return 0.08
+	if _anim == &"hurt":
+		return 0.45
+	return 1.0
+
+
 func _tick_face(delta: float) -> void:
 	_blink -= delta
 	if _blink < 0.0:
 		_blink = randf_range(1.8, 4.5)
-	_eyes.scale.y = 0.12 if _blink < 0.1 or _anim == &"ko" else 1.0
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
-			for part in _parts:
-				part.material_overlay = null
+			_set_flash(0.0)
 	if _telegraph_left > 0.0:
 		_telegraph_left -= delta
 		var t := 1.0 - _telegraph_left / _telegraph_total
@@ -294,31 +445,63 @@ func _tick_face(delta: float) -> void:
 		_telegraph.visible = _telegraph_left > 0.0
 
 
+## Floating props hang in a fan behind the shoulders and spin out during attacks.
+func _tick_orbit() -> void:
+	var active := 1.0 if _anim in SWINGS or _anim in [&"conjure", &"raise", &"cast", &"channel"] else 0.0
+	for i in _orbiters.size():
+		var turn := (i - 2) * 0.62 + sin(_time * 0.8) * 0.12
+		var at := Vector3(sin(turn) * 0.62, 1.28 + cos(turn) * 0.34 + sin(_time * 2.0 + i * 1.3) * 0.035, 0.34)
+		var spin := _time * 5.0 + TAU * i / 5.0
+		var ring := Vector3(sin(spin) * 0.85, 1.05 + sin(spin * 2.0) * 0.12, -cos(spin) * 0.85)
+		var prop := _orbiters[i]
+		prop.position = prop.position.lerp(ring if active > 0.0 else at, 0.16)
+		prop.rotation = Vector3(0.0, 0.0, -turn * 0.7) if active == 0.0 else Vector3(0.4, -spin, _time * 9.0)
+
+
+func _tick_trails(delta: float) -> void:
+	var p := _anim_time / _anim_length
+	var swinging := _anim in SWINGS and p > STRIKE_FROM * 0.7 and p < STRIKE_TO + 0.12
+	for spark in _sparks:
+		if spark.emitting != swinging:
+			spark.emitting = swinging
+	for trail in _trails:
+		if swinging and is_inside_tree():
+			var hand: Node3D = trail.get_meta(&"hand")
+			trail.feed(hand.global_transform * Vector3(0, 0, -_span.x), hand.global_transform * Vector3(0, 0, -_span.y))
+		trail.advance(delta)
+
+
+# --- Animation ---------------------------------------------------------------
+
 func _solve() -> void:
 	var p := clampf(_anim_time / _anim_length, 0.0, 1.0)
-	var bob := sin(_time * 2.6) * 0.025
-	var foot_x: float = 0.18 * data.girth
+	var breath := sin(_time * 2.4)
 	_stiffness = 14.0
-	_t_body = Vector3(0, bob, 0)
-	_t_body_rot = Vector3.ZERO
-	_t_head_rot = Vector3(0, 0, sin(_time * 1.7) * 0.04)
-	_t_right = REST_RIGHT + Vector3(0.0, bob * 1.6, 0.0)
-	_t_right_rot = Vector3(0.75, 0.15, 0.0)
-	_t_left = REST_LEFT + Vector3(0.0, bob * 1.6, 0.0)
-	_t_left_rot = Vector3(0.75, -0.15, 0.0)
-	_t_foot_right = Vector3(foot_x, 0, 0)
-	_t_foot_left = Vector3(-foot_x, 0, 0)
-	_walk_cycle(foot_x)
+	_t_body = Vector3(0, breath * 0.008 - 0.02, 0)
+	_t_body_rot = Vector3(breath * 0.02, 0, 0)
+	_t_head_rot = Vector3(0, sin(_time * 0.7) * 0.08, sin(_time * 1.3) * 0.02)
+	_t_foot_right = Vector3(0.14, 0, 0.07)
+	_t_foot_left = Vector3(-0.13, 0, -0.08)
+	_stance(breath)
+	_walk_cycle()
 	match _anim:
 		&"slash_right": _sweep(p, 125.0, -75.0)
 		&"slash_left": _sweep(p, -105.0, 95.0)
 		&"overhead": _chop(p)
-		&"thrust": _thrust(p, true)
-		&"punch_right": _thrust(p, true)
+		&"thrust", &"punch_right": _thrust(p, true)
 		&"punch_left": _thrust(p, false)
 		&"uppercut": _uppercut(p)
 		&"cross": _cross(p)
 		&"whirl": _whirl(p)
+		&"shoot_right": _shoot(p, true, false)
+		&"shoot_left": _shoot(p, false, true)
+		&"shoot_both": _shoot(p, true, true)
+		&"aim": _aim_rifle(p)
+		&"draw": _draw_bow(p)
+		&"toss_right": _toss(p, 1.0)
+		&"toss_left": _toss(p, -1.0)
+		&"conjure": _conjure(p)
+		&"raise": _raise(p)
 		&"windup": _windup()
 		&"slam": _slam()
 		&"block": _guard()
@@ -329,31 +512,108 @@ func _solve() -> void:
 		&"channel": _channel()
 		&"cheer": _cheer()
 		&"ko": _collapse(p)
+		&"portrait":
+			# Hands down so that nothing covers the face.
+			_t_right = Vector3(0.30, 0.70, -0.05)
+			_t_right_rot = Vector3(-1.2, 0, 0)
+			_t_left = Vector3(-0.30, 0.70, -0.05)
+			_t_left_rot = Vector3(-1.2, 0, 0)
+			_t_body_rot = Vector3(0, 0.12, 0)
+			_t_head_rot = Vector3(0.02, -0.10, -0.04)
 	if _anim != &"whirl" and _anim != &"dodge" and _anim != &"ko":
 		_spinner.rotation = Vector3.ZERO
 		_spinner.position = Vector3.ZERO
+		_spinner.scale = Vector3.ONE * data.scale
 
 
-func _walk_cycle(foot_x: float) -> void:
+## How each weapon is carried when nothing is happening.
+func _stance(breath: float) -> void:
+	var bob := Vector3(0, breath * 0.012, 0)
+	_t_right = REST_RIGHT + bob
+	_t_right_rot = Vector3(-0.35, -0.25, 0.0)
+	_t_left = REST_LEFT + bob
+	_t_left_rot = Vector3(-0.35, 0.25, 0.0)
+	match _model:
+		&"scythe", &"greatsword", &"halberd", &"hammer":
+			# Over the shoulder, one hand low on the grip.
+			_t_right = Vector3(0.26, 1.06, -0.20) + bob
+			_t_right_rot = Vector3(2.15, -0.30, 0.15)
+			_t_body_rot.y = -0.18
+			if _model == &"greatsword":
+				_t_right = Vector3(0.34, 0.78, 0.02) + bob
+				_t_right_rot = Vector3(-0.55, 2.55, 0.0)
+		&"staff", &"trident":
+			# Upright at the side like a banner.
+			_t_right = Vector3(0.36, 0.98, -0.16) + bob
+			_t_right_rot = Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
+		&"katana", &"sabre":
+			_t_right = Vector3(0.24, 0.86, -0.24) + bob
+			_t_right_rot = Vector3(-0.45, -0.55, 0.0)
+			_t_body_rot.y = -0.22
+		&"vorpal", &"rapier_flintlock":
+			_t_right = Vector3(0.20, 0.98, -0.34) + bob
+			_t_right_rot = Vector3(0.42, 0.18, 0.0)
+			_t_left = Vector3(-0.30, 0.94, 0.04) + bob
+			_t_body_rot.y = 0.30
+			_t_head_rot.y -= 0.25
+		&"pistols":
+			_t_right = Vector3(0.26, 0.98, -0.26) + bob
+			_t_right_rot = Vector3(0.95, -0.2, 0.0)
+			_t_left = Vector3(-0.32, 0.80, -0.08) + bob
+			_t_left_rot = Vector3(-0.75, 0.1, 0.0)
+		&"rifle":
+			_t_right = Vector3(0.24, 0.88, -0.14) + bob
+			_t_right_rot = Vector3(0.12, 0.95, 0.0)
+			_t_left = Vector3(-0.08, 0.96, -0.34) + bob
+		&"bow":
+			# Carried low at the hip, clear of the face.
+			_t_left = Vector3(-0.36, 0.80, -0.10) + bob
+			_t_left_rot = Vector3(0.95, 0.15, 0.35)
+		&"mirror", &"cards", &"lantern", &"fan":
+			_t_right = Vector3(0.34, 0.92, -0.26) + bob
+			_t_right_rot = Vector3(0.85, -0.45, 0.0)
+			_t_left = Vector3(-0.28, 0.96, -0.22) + bob
+			_t_left_rot = Vector3(0.7, -0.2, 0.0)
+		&"gauntlets", &"claws":
+			_t_right = Vector3(0.20, 1.04, -0.26) + bob
+			_t_right_rot = Vector3(0.45, 0.2, 0.0)
+			_t_left = Vector3(-0.17, 1.08, -0.36) + bob
+			_t_left_rot = Vector3(0.45, -0.2, 0.0)
+			_t_body.y -= 0.03
+
+
+func _walk_cycle() -> void:
 	if airborne:
-		_t_foot_right = Vector3(foot_x, 0.2, 0.12)
-		_t_foot_left = Vector3(-foot_x, 0.1, -0.16)
-		_t_body_rot.x = -0.12
-		_t_right += Vector3(0.12, 0.28, 0)
-		_t_left += Vector3(-0.12, 0.28, 0)
+		_t_foot_right = Vector3(0.12, 0.26, 0.10)
+		_t_foot_left = Vector3(-0.12, 0.10, -0.12)
+		_t_body_rot.x = -0.14
+		_t_left += Vector3(-0.10, 0.18, 0)
 	elif stride > 0.05:
 		var s := sin(_walk) * stride
 		var c := cos(_walk) * stride
-		_t_foot_right = Vector3(foot_x, maxf(0.0, c) * 0.22, -s * 0.34)
-		_t_foot_left = Vector3(-foot_x, maxf(0.0, -c) * 0.22, s * 0.34)
-		_t_body = Vector3(0, absf(c) * 0.07, 0)
-		_t_body_rot = Vector3(-0.2 * stride, s * 0.12, s * 0.05)
-		_t_head_rot.x = 0.1 * stride
-		_t_right += Vector3(0, 0, s * 0.26)
-		_t_left += Vector3(0, 0, -s * 0.26)
-		_t_right_rot.x = 0.45
-		_t_left_rot.x = 0.45
+		_t_foot_right = Vector3(0.09, maxf(0.0, c) * 0.24, -s * 0.40)
+		_t_foot_left = Vector3(-0.09, maxf(0.0, -c) * 0.24, s * 0.40)
+		_t_body = Vector3(0, absf(c) * 0.05 - 0.05 * stride, 0)
+		_t_body_rot = Vector3(-0.30 * stride, s * 0.16, 0)
+		_t_head_rot = Vector3(0.06 * stride, 0, 0)
+		_t_right += Vector3(0, 0, s * 0.10)
+		_t_left += Vector3(0, 0.02, -s * 0.22)
 		_stiffness = 22.0
+
+
+func _strike_time(p: float) -> float:
+	return clampf((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.0, 1.0)
+
+
+func _lunge(p: float, amount: float = 1.0) -> void:
+	var t := _strike_time(p) * amount
+	_t_foot_left = Vector3(-0.13, 0, -0.10 - 0.20 * t)
+	_t_foot_right = Vector3(0.14, 0, 0.12 + 0.14 * t)
+	_t_body.y = -0.03 - 0.05 * t
+
+
+func _is_paired() -> bool:
+	return _trails.size() > 1 and _model != &"rapier_flintlock"
 
 
 func _sweep(p: float, from: float, to: float) -> void:
@@ -361,19 +621,23 @@ func _sweep(p: float, from: float, to: float) -> void:
 	if p < STRIKE_FROM:
 		degrees = lerpf(30.0, from, ease(p / STRIKE_FROM, 0.4))
 	elif p < STRIKE_TO:
-		degrees = lerpf(from, to, ease((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.45))
-		_show_swoosh(to < from)
+		degrees = lerpf(from, to, ease(_strike_time(p), 0.45))
 	else:
 		degrees = lerpf(to, to * 0.45, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
 	var angle := deg_to_rad(degrees)
 	_stiffness = 45.0
-	_t_right = Vector3(sin(angle) * 0.66, 0.76, -cos(angle) * 0.66)
-	_t_right_rot = Vector3(0, -angle, 0)
-	_t_body_rot = Vector3(-0.1, -angle * 0.3, 0)
-	_t_left = Vector3(-0.42, 0.66, 0.2)
-	if WeaponBuilder.is_paired(data.weapon):
-		_t_left = Vector3(sin(angle - 0.7) * 0.6, 0.66, -cos(angle - 0.7) * 0.6)
+	_lunge(p)
+	var height := lerpf(1.18, 0.92, _strike_time(p))
+	_t_right = Vector3(sin(angle) * 0.46, height, -cos(angle) * 0.46)
+	_t_right_rot = Vector3(-0.08, -angle * 1.05, 0)
+	_t_body_rot = Vector3(-0.12, -angle * 0.36, 0)
+	_t_head_rot = Vector3(0, 0, 0)
+	_t_left = Vector3(-0.36, 0.92, 0.16)
+	if _is_paired():
+		_t_left = Vector3(sin(angle - 0.7) * 0.46, height - 0.10, -cos(angle - 0.7) * 0.46)
 		_t_left_rot = Vector3(0, -angle + 0.7, 0)
+	elif _model in [&"scythe", &"greatsword", &"halberd", &"hammer", &"trident", &"staff"]:
+		_t_left = _t_right + Vector3(sin(angle), 0, -cos(angle)) * 0.18
 
 
 func _chop(p: float) -> void:
@@ -382,179 +646,278 @@ func _chop(p: float) -> void:
 	if p < STRIKE_FROM:
 		angle = lerpf(0.6, 2.3, ease(p / STRIKE_FROM, 0.4))
 	elif p < STRIKE_TO:
-		angle = lerpf(2.3, -0.45, ease((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.5))
-		_show_swoosh(true)
+		angle = lerpf(2.3, -0.45, ease(_strike_time(p), 0.5))
 	else:
-		angle = lerpf(-0.45, 0.3, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
-	_t_right = Vector3(0.12, 1.0 + sin(angle) * 0.62, -cos(angle) * 0.62)
-	_t_left = _t_right + Vector3(-0.22, -0.06, 0.12)
+		angle = lerpf(-0.45, 0.2, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
+	_lunge(p, 1.2)
+	_t_right = Vector3(0.09, 1.26 + sin(angle) * 0.44, -cos(angle) * 0.44 - 0.04)
+	_t_left = _t_right + Vector3(-0.10, -0.02, 0.05)
 	_t_right_rot = Vector3(angle, 0, 0)
 	_t_left_rot = Vector3(angle, 0, 0)
-	_t_body_rot = Vector3(angle * 0.16 - 0.12, 0, 0)
-	_t_body.y = maxf(0.0, sin(p * PI)) * 0.12
+	_t_body_rot = Vector3(angle * 0.20 - 0.18, 0, 0)
+	_t_body.y += maxf(0.0, sin(p * PI)) * 0.10
 
 
 func _thrust(p: float, right: bool) -> void:
 	_stiffness = 48.0
-	var push := -0.1
+	_lunge(p, 1.5)
+	var push := 0.0
 	if p < STRIKE_FROM:
-		push = lerpf(0.0, 0.42, ease(p / STRIKE_FROM, 0.4))
+		push = lerpf(-0.10, 0.22, ease(p / STRIKE_FROM, 0.4))
 	elif p < STRIKE_TO:
-		push = lerpf(0.42, -1.0, ease((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.35))
-		_show_swoosh(right)
+		push = lerpf(0.22, -0.62, ease(_strike_time(p), 0.35))
 	else:
-		push = lerpf(-1.0, -0.2, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
-	var hand := Vector3(0.2 if right else -0.2, 0.8, push)
-	var guard := Vector3(-0.32 if right else 0.32, 0.86, -0.32)
+		push = lerpf(-0.62, -0.24, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
+	var side := 1.0 if right else -1.0
+	var hand := Vector3(0.12 * side, 1.12, push)
+	var guard := Vector3(-0.20 * side, 1.08, -0.16)
+	if _model in [&"trident", &"halberd", &"staff"]:
+		guard = hand + Vector3(-0.04, 0.0, -0.20)
 	_t_right = hand if right else guard
 	_t_left = guard if right else hand
 	_t_right_rot = Vector3.ZERO
 	_t_left_rot = Vector3.ZERO
-	_t_body_rot = Vector3(-0.15, (0.35 if right else -0.35) * -push, 0)
+	_t_body_rot = Vector3(-0.16, 0.60 * side * -push, 0)
+	_t_head_rot = Vector3.ZERO
 
 
 func _uppercut(p: float) -> void:
 	_stiffness = 45.0
-	var t := clampf((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.0, 1.0)
-	_t_right = Vector3(0.2, lerpf(0.35, 1.5, ease(t, 0.4)), lerpf(0.1, -0.6, t))
-	_t_right_rot = Vector3(lerpf(-0.4, 1.4, t), 0, 0)
-	_t_body.y = sin(clampf(p * 1.2, 0.0, 1.0) * PI) * 0.3
-	_t_body_rot = Vector3(0.2 * t, 0.5 * t, 0)
-	if t > 0.0:
-		_show_swoosh(true)
+	var t := _strike_time(p)
+	_t_right = Vector3(0.16, lerpf(0.80, 1.66, ease(t, 0.4)), lerpf(0.10, -0.34, t))
+	_t_right_rot = Vector3(lerpf(-0.4, 1.35, t), 0, 0)
+	_t_left = Vector3(-0.24, 0.98, -0.10)
+	_t_body.y = sin(clampf(p * 1.2, 0.0, 1.0) * PI) * 0.26 - 0.08 * (1.0 - t)
+	_t_body_rot = Vector3(0.22 * t - 0.2 * (1.0 - t), 0.55 * t, 0)
+	_t_foot_left = Vector3(-0.12, _t_body.y * 0.6 + 0.12 * t, -0.16 * t)
+	_t_foot_right = Vector3(0.12, maxf(0.0, _t_body.y) * 0.7, 0.10)
 
 
 func _cross(p: float) -> void:
 	_stiffness = 45.0
-	var t := clampf((p - STRIKE_FROM) / (STRIKE_TO - STRIKE_FROM), 0.0, 1.0)
+	_lunge(p, 1.3)
+	var t := _strike_time(p)
 	var angle := lerpf(2.1, -0.9, ease(t, 0.45))
-	_t_right = Vector3(sin(angle) * 0.66, 0.82, -cos(angle) * 0.66)
-	_t_right_rot = Vector3(0, -angle, 0)
-	_t_left = Vector3(-sin(angle) * 0.66, 0.7, -cos(angle) * 0.66)
-	_t_left_rot = Vector3(0, angle, 0)
-	_t_body_rot.x = -0.25 * t
-	if t > 0.0:
-		_show_swoosh(true)
+	_t_right = Vector3(sin(angle) * 0.46, lerpf(1.35, 0.95, t), -cos(angle) * 0.46)
+	_t_right_rot = Vector3(-0.2, -angle, 0)
+	_t_left = Vector3(-sin(angle) * 0.46, lerpf(1.30, 0.88, t), -cos(angle) * 0.46)
+	_t_left_rot = Vector3(-0.2, angle, 0)
+	_t_body_rot.x = 0.12 - 0.38 * t
 
 
 func _whirl(p: float) -> void:
 	_stiffness = 40.0
-	_t_right = Vector3(0.68, 0.78, 0)
+	_t_right = Vector3(0.52, 1.10, -0.06)
 	_t_right_rot = Vector3(0, -PI * 0.5, 0)
-	_t_left = Vector3(-0.6, 0.78, 0)
+	_t_left = Vector3(-0.50, 1.10, 0)
 	_t_left_rot = Vector3(0, PI * 0.5, 0)
+	_t_foot_right = Vector3(0.15, 0, 0.12)
+	_t_foot_left = Vector3(-0.08, 0.16, 0.02)
 	var t := clampf((p - STRIKE_FROM * 0.6) / (STRIKE_TO + 0.1 - STRIKE_FROM * 0.6), 0.0, 1.0)
 	_spinner.rotation.y = ease(t, 0.6) * TAU
-	if t > 0.15:
-		_show_swoosh(true)
+
+
+func _shoot(p: float, right: bool, left: bool) -> void:
+	_stiffness = 46.0
+	var aim := smoothstep(0.0, STRIKE_FROM, p)
+	var kick := maxf(0.0, 1.0 - absf(p - STRIKE_FROM - 0.06) / 0.14)
+	_t_body_rot = Vector3(-0.04 + kick * 0.12, 0.0 if right and left else (0.45 if right else -0.45), 0)
+	_t_head_rot = Vector3.ZERO
+	_t_foot_left = Vector3(-0.15, 0, -0.18)
+	_t_foot_right = Vector3(0.16, 0, 0.18)
+	if right:
+		_t_right = Vector3(0.12, lerpf(1.0, 1.24, aim) + kick * 0.06, lerpf(-0.2, -0.60, aim) + kick * 0.14)
+		_t_right_rot = Vector3(kick * 0.65, 0, 0)
+	if left:
+		_t_left = Vector3(-0.12, lerpf(1.0, 1.24, aim) + kick * 0.06, lerpf(-0.2, -0.60, aim) + kick * 0.14)
+		_t_left_rot = Vector3(kick * 0.65, 0, 0)
+
+
+func _aim_rifle(p: float) -> void:
+	_stiffness = 40.0
+	var kick := maxf(0.0, 1.0 - absf(p - STRIKE_FROM - 0.06) / 0.16)
+	_t_right = Vector3(0.13, 1.23, -0.22 + kick * 0.10)
+	_t_right_rot = Vector3(kick * 0.22, 0, 0)
+	_t_left = Vector3(0.05, 1.20, -0.50 + kick * 0.08)
+	_t_body_rot = Vector3(-0.06 + kick * 0.10, -0.30, 0)
+	_t_head_rot = Vector3(-0.05, 0.05, -0.12)
+	_t_foot_left = Vector3(-0.14, 0, -0.22)
+	_t_foot_right = Vector3(0.15, 0, 0.20)
+
+
+func _draw_bow(p: float) -> void:
+	_stiffness = 36.0
+	var pull := smoothstep(0.0, STRIKE_FROM, p) * (1.0 - smoothstep(STRIKE_FROM, STRIKE_FROM + 0.05, p))
+	_t_left = Vector3(-0.08, 1.24, -0.62)
+	_t_left_rot = Vector3(0, 0, -0.18)
+	_t_right = Vector3(0.10, 1.25, lerpf(-0.44, -0.04, pull))
+	_t_right_rot = Vector3.ZERO
+	_t_body_rot = Vector3(0, -0.75, 0)
+	_t_head_rot = Vector3(0, 0.05, 0)
+	_t_foot_left = Vector3(-0.12, 0, -0.22)
+	_t_foot_right = Vector3(0.14, 0, 0.20)
+
+
+func _toss(p: float, side: float) -> void:
+	_stiffness = 46.0
+	var t := _strike_time(p)
+	var angle := lerpf(-1.5, 0.5, ease(t, 0.4)) * side
+	var hand := Vector3(sin(angle) * 0.44, lerpf(1.10, 1.22, t), -cos(angle) * 0.44)
+	_t_body_rot = Vector3(-0.08, -angle * 0.4, 0)
+	_t_head_rot = Vector3.ZERO
+	_lunge(p, 0.6)
+	if side > 0.0:
+		_t_right = hand
+		_t_right_rot = Vector3(0.1, -angle, 0.4)
+	else:
+		_t_left = hand
+		_t_left_rot = Vector3(0.1, -angle, -0.4)
+
+
+func _conjure(p: float) -> void:
+	_stiffness = 34.0
+	var t := _strike_time(p)
+	_t_right = Vector3(0.22, lerpf(1.30, 1.14, t), lerpf(-0.12, -0.52, ease(t, 0.4)))
+	_t_right_rot = Vector3(lerpf(1.45, 0.55, t), 0, 0)
+	_t_left = Vector3(-0.20, 1.24, lerpf(-0.20, -0.58, ease(t, 0.4)))
+	_t_left_rot = Vector3(0.9, 0, 0)
+	_t_body_rot = Vector3(lerpf(0.10, -0.14, t), 0.18, 0)
+	_t_head_rot = Vector3.ZERO
+	_lunge(p, 0.5)
+
+
+func _raise(p: float) -> void:
+	_stiffness = 30.0
+	var t := smoothstep(0.0, STRIKE_FROM + 0.05, p)
+	_t_right = Vector3(0.20, lerpf(1.0, 1.70, t), -0.16)
+	_t_right_rot = Vector3(1.45, 0, 0)
+	_t_left = Vector3(-0.42, 1.10, -0.10)
+	_t_body = Vector3(0, 0.02 * t, 0)
+	_t_body_rot.x = 0.14 * t
 
 
 func _windup() -> void:
 	_stiffness = 12.0
-	var shake := sin(_time * 46.0) * 0.025
-	_t_right = Vector3(0.62 + shake, 1.15, 0.36)
-	_t_right_rot = Vector3(1.5, -0.7, 0)
-	_t_left = Vector3(-0.36, 0.8, -0.38)
-	_t_body_rot = Vector3(0.16, -0.45, 0)
+	var shake := sin(_time * 46.0) * 0.015
+	_t_right = Vector3(0.40 + shake, 1.40, 0.16)
+	_t_right_rot = Vector3(1.6, -0.7, 0)
+	_t_left = Vector3(-0.24, 1.10, -0.30)
+	_t_body_rot = Vector3(0.10, -0.60, 0)
+	_t_head_rot = Vector3.ZERO
+	_t_foot_right = Vector3(0.16, 0, 0.20)
+	_t_foot_left = Vector3(-0.13, 0, -0.16)
+	_t_body.y = -0.06
 
 
 func _slam() -> void:
 	_stiffness = 30.0
-	_t_right = Vector3(0.16, 0.5, -0.55)
-	_t_left = Vector3(-0.16, 0.5, -0.55)
+	_t_right = Vector3(0.10, 0.92, -0.48)
+	_t_left = Vector3(-0.06, 0.94, -0.44)
 	_t_right_rot = Vector3(-1.1, 0, 0)
 	_t_left_rot = Vector3(-1.1, 0, 0)
-	_t_body_rot = Vector3(-0.6, 0, 0)
+	_t_body_rot = Vector3(-0.60, 0, 0)
+	_t_foot_right = Vector3(0.14, 0.22, 0.24)
+	_t_foot_left = Vector3(-0.14, 0.12, -0.10)
 
 
 func _guard() -> void:
 	_stiffness = 34.0
-	_t_right = Vector3(0.24, 0.92, -0.5)
-	_t_right_rot = Vector3(0.5, 1.25, 0.2)
-	_t_left = Vector3(-0.28, 0.84, -0.48)
-	_t_left_rot = Vector3(0.4, -1.0, 0)
-	_t_body = Vector3(0, -0.07, 0)
-	_t_head_rot.x = -0.18
+	_t_right = Vector3(0.12, 1.16, -0.40)
+	_t_right_rot = Vector3(0.7, 1.15, 0.2)
+	_t_left = Vector3(-0.18, 1.12, -0.40)
+	_t_left_rot = Vector3(0.6, -1.0, 0)
+	_t_body = Vector3(0, -0.10, 0)
+	_t_body_rot = Vector3(-0.10, 0, 0)
+	_t_head_rot.x = -0.08
+	_t_foot_right = Vector3(0.17, 0, 0.14)
+	_t_foot_left = Vector3(-0.16, 0, -0.16)
 
 
 func _tumble(p: float) -> void:
 	_stiffness = 30.0
-	_t_right = Vector3(0.3, 0.6, -0.25)
-	_t_left = Vector3(-0.3, 0.6, -0.25)
+	_t_right = Vector3(0.18, 0.92, -0.30)
+	_t_left = Vector3(-0.18, 0.92, -0.30)
+	_t_right_rot = Vector3(1.2, 0.5, 0)
+	_t_foot_right = Vector3(0.10, 0.40, -0.20)
+	_t_foot_left = Vector3(-0.10, 0.40, -0.16)
+	_t_body_rot = Vector3(-0.55, 0, 0)
 	# Roll around the middle of the body rather than the feet.
 	var angle := -ease(p, 0.7) * TAU
-	var middle := Vector3(0, 0.85 * data.scale, 0)
+	var middle := Vector3(0, 0.95 * data.scale, 0)
 	_spinner.rotation = Vector3(angle, 0, 0)
 	_spinner.position = middle - Basis(Vector3.RIGHT, angle) * middle
-	_spinner.position.y -= sin(p * PI) * 0.35
+	_spinner.position.y -= sin(p * PI) * 0.42
 
 
 func _flinch(p: float) -> void:
 	_stiffness = 36.0
 	var kick := 1.0 - p
-	_t_body_rot = Vector3(0.45 * kick, 0.25 * kick, 0)
-	_t_head_rot = Vector3(0.35 * kick, 0, 0.3 * kick)
-	_t_right = REST_RIGHT + Vector3(0.16, 0.2, 0.2) * kick
-	_t_left = REST_LEFT + Vector3(-0.16, 0.2, 0.2) * kick
+	_t_body_rot = Vector3(0.42 * kick, 0.25 * kick, 0)
+	_t_head_rot = Vector3(0.25 * kick, 0, 0.22 * kick)
+	_t_right += Vector3(0.10, 0.10, 0.12) * kick
+	_t_left += Vector3(-0.10, 0.14, 0.12) * kick
+	_t_foot_right = Vector3(0.14, 0, 0.20 * kick + 0.05)
+	_t_body.y = -0.05 * kick
 
 
 func _dizzy() -> void:
-	_t_head_rot = Vector3(sin(_time * 5.0) * 0.25, 0, cos(_time * 5.0) * 0.25)
-	_t_right = REST_RIGHT + Vector3(0, -0.22, 0)
-	_t_left = REST_LEFT + Vector3(0, -0.22, 0)
-	_t_right_rot = Vector3(-0.8, 0, 0)
+	_t_head_rot = Vector3(sin(_time * 5.0) * 0.2 - 0.25, 0, cos(_time * 5.0) * 0.2)
+	_t_body_rot = Vector3(-0.28, 0, cos(_time * 2.5) * 0.08)
+	_t_right = Vector3(0.24, 0.78, -0.16)
+	_t_left = Vector3(-0.24, 0.78, -0.16)
+	_t_right_rot = Vector3(-1.1, 0, 0)
+	_t_left_rot = Vector3(-1.1, 0, 0)
+	_t_body.y = -0.10
 
 
 func _cast() -> void:
 	_stiffness = 20.0
-	var lift := sin(_time * 9.0) * 0.05
-	_t_right = Vector3(0.52, 1.75 + lift, -0.1)
-	_t_left = Vector3(-0.52, 1.75 - lift, -0.1)
+	var lift := sin(_time * 9.0) * 0.03
+	_t_right = Vector3(0.36, 1.66 + lift, -0.08)
+	_t_left = Vector3(-0.36, 1.66 - lift, -0.08)
 	_t_right_rot = Vector3(1.4, 0, 0)
 	_t_left_rot = Vector3(1.4, 0, 0)
-	_t_body = Vector3(0, 0.25, 0)
-	_t_body_rot.x = 0.15
+	_t_body = Vector3(0, 0.20, 0)
+	_t_body_rot.x = 0.16
+	_t_foot_right = Vector3(0.09, 0.14, 0.10)
+	_t_foot_left = Vector3(-0.09, 0.20, 0.02)
 
 
 func _channel() -> void:
 	_stiffness = 24.0
-	var shake := sin(_time * 40.0) * 0.02
-	_t_right = Vector3(0.2 + shake, 0.95, -0.72)
-	_t_left = Vector3(-0.2 + shake, 0.95, -0.72)
+	var shake := sin(_time * 40.0) * 0.012
+	_t_right = Vector3(0.10 + shake, 1.18, -0.56)
+	_t_left = Vector3(-0.10 + shake, 1.18, -0.56)
 	_t_right_rot = Vector3.ZERO
 	_t_left_rot = Vector3.ZERO
-	_t_body_rot.x = 0.12
+	_t_body_rot.x = 0.08
+	_t_foot_right = Vector3(0.16, 0, 0.22)
+	_t_foot_left = Vector3(-0.15, 0, -0.18)
+	_t_body.y = -0.07
 
 
 func _cheer() -> void:
-	var hop := absf(sin(_time * 6.0))
-	_t_body = Vector3(0, hop * 0.24, 0)
-	_t_right = Vector3(0.45, 1.6 + hop * 0.2, -0.1)
-	_t_right_rot = Vector3(1.4, 0, 0)
-	_t_left = Vector3(-0.45, 1.35 + hop * 0.2, -0.1)
-	_t_foot_right.y = hop * 0.2
-	_t_foot_left.y = hop * 0.2
+	var hop := absf(sin(_time * 5.0))
+	_t_body = Vector3(0, hop * 0.10, 0)
+	_t_right = Vector3(0.30, 1.62 + hop * 0.05, -0.12)
+	_t_right_rot = Vector3(1.35, 0, 0)
+	if data.weapon_type() == CharacterData.WeaponType.GREAT or data.weapon_model == &"staff":
+		_t_right = Vector3(0.38, 1.02 + hop * 0.05, -0.16)
+		_t_right_rot = Vector3(1.45, 0, 0)
+	_t_left = Vector3(-0.30, 1.02, 0.02)
+	_t_left_rot = Vector3(-0.6, 0.4, 0)
+	_t_head_rot = Vector3(0.06, 0.12, -0.08)
+	_t_foot_right = Vector3(0.10, hop * 0.10, 0.04)
+	_t_foot_left = Vector3(-0.10, hop * 0.10, -0.02)
 
 
 func _collapse(p: float) -> void:
 	_stiffness = 18.0
 	_spinner.rotation = Vector3(ease(minf(1.0, p * 1.6), 0.5) * 1.45, 0, 0)
-	_spinner.position = Vector3(0, sin(minf(1.0, p * 1.6) * PI) * 0.4, 0)
-	_t_right = Vector3(0.75, 0.6, 0.2)
-	_t_left = Vector3(-0.75, 0.6, 0.2)
+	_spinner.position = Vector3(0, sin(minf(1.0, p * 1.6) * PI) * 0.4 + 0.10, 0)
+	_t_right = Vector3(0.50, 1.10, 0.10)
+	_t_left = Vector3(-0.50, 1.20, 0.10)
+	_t_foot_right = Vector3(0.18, 0.04, -0.10)
+	_t_foot_left = Vector3(-0.12, 0.0, 0.05)
 	if p > 0.7:
 		_spinner.scale = Vector3.ONE * data.scale * maxf(0.01, 1.0 - (p - 0.7) / 0.3)
-
-
-func _show_swoosh(leftwards: bool) -> void:
-	if _swooshed:
-		return
-	_swooshed = true
-	_swoosh.visible = true
-	_swoosh.scale = Vector3(-1.0 if leftwards else 1.0, 1.0, 1.0)
-	_swoosh.rotation.y = 0.5 if leftwards else -0.5
-	_swoosh_material.albedo_color = Color(glow.lightened(0.25), 0.9)
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_swoosh, "rotation:y", -0.4 if leftwards else 0.4, 0.16)
-	tween.tween_property(_swoosh_material, "albedo_color:a", 0.0, 0.18).set_ease(Tween.EASE_IN)
-	tween.chain().tween_callback(func() -> void: _swoosh.visible = false)

@@ -2,7 +2,7 @@ class_name FollowCamera
 extends Camera3D
 ## Fixed three-quarter view that follows the player, leans towards the action and shakes.
 
-const OFFSET := Vector3(0, 10.2, 9.4)
+const OFFSET := Vector3(0, 8.6, 8.2)
 
 var target: Node3D
 var focus: Node3D

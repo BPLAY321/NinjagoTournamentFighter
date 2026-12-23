@@ -1,5 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/language_picker.gd" id="6_picker"]
 [ext_resource type="Script" path="res://scripts/ui/settings_panel.gd" id="1_settings"]
 
 [node name="Settings" type="Control"]
@@ -40,6 +41,10 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_type_variation = &"InkHeading"
 text = "Settings"
+
+[node name="Languages" type="HBoxContainer" parent="Center/Panel/Rows"]
+layout_mode = 2
+script = ExtResource("6_picker")
 
 [node name="Volume" type="GridContainer" parent="Center/Panel/Rows"]
 layout_mode = 2

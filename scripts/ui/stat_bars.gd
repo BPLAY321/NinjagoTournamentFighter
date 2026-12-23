@@ -1,6 +1,6 @@
 class_name StatBars
 extends RefCounted
-## Fills a two-column grid with labelled bars for a fighter's stats, upgrades included.
+## Fills a one-column grid with labelled bars for a fighter's stats, upgrades included.
 
 
 static func fill(grid: GridContainer, data: CharacterData) -> void:
@@ -18,7 +18,6 @@ static func _row(grid: GridContainer, title: String, value: float, top: float) -
 	label.theme_type_variation = &"HudText"
 	label.add_theme_font_size_override(&"font_size", 20)
 	label.text = title
-	label.custom_minimum_size.x = 84
 	grid.add_child(label)
 	var bar := ProgressBar.new()
 	bar.theme_type_variation = &"StatBar"

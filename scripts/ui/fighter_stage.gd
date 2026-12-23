@@ -33,8 +33,9 @@ func show_fighter(data: CharacterData, suit: SuitData) -> void:
 	_rig.play(&"cheer")
 	_swing_left = 1.3
 	var size_factor := maxf(1.0, data.scale)
-	_camera.position = Vector3(0, 1.15 * size_factor + 0.35, 4.0 * size_factor)
-	_camera.look_at(Vector3(0, 1.02 * size_factor, 0))
+	# Far enough back for a polearm held overhead.
+	_camera.position = Vector3(0, 1.30 * size_factor + 0.35, 4.7 * size_factor)
+	_camera.look_at(Vector3(0, 1.22 * size_factor, 0))
 
 
 func _process(delta: float) -> void:

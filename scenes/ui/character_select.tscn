@@ -77,9 +77,23 @@ theme_type_variation = &"NightPanel"
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="Stage" parent="Safe/Page/Body/Detail/Rows" instance=ExtResource("5_stage")]
-unique_name_in_owner = true
+[node name="Preview" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Stage" parent="Safe/Page/Body/Detail/Rows/Preview" instance=ExtResource("5_stage")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 180)
+layout_mode = 2
+
+[node name="Stats" type="GridContainer" parent="Safe/Page/Body/Detail/Rows/Preview"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/v_separation = 4
+columns = 1
 
 [node name="FighterName" type="Label" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
@@ -110,14 +124,7 @@ custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 text = "Bio"
-autowrap_mode = 2
-
-[node name="Stats" type="GridContainer" parent="Safe/Page/Body/Detail/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 0
-columns = 2
+autowrap_mode = 3
 
 [node name="SuitRow" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true

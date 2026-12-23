@@ -27,6 +27,9 @@ var _arena: Arena
 var _boss: Fighter
 var _banner_tween: Tween
 var _chain_tween: Tween
+var _round_shown: int = 1
+var _round_total: int = 0
+var _foes_left: int = 0
 
 
 func setup(arena: Arena) -> void:
@@ -42,7 +45,7 @@ func setup(arena: Arena) -> void:
 	player.combo_changed.connect(_on_chain)
 	arena.glims_collected.connect(_glims.show_value)
 	arena.announced.connect(_announce)
-	arena.foes_changed.connect(func(left: int) -> void: _foes.text = "%d left" % left if left > 0 else "")
+	arena.foes_changed.connect(_on_foes)
 	arena.champion_arrived.connect(_watch_boss)
 	arena.match_ended.connect(_on_match_ended)
 	arena.director.round_changed.connect(_on_round)
@@ -108,8 +111,21 @@ func _on_health(current: float, top: float) -> void:
 	create_tween().tween_property(_health, "value", current, 0.15)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _arena != null:
+		_on_round(_round_shown, _round_total, "")
+		_on_foes(_foes_left)
+
+
+func _on_foes(left: int) -> void:
+	_foes_left = left
+	_foes.text = tr("%d left") % left if left > 0 else ""
+
+
 func _on_round(number: int, total: int, title: String) -> void:
-	_round.text = "Round %d of %d" % [number, total] if total > 0 else "Wave %d" % number
+	_round_shown = number
+	_round_total = total
+	_round.text = tr("Round %d of %d") % [number, total] if total > 0 else tr("Wave %d") % number
 	_round.tooltip_text = title
 
 
@@ -152,7 +168,7 @@ func _on_chain(count: int) -> void:
 		if count == 0:
 			_chain.modulate.a = 0.0
 		return
-	_chain.text = "%d hits" % count
+	_chain.text = tr("%d hits") % count
 	_chain.modulate.a = 1.0
 	# Grow towards the left, so the pop never leaves the screen.
 	_chain.pivot_offset = _chain.size * Vector2(1.0, 0.5)

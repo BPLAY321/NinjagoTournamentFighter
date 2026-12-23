@@ -1,9 +1,16 @@
 class_name FighterBrowser
 extends TabContainer
-## Every playable fighter in tabs: "All", then one tab per Night. A tab's cards are only
+## Every playable fighter in tabs: "All", then one tab per weapon type. A tab's cards are only
 ## built the first time it is opened.
 
 signal picked(id: String)
+
+const ICONS: Array[Texture2D] = [
+	preload("res://assets/ui/weapon_all.svg"), preload("res://assets/ui/weapon_blades.svg"),
+	preload("res://assets/ui/weapon_great.svg"), preload("res://assets/ui/weapon_dual.svg"),
+	preload("res://assets/ui/weapon_ranged.svg"), preload("res://assets/ui/weapon_arcane.svg"),
+]
+const SHORT_NAMES: Array[String] = ["All", "Blades", "Great", "Dual", "Ranged", "Arcane"]
 
 var chosen: String = ""
 
@@ -13,11 +20,14 @@ var _cards: Array[FighterCard] = []
 
 func _ready() -> void:
 	clip_tabs = true
-	for number in range(0, Roster.chapters.size() + 1):
+	for tab in ICONS.size():
 		var page := VBoxContainer.new()
-		page.name = "All" if number == 0 else str(number)
+		page.name = SHORT_NAMES[tab]
 		page.add_theme_constant_override(&"separation", 8)
 		add_child(page)
+		set_tab_title(tab, SHORT_NAMES[tab])
+		set_tab_icon(tab, ICONS[tab])
+		set_tab_icon_max_width(tab, 26)
 	tab_changed.connect(_fill)
 	resized.connect(_fit_columns)
 	_fill(0)
@@ -40,14 +50,15 @@ func _fill(tab: int) -> void:
 	var page := get_tab_control(tab)
 	var heading := Label.new()
 	heading.theme_type_variation = &"InkBold"
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var fighters: Array[CharacterData]
 	if tab == 0:
 		fighters = Roster.playable()
-		heading.text = "All %d fighters" % fighters.size()
+		heading.text = tr("All %d fighters") % fighters.size()
 	else:
-		var chapter := Roster.chapter(tab)
-		fighters = Roster.playable_in_chapter(tab)
-		heading.text = "Night %d: %s   (%s)" % [tab, chapter.title, chapter.saga_name()]
+		var type := (tab - 1) as CharacterData.WeaponType
+		fighters = Roster.playable_with(type)
+		heading.text = "%s: %s" % [tr(CharacterData.TYPE_NAMES[type]), tr(CharacterData.TYPE_TEXT[type])]
 	page.add_child(heading)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

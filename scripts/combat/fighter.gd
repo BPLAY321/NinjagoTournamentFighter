@@ -13,7 +13,6 @@ const GRAVITY := 30.0
 const JUMP_SPEED := 11.5
 const DODGE_TIME := 0.34
 const DODGE_SPEED := 15.0
-const DODGE_COOLDOWN := 0.35
 const PARRY_WINDOW := 0.2
 const SLAM_RADIUS := 3.4
 ## Per combo step: length (s), damage, knockback, forward lunge.
@@ -55,6 +54,7 @@ var tempo_scale: float = 1.0
 var _attack_length: float = 0.4
 var _attack_windup: float = 0.0
 var _attack_started: bool = false
+var _has_fired: bool = false
 var _already_hit: Array[Node3D] = []
 var _push: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
@@ -82,7 +82,7 @@ func _ready() -> void:
 	rig.build(data, suit)
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.42 * data.scale * data.girth
+	capsule.radius = 0.42 * data.scale * data.girth()
 	capsule.height = maxf(1.8 * data.scale, capsule.radius * 2.0 + 0.1)
 	body_shape.shape = capsule
 	body_shape.position.y = capsule.height * 0.5
@@ -184,7 +184,7 @@ func _update_state(delta: float) -> void:
 		State.DODGE:
 			_drive = facing * DODGE_SPEED * (1.0 - 0.55 * state_time / DODGE_TIME)
 			if state_time >= DODGE_TIME:
-				_dodge_ready = DODGE_COOLDOWN
+				_dodge_ready = data.weapon_stats()["dodge"]
 				_enter(State.IDLE)
 				rig.play(&"idle")
 		State.HURT:
@@ -240,6 +240,7 @@ func start_attack(step: int, windup: float = 0.0) -> void:
 	_attack_windup = windup
 	_attack_length = COMBO[combo_step]["length"] * data.weapon_stats()["tempo"] * tempo_scale
 	_attack_started = false
+	_has_fired = false
 	_already_hit.clear()
 	_enter(State.ATTACK)
 	if windup > 0.0:
@@ -257,7 +258,7 @@ func _update_attack() -> void:
 		Sound.play(&"swing_heavy" if combo_step == 2 else &"swing")
 	var progress := t / _attack_length
 	if progress < FighterRig.STRIKE_TO:
-		_drive = facing * float(COMBO[combo_step]["lunge"]) * (0.35 if progress < FighterRig.STRIKE_FROM else 1.0)
+		_drive = facing * float(COMBO[combo_step]["lunge"]) * float(data.weapon_stats()["lunge"]) * (0.35 if progress < FighterRig.STRIKE_FROM else 1.0)
 	if progress >= FighterRig.STRIKE_FROM and progress <= FighterRig.STRIKE_TO + 0.08:
 		_strike()
 	if progress >= 1.0:
@@ -271,6 +272,11 @@ func _attack_finished() -> void:
 
 
 func _strike() -> void:
+	if data.shoots() or (data.weapon_model == &"rapier_flintlock" and combo_step == 2):
+		if not _has_fired:
+			_has_fired = true
+			_fire()
+		return
 	var step := COMBO[combo_step]
 	var stats := data.weapon_stats()
 	for body in hitbox.get_overlapping_bodies():
@@ -283,6 +289,68 @@ func _strike() -> void:
 		info.apply_status = info.heavy
 		info.stun = 0.5 if info.heavy else 0.3
 		deal(body, info)
+
+
+## One volley from a gun, bow, deck of cards or catalyst. The third step is the big one.
+func _fire() -> void:
+	var last := combo_step == 2
+	var base: float = float(COMBO[combo_step]["damage"]) * float(data.weapon_stats()["damage"])
+	var kind: StringName = &"orb"
+	var spread := PackedFloat32Array([0.0])
+	match data.weapon_model:
+		&"pistols":
+			kind = &"bullet"
+			spread = PackedFloat32Array([-9.0, -3.0, 3.0, 9.0] if last else [-1.5, 1.5])
+		&"rapier_flintlock":
+			kind = &"bullet"
+			spread = PackedFloat32Array([-6.0, 0.0, 6.0])
+		&"rifle":
+			kind = &"note"
+		&"bow":
+			kind = &"arrow"
+			spread = PackedFloat32Array([-10.0, 0.0, 10.0] if last else [0.0])
+		&"cards":
+			kind = &"card"
+			spread = PackedFloat32Array([-22.0, -11.0, 0.0, 11.0, 22.0] if last else [-7.0, 0.0, 7.0])
+		_:
+			if last and is_player:
+				_conjure_blast(base)
+				return
+			spread = PackedFloat32Array([-14.0, 0.0, 14.0] if last else [0.0])
+	# Several shots share the damage, but a volley that lands in full is worth a little more.
+	var share := base / pow(spread.size(), 0.8)
+	var speed := 0.0 if is_player else 10.5
+	for i in spread.size():
+		var shot := Projectile.launch(self, facing.rotated(Vector3.UP, deg_to_rad(spread[i])), speed, share, kind, rig.muzzle(i % 2 == 1))
+		shot.heavy = last
+		shot.knock = float(COMBO[combo_step]["knock"]) * float(data.weapon_stats()["knock"])
+	Sound.play(&"swing_heavy" if last else &"swing", 0.2)
+
+
+## The arcane finisher: magic erupts under the nearest foe ahead, or a few steps in front.
+func _conjure_blast(multiplier: float) -> void:
+	var at := global_position + facing * 3.6
+	var nearest := CharacterData.SHOT_RANGE
+	for enemy in arena.fighters_against(self):
+		var distance := flat_distance_to(enemy.global_position)
+		if distance < nearest and facing.dot(direction_to_flat(enemy.global_position)) > 0.3:
+			nearest = distance
+			at = enemy.global_position
+	at.y = 0.0
+	var radius := 2.7
+	Vfx.ring(arena.world, at, rig.glow, radius)
+	Vfx.pillar(arena.world, at, rig.glow, 0.9, 0.4)
+	Vfx.burst(arena.world, at + Vector3.UP * 0.6, data.element, 22, 1.4)
+	Sound.play(&"swing_heavy", 0.1)
+	for enemy in arena.fighters_against(self):
+		var offset := enemy.global_position - at
+		offset.y = 0.0
+		if offset.length() < radius + 0.4:
+			var info := make_hit(multiplier, (offset.normalized() if offset.length() > 0.1 else facing) * 9.0 + Vector3.UP * 2.0)
+			info.heavy = true
+			info.apply_status = true
+			info.stun = 0.5
+			deal(enemy, info)
 
 
 func make_hit(multiplier: float, knockback: Vector3) -> HitInfo:
@@ -389,7 +457,7 @@ func _block_hit(info: HitInfo, toward: Vector3) -> void:
 	if state_time <= PARRY_WINDOW:
 		Sound.play(&"parry")
 		Vfx.ring(arena.world, global_position, Color.WHITE, 2.2, 0.3)
-		Vfx.number(arena.world, rig.head_position(), "PARRY", Color("fff0c2"), true)
+		Vfx.number(arena.world, rig.head_position(), tr("PARRY"), Color("fff0c2"), true)
 		_on_parry(info)
 		return
 	Sound.play(&"block")
@@ -419,7 +487,7 @@ func should_flinch(_info: HitInfo) -> bool:
 
 
 func knock_factor() -> float:
-	return 1.0 / maxf(0.6, data.scale * data.girth)
+	return 1.0 / maxf(0.6, data.scale * data.girth())
 
 
 func _take(damage: float, heavy: bool) -> void:

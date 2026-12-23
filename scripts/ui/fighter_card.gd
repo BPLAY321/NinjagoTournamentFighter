@@ -39,10 +39,10 @@ func _draw() -> void:
 	if button_pressed or is_pressed():
 		back.bg_color = back.bg_color.lightened(0.15)
 	draw_style_box(back, frame)
-	LanternPortrait.draw_lantern(self, Vector2(size.x * 0.5, 66), 33.0, data, not open)
+	FighterPortrait.draw(self, Vector2(size.x * 0.5, 61), 32.0, data, not open)
 	var font := get_theme_font(&"font", &"InkBold")
 	draw_rect(Rect2(5, 108, size.x - 10, 52), Color(0.09, 0.07, 0.16, 0.72))
-	draw_multiline_string(font, Vector2(6, 128), data.display_name, HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 18, 2, Color("f3e3c3") if open else Color("b8acc8"))
+	draw_multiline_string(font, Vector2(6, 128), tr(data.display_name), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 18, 2, Color("f3e3c3") if open else Color("b8acc8"), TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 	if not open:
 		var price := Screen.grouped(data.price)
 		var width := font.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 34

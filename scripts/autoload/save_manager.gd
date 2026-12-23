@@ -47,7 +47,7 @@ func reset() -> void:
 	selected = STARTERS[0]
 	nights_cleared = 0
 	best_wave = 0
-	settings = {"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true}
+	settings = {"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true, "language": ""}
 
 
 func load_game() -> void:
@@ -124,7 +124,7 @@ func _apply(data: Dictionary) -> void:
 	if data.get("settings") is Dictionary:
 		var saved: Dictionary = data["settings"]
 		for key: String in settings:
-			if settings[key] is bool and saved.get(key) is bool:
+			if (settings[key] is bool and saved.get(key) is bool) or (settings[key] is String and saved.get(key) is String):
 				settings[key] = saved[key]
 			elif settings[key] is float and (saved.get(key) is float or saved.get(key) is int):
 				settings[key] = clampf(float(saved[key]), 0.0, 1.0)

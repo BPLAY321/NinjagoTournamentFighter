@@ -1,0 +1,24 @@
+class_name FighterLook
+extends Resource
+## How a fighter looks: colours plus lists of modular pieces. Every name in `hair` and `outfit`
+## is a method of AnimeBody (hair_<name>, wear_<name>), so new pieces only need a new method.
+
+@export_group("Colours")
+@export var skin: Color = Color("f7d7c2")
+@export var eyes: Color = Color("5a8fd6")
+@export var hair_color: Color = Color("4a3428")
+@export var hair_tip: Color = Color("6b4c38")
+@export var main: Color = Color("7a2b3a")
+@export var second: Color = Color("2b2433")
+@export var accent: Color = Color("f2e6d6")
+@export var metal: Color = Color("d9a441")
+
+@export_group("Pieces")
+@export var hair: PackedStringArray = PackedStringArray(["cap", "bangs", "short"])
+@export var outfit: PackedStringArray = PackedStringArray(["trousers", "tunic", "belt", "boots"])
+## calm, fierce, sleepy, smug or masked.
+@export var mood: StringName = &"calm"
+## Things that hover around the fighter: cards, ice, glass, notes, embers or petals.
+@export var floating: StringName = &""
+## 0.8 slender to 1.4 hulking.
+@export_range(0.8, 1.5, 0.05) var build: float = 1.0

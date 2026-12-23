@@ -2,9 +2,11 @@
 
 A 3D arena beat-'em-up for Android, made with Godot 4.3.
 
-The sun has gone out. At the night festival, lantern-headed paper fighters compete for the flame that could relight it.
+The sun has gone out. At the night festival, fighters and fairy-tale heroes compete for the flame that could relight it.
 
-Everything here is original: names, characters, story, art, music and sound. Fighters, weapons, arenas and effects are built in code from simple shapes, and all audio is synthesised at start-up. The only outside assets are two open-licence fonts.
+The names, designs, story, art, music and sound are original. Some fighters are new takes on public-domain fairy-tale figures such as Red Riding Hood, the Snow Queen and Puss in Boots. Fighters, weapons, arenas and effects are built in code and drawn with a cel shader, and all audio is synthesised at start-up. The only outside assets are five open-licence fonts.
+
+The game is in English, Russian, Simplified Chinese, Japanese and Korean. It starts in the phone's language, and you can change it in the main menu, the settings or the pause menu.
 
 ## Get the APK
 
@@ -30,7 +32,17 @@ Guarding just before a hit lands parries it.
 - **Endless Vigil:** waves that keep getting harder, for earning Glims.
 - **Glims** drop from beaten fighters and broken props. Spend them on fighters, suits and training.
 
-There are 54 playable fighters, 32 kinds of minion, 7 suits, 14 elements, 9 weapons and 8 Flares.
+There are 68 playable fighters, 32 kinds of minion, 7 suits, 14 elements, 20 weapon models and 8 Flares.
+
+Fighters are grouped by weapon type:
+
+| Type | Fighters | Style |
+| --- | --- | --- |
+| Blades & Katanas | 9 | Fast combos and dashing slashes |
+| Greatweapons & Polearms | 22 | Slow, heavy sweeps |
+| Dual Weapons & Claws | 15 | Many quick hits, short dodge pause |
+| Ranged & Firearms | 9 | Shots at mid range |
+| Arcane & Catalysts | 13 | Spells that hit an area |
 
 ## Work on it
 
@@ -44,17 +56,21 @@ godot --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn
 | Folder | Contents |
 | --- | --- |
 | `data/` | Fighters, Nights, suits and the UI theme, as editable resources |
+| `data/locale/` | One JSON file per language, with the English text as the key |
 | `scripts/core/` | Resource types such as `CharacterData` |
-| `scripts/autoload/` | Roster lookup, saving, game flow and sound |
+| `scripts/autoload/` | Roster lookup, saving, languages, game flow and sound |
 | `scripts/combat/`, `scripts/arena/` | Fighting, enemy AI, waves, props and arenas |
-| `scripts/visual/` | Fighter rigs, weapons, headgear and particles |
+| `scripts/visual/`, `shaders/` | Anime bodies, weapons, animation, trails, particles and cel shading |
 | `scripts/ui/`, `scenes/` | Screens, touch controls and scenes |
 | `tests/` | Headless play-through, also run before each APK build |
+| `tools/` | Scripts that rebuild the portraits and cut down the fonts |
 
-To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add it to `data/roster.tres`.
+To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add it to `data/roster.tres`. Then run `tools/render_portraits.tscn` in the editor and add the new texts to every file in `data/locale/`.
+
+If a translation needs a character the fonts lack, the tests fail and name it. Run `tools/build_fonts.py` to add it.
 
 Progress is saved in `user://save_data.json`.
 
 ## Licences
 
-Skranji and Alegreya Sans are used under the SIL Open Font License. Both licence texts are in `assets/fonts/`.
+Skranji, Alegreya Sans, M PLUS Rounded 1c, Noto Sans SC and Noto Sans KR are used under the SIL Open Font License. The licence texts are in `assets/fonts/`. The last three are cut down to everyday characters.

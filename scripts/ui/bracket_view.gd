@@ -47,6 +47,6 @@ func _draw() -> void:
 		draw_style_box(plate, Rect2(center - half, half * 2.0))
 		for n in faces.size():
 			var shift := (n - (faces.size() - 1) * 0.5) * unit * 2.0
-			LanternPortrait.draw_lantern(self, center + Vector2(shift, unit * 0.12), unit, faces[n], false)
-		draw_string(font, Vector2(center.x - step * 0.5, center.y - half.y - 14), columns[i][0], HORIZONTAL_ALIGNMENT_CENTER, step, 24, Color("8a2419"))
-		draw_multiline_string(font, Vector2(center.x - step * 0.46, center.y + half.y + 28), columns[i][1], HORIZONTAL_ALIGNMENT_CENTER, step * 0.92, 21, 2, Color("2b1c2e"))
+			FighterPortrait.draw(self, center + Vector2(shift, unit * 0.05), unit * 1.05, faces[n], false)
+		draw_string(font, Vector2(center.x - step * 0.5, center.y - half.y - 14), tr(columns[i][0]), HORIZONTAL_ALIGNMENT_CENTER, step, 24, Color("8a2419"))
+		draw_multiline_string(font, Vector2(center.x - step * 0.46, center.y + half.y + 28), tr(columns[i][1]), HORIZONTAL_ALIGNMENT_CENTER, step * 0.92, 21, 2, Color("2b1c2e"), TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)

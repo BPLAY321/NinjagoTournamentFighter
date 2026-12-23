@@ -90,7 +90,7 @@ func _enrage() -> void:
 	Vfx.ring(arena.world, global_position, rig.glow, 6.0, 0.6)
 	Vfx.aura(self, data.element, 30)
 	Sound.play(&"warn")
-	arena.announce("%s burns brighter!" % data.display_name)
+	arena.announce(tr("%s burns brighter!") % tr(data.display_name))
 
 
 func _set_plan(next: Plan, length: float) -> void:
@@ -152,7 +152,7 @@ func _think_approach(target: Fighter, distance: float, delta: float) -> void:
 		_start_pattern()
 		return
 	var slinger := data.behaviour == CharacterData.Behaviour.SLINGER
-	var strike_range := 9.0 if slinger else attack_reach() * 0.85 + 0.5
+	var strike_range := 9.0 if slinger else (6.5 if data.shoots() else attack_reach() * 0.85 + 0.5)
 	if distance <= strike_range:
 		if not arena.may_attack(self):
 			_set_plan(Plan.CIRCLE, randf_range(0.6, 1.4))
@@ -171,7 +171,7 @@ func _think_circle(target: Fighter, distance: float) -> void:
 	if state != State.IDLE:
 		return
 	var inward := direction_to_flat(target.global_position)
-	var keep := 8.0 if data.behaviour == CharacterData.Behaviour.SLINGER else 4.2
+	var keep := 8.0 if data.behaviour == CharacterData.Behaviour.SLINGER else (5.6 if data.shoots() else 4.2)
 	var sideways := inward.cross(Vector3.UP) * _side
 	wish_direction = (sideways + inward * clampf((distance - keep) * 0.5, -1.0, 1.0) + _separation()).limit_length(1.0) * 0.6
 	if _plan_time > _plan_length:

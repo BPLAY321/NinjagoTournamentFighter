@@ -57,9 +57,23 @@ static func aura(host: Node3D, element: int, amount: int = 24) -> GPUParticles3D
 	return particles
 
 
+## Sparks shed by the striking end of a weapon. The rig switches `emitting` during a swing.
+static func weapon_sparks(host: Node3D, element: int, at: Vector3) -> GPUParticles3D:
+	var particles := GPUParticles3D.new()
+	particles.amount = _scaled(16)
+	particles.lifetime = 0.42
+	particles.process_material = _process_for(element, 0.28)
+	particles.draw_pass_1 = _spark_mesh(element)
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.emitting = false
+	particles.position = at
+	host.add_child(particles)
+	return particles
+
+
 ## Expanding ring on the floor.
 static func ring(parent: Node3D, at: Vector3, color: Color, radius: float, seconds: float = 0.4) -> void:
-	var material := MeshKit.make_light(Color(color, 0.95))
+	var material := MeshKit.make_light(Color(color, 0.7))
 	var instance := MeshKit.add(parent, MeshKit.ring(1.0, 0.16, 32), material, Vector3.ZERO, Vector3.ZERO, Vector3(0.1, 0.5, 0.1))
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.global_position = at + Vector3.UP * 0.12
@@ -71,7 +85,7 @@ static func ring(parent: Node3D, at: Vector3, color: Color, radius: float, secon
 
 ## Pillar of light, for spawns, landings and strikes from above.
 static func pillar(parent: Node3D, at: Vector3, color: Color, radius: float = 0.6, seconds: float = 0.45) -> void:
-	var material := MeshKit.make_light(Color(color, 0.8))
+	var material := MeshKit.make_light(Color(color, 0.5))
 	# Thin out close to the camera, or a spawn at the near edge would cover the screen.
 	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	material.distance_fade_min_distance = 6.0
@@ -112,7 +126,7 @@ static func arc(parent: Node3D, from: Vector3, to: Vector3, color: Color) -> voi
 static func number(parent: Node3D, at: Vector3, text: String, color: Color, big: bool = false) -> void:
 	var label := Label3D.new()
 	label.text = text
-	label.font = preload("res://assets/fonts/Skranji-Bold.ttf")
+	label.font = ThemeDB.get_project_theme().get_font(&"font", &"Button")
 	label.font_size = 88 if big else 60
 	label.outline_size = 18
 	label.pixel_size = 0.007
@@ -222,29 +236,78 @@ static func _process_for(element: int, power: float) -> ParticleProcessMaterial:
 	return process
 
 
+## Every element throws its own shape: embers, bolts, rubble, snowflakes, drops, leaves, cogs...
 static func _spark_mesh(element: int) -> Mesh:
-	var hard := element in [
-		ElementLibrary.Element.STONE, ElementLibrary.Element.BRASS, ElementLibrary.Element.GLASS,
-		ElementLibrary.Element.FROST, ElementLibrary.Element.STORM,
-	]
-	var key := "hard" if hard else "soft"
+	var key := "spark%d" % element
 	if not _sparks.has(key):
-		var material := MeshKit.make_light(Color.WHITE)
-		var mesh: PrimitiveMesh
-		if hard:
-			var prism := PrismMesh.new()
-			prism.size = Vector3(0.13, 0.26, 0.07)
-			mesh = prism
-		else:
+		var outline := _spark_outline(element)
+		var mesh: Mesh
+		if outline.is_empty():
+			var quad := QuadMesh.new()
+			quad.size = Vector2.ONE * 0.42
+			var material := MeshKit.make_light(Color.WHITE)
 			material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 			material.billboard_keep_scale = true
 			material.albedo_texture = MeshKit.soft_dot()
-			var quad := QuadMesh.new()
-			quad.size = Vector2.ONE * 0.42
+			quad.material = material
 			mesh = quad
-		mesh.material = material
+		else:
+			mesh = _flat_shape(outline)
 		_sparks[key] = mesh
 	return _sparks[key]
+
+
+## The rim of a spark as (angle in turns, radius) pairs. Empty means a soft round glow.
+static func _spark_outline(element: int) -> PackedVector2Array:
+	match element:
+		ElementLibrary.Element.STORM:
+			return _polar([0.0, 0.24, 0.17, 0.05, 0.25, 0.09, 0.5, 0.24, 0.67, 0.05, 0.75, 0.09])
+		ElementLibrary.Element.STONE:
+			return _polar([0.02, 0.13, 0.2, 0.10, 0.42, 0.14, 0.6, 0.11, 0.83, 0.13])
+		ElementLibrary.Element.FROST:
+			return _star(6, 0.18, 0.05)
+		ElementLibrary.Element.TIDE, ElementLibrary.Element.INK:
+			return _polar([0.0, 0.21, 0.14, 0.08, 0.3, 0.09, 0.5, 0.10, 0.7, 0.09, 0.86, 0.08])
+		ElementLibrary.Element.THORN:
+			return _polar([0.0, 0.21, 0.12, 0.10, 0.25, 0.08, 0.38, 0.09, 0.5, 0.17, 0.62, 0.09, 0.75, 0.08, 0.88, 0.10])
+		ElementLibrary.Element.GLASS:
+			return _polar([0.0, 0.22, 0.3, 0.07, 0.55, 0.13])
+		ElementLibrary.Element.BRASS:
+			return _star(8, 0.13, 0.085)
+		ElementLibrary.Element.LUMEN:
+			return _star(4, 0.24, 0.045)
+	return PackedVector2Array()
+
+
+static func _polar(pairs: Array) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in range(0, pairs.size(), 2):
+		points.append(Vector2.UP.rotated(float(pairs[i]) * TAU) * float(pairs[i + 1]))
+	return points
+
+
+static func _star(rays: int, outer: float, inner: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in rays * 2:
+		points.append(Vector2.UP.rotated(TAU * i / (rays * 2.0)) * (outer if i % 2 == 0 else inner))
+	return points
+
+
+static func _flat_shape(outline: PackedVector2Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		for point: Vector2 in [Vector2.ZERO, a, b]:
+			tool.set_normal(Vector3.BACK)
+			tool.set_uv(Vector2(0.5, 0.5))
+			tool.add_vertex(Vector3(point.x, point.y, 0.0))
+	var material := MeshKit.make_light(Color.WHITE)
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	tool.set_material(material)
+	return tool.commit()
 
 
 static func _fade_curve() -> CurveTexture:

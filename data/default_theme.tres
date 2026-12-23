@@ -1,11 +1,26 @@
-[gd_resource type="Theme" load_steps=33 format=3]
+[gd_resource type="Theme" load_steps=39 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Skranji-Bold.ttf" id="skranji"]
 [ext_resource type="FontFile" path="res://assets/fonts/AlegreyaSans-Medium.ttf" id="medium"]
 [ext_resource type="FontFile" path="res://assets/fonts/AlegreyaSans-ExtraBold.ttf" id="bold"]
+[ext_resource type="FontFile" path="res://assets/fonts/MPLUSRounded1c-Subset.ttf" id="japanese"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Subset.ttf" id="chinese"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansKR-Subset.ttf" id="korean"]
 [ext_resource type="Texture2D" path="res://assets/ui/switch_on.svg" id="switch_on"]
 [ext_resource type="Texture2D" path="res://assets/ui/switch_off.svg" id="switch_off"]
 [ext_resource type="Texture2D" path="res://assets/ui/slider_knob.svg" id="slider_knob"]
+
+[sub_resource type="FontVariation" id="skranji_font"]
+fallbacks = Array[Font]([ExtResource("japanese"), ExtResource("chinese"), ExtResource("korean")])
+base_font = ExtResource("skranji")
+
+[sub_resource type="FontVariation" id="medium_font"]
+fallbacks = Array[Font]([ExtResource("japanese"), ExtResource("chinese"), ExtResource("korean")])
+base_font = ExtResource("medium")
+
+[sub_resource type="FontVariation" id="bold_font"]
+fallbacks = Array[Font]([ExtResource("japanese"), ExtResource("chinese"), ExtResource("korean")])
+base_font = ExtResource("bold")
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
@@ -329,14 +344,14 @@ corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
 [resource]
-default_font = ExtResource("medium")
+default_font = SubResource("medium_font")
 default_font_size = 23
 Banner/base_type = &"Label"
 Banner/colors/font_color = Color(1, 0.902, 0.6902, 1)
 Banner/colors/font_outline_color = Color(0.4784, 0.1216, 0.08235, 1)
 Banner/constants/outline_size = 16
 Banner/font_sizes/font_size = 66
-Banner/fonts/font = ExtResource("skranji")
+Banner/fonts/font = SubResource("skranji_font")
 BossBar/base_type = &"ProgressBar"
 BossBar/styles/background = SubResource("bar_bg")
 BossBar/styles/fill = SubResource("boss_fill")
@@ -346,7 +361,7 @@ Button/colors/font_focus_color = Color(1, 0.9412, 0.8157, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(1, 0.8784, 0.5412, 1)
 Button/font_sizes/font_size = 26
-Button/fonts/font = ExtResource("skranji")
+Button/fonts/font = SubResource("skranji_font")
 Button/styles/disabled = SubResource("btn_d")
 Button/styles/focus = SubResource("focus")
 Button/styles/hover = SubResource("btn_h")
@@ -358,7 +373,7 @@ CheckButton/colors/font_hover_color = Color(0.1686, 0.1098, 0.1804, 1)
 CheckButton/colors/font_hover_pressed_color = Color(0.1686, 0.1098, 0.1804, 1)
 CheckButton/colors/font_pressed_color = Color(0.1686, 0.1098, 0.1804, 1)
 CheckButton/font_sizes/font_size = 24
-CheckButton/fonts/font = ExtResource("bold")
+CheckButton/fonts/font = SubResource("bold_font")
 CheckButton/icons/checked = ExtResource("switch_on")
 CheckButton/icons/unchecked = ExtResource("switch_off")
 CheckButton/styles/disabled = SubResource("none")
@@ -382,32 +397,32 @@ Heading/colors/font_color = Color(1, 0.902, 0.6902, 1)
 Heading/colors/font_outline_color = Color(0.1098, 0.09412, 0.1882, 1)
 Heading/constants/outline_size = 8
 Heading/font_sizes/font_size = 34
-Heading/fonts/font = ExtResource("skranji")
+Heading/fonts/font = SubResource("skranji_font")
 HudText/base_type = &"Label"
 HudText/colors/font_color = Color(1, 0.9412, 0.8157, 1)
 HudText/colors/font_outline_color = Color(0.1098, 0.09412, 0.1882, 1)
 HudText/constants/outline_size = 8
 HudText/font_sizes/font_size = 24
-HudText/fonts/font = ExtResource("bold")
+HudText/fonts/font = SubResource("bold_font")
 Ink/base_type = &"Label"
 Ink/colors/font_color = Color(0.1686, 0.1098, 0.1804, 1)
 Ink/font_sizes/font_size = 21
-Ink/fonts/font = ExtResource("medium")
+Ink/fonts/font = SubResource("medium_font")
 InkBold/base_type = &"Label"
 InkBold/colors/font_color = Color(0.1686, 0.1098, 0.1804, 1)
 InkBold/font_sizes/font_size = 23
-InkBold/fonts/font = ExtResource("bold")
+InkBold/fonts/font = SubResource("bold_font")
 InkHeading/base_type = &"Label"
 InkHeading/colors/font_color = Color(0.5412, 0.1412, 0.09804, 1)
 InkHeading/font_sizes/font_size = 30
-InkHeading/fonts/font = ExtResource("skranji")
+InkHeading/fonts/font = SubResource("skranji_font")
 InkSmall/base_type = &"Label"
 InkSmall/colors/font_color = Color(0.3686, 0.2745, 0.3451, 1)
 InkSmall/font_sizes/font_size = 19
-InkSmall/fonts/font = ExtResource("medium")
+InkSmall/fonts/font = SubResource("medium_font")
 Label/colors/font_color = Color(0.9529, 0.8902, 0.7647, 1)
 Label/font_sizes/font_size = 23
-Label/fonts/font = ExtResource("medium")
+Label/fonts/font = SubResource("medium_font")
 NightPanel/base_type = &"PanelContainer"
 NightPanel/styles/panel = SubResource("night")
 PanelContainer/styles/panel = SubResource("paper")
@@ -420,7 +435,7 @@ QuietButton/colors/font_focus_color = Color(0.9529, 0.8902, 0.7647, 1)
 QuietButton/colors/font_hover_color = Color(1, 1, 1, 1)
 QuietButton/colors/font_pressed_color = Color(1, 0.8784, 0.5412, 1)
 QuietButton/font_sizes/font_size = 24
-QuietButton/fonts/font = ExtResource("skranji")
+QuietButton/fonts/font = SubResource("skranji_font")
 QuietButton/styles/disabled = SubResource("quiet_d")
 QuietButton/styles/focus = SubResource("focus")
 QuietButton/styles/hover = SubResource("quiet_h")
@@ -435,8 +450,8 @@ TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabContainer/colors/font_selected_color = Color(0.5412, 0.1412, 0.09804, 1)
 TabContainer/colors/font_unselected_color = Color(0.8471, 0.7843, 0.9098, 1)
 TabContainer/constants/side_margin = 0
-TabContainer/font_sizes/font_size = 24
-TabContainer/fonts/font = ExtResource("skranji")
+TabContainer/font_sizes/font_size = 22
+TabContainer/fonts/font = SubResource("skranji_font")
 TabContainer/styles/panel = SubResource("tab_panel")
 TabContainer/styles/tab_focus = SubResource("none")
 TabContainer/styles/tab_hovered = SubResource("tab_hover")
@@ -448,7 +463,7 @@ Title/colors/font_color = Color(1, 0.8314, 0.3529, 1)
 Title/colors/font_outline_color = Color(0.4784, 0.1216, 0.08235, 1)
 Title/constants/outline_size = 14
 Title/font_sizes/font_size = 74
-Title/fonts/font = ExtResource("skranji")
+Title/fonts/font = SubResource("skranji_font")
 VScrollBar/styles/grabber = SubResource("grab")
 VScrollBar/styles/grabber_highlight = SubResource("grab")
 VScrollBar/styles/grabber_pressed = SubResource("grab")

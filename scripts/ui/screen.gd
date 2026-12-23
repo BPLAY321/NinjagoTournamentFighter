@@ -6,6 +6,14 @@ extends Control
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_retranslate()
+
+
+## Labels with fixed text follow the language on their own. Screens that build text from numbers
+## and names, and can be open while the language changes, rebuild it here.
+func _retranslate() -> void:
+	pass
 
 
 func _unhandled_input(event: InputEvent) -> void:

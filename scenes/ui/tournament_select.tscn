@@ -102,7 +102,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Ink"
 text = "Blurb"
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="Bracket" type="Control" parent="Safe/Page/Body/Card/Rows"]
 unique_name_in_owner = true

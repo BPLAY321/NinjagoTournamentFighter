@@ -164,6 +164,11 @@ jobs:
           grep -q "lib/arm64-v8a/libgodot_android.so" /tmp/contents.txt \
             || fail "The engine library is missing: $(grep -E 'lib/' /tmp/contents.txt | tr '\n' ' ')"
           grep -q "assets/tests/" /tmp/contents.txt && fail "Test files ended up in the APK."
+          # The game must carry its own languages, fonts and line-breaking rules.
+          for part in data/locale/ru.json data/locale/zh_CN.json data/locale/ja.json data/locale/ko.json \
+              MPLUSRounded1c-Subset NotoSansSC-Subset NotoSansKR-Subset icudt; do
+            grep -q "$part" /tmp/contents.txt || fail "Missing from the APK: $part"
+          done
           {
             echo "### APK ready"
             echo "- Size: $(du -h "$APK" | cut -f1)"

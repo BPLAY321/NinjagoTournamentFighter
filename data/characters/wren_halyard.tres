@@ -1,6 +1,22 @@
-[gd_resource type="Resource" script_class="CharacterData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9529, 0.7843, 0.6431, 1)
+eyes = Color(0.2471, 0.7216, 0.5961, 1)
+hair_color = Color(0.8784, 0.4784, 0.2353, 1)
+hair_tip = Color(1, 0.7529, 0.4392, 1)
+main = Color(0.2275, 0.5412, 0.4706, 1)
+second = Color(0.1333, 0.2314, 0.2392, 1)
+accent = Color(0.9294, 1, 0.9412, 1)
+metal = Color(1, 0.6039, 0.3529, 1)
+hair = PackedStringArray("cap", "bangs", "short")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "boots", "gloves", "scarf")
+mood = &"smug"
+build = 0.9
 
 [resource]
 script = ExtResource("1")
@@ -15,17 +31,13 @@ behaviour = 0
 element = 5
 ultimate = 5
 patterns = PackedStringArray()
-weapon = 4
-headgear = 11
-lantern_sides = 4
-paper = Color(0.8941, 1, 0.9098, 1)
-robe = Color(0.2275, 0.5412, 0.4706, 1)
-trim = Color(1, 0.6039, 0.3529, 1)
 scale = 0.92
-girth = 0.85
 health = 100.0
 power = 12.0
 speed = 8.6
 defense = 8.0
 flare = 1.15
 price = 1500
+portrait = 38
+look = SubResource("look")
+weapon_model = &"bow"

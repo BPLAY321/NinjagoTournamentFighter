@@ -55,7 +55,9 @@ func _on_reset() -> void:
 		_reset.text = "Tap again to erase everything"
 		Sound.play(&"warn")
 		return
+	var language: String = Save.settings["language"]
 	Save.reset()
+	Save.settings["language"] = language
 	Save.save_game()
 	Sound.apply_volume()
 	Game.apply_quality()

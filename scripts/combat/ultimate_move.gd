@@ -96,7 +96,7 @@ func _hit(target: Node3D, multiplier: float, knockback: Vector3, heavy: bool = f
 func _build_orbit() -> void:
 	owner_fighter.rig.play(&"cheer")
 	var paper := MeshKit.paper(ElementLibrary.accent(owner_fighter.data.element), _color, 2.2)
-	var cap := MeshKit.lacquer(owner_fighter.data.trim, 0.55, 0.3)
+	var cap := MeshKit.lacquer(owner_fighter.data.look.metal, 0.55, 0.3)
 	for i in 6:
 		var wisp := MeshKit.pivot(self, "Wisp%d" % i)
 		MeshKit.add(wisp, MeshKit.prism(0.2, 0.16, 0.36, 6), paper)
@@ -245,8 +245,8 @@ func _lamp_landed(lamp: Node3D, spot: Vector3) -> void:
 func _build_wyrm() -> void:
 	owner_fighter.rig.play(&"cast")
 	var skin := MeshKit.paper(ElementLibrary.accent(owner_fighter.data.element), _color, 1.6)
-	var brass := MeshKit.lacquer(owner_fighter.data.trim, 0.55, 0.3)
-	var cloth := MeshKit.lacquer(owner_fighter.data.robe)
+	var brass := MeshKit.lacquer(owner_fighter.data.look.metal, 0.55, 0.3)
+	var cloth := MeshKit.lacquer(owner_fighter.data.look.main)
 	for i in 13:
 		var piece := MeshKit.pivot(self, "Segment%d" % i)
 		var size := 0.62 - i * 0.033
