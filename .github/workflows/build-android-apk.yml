@@ -30,10 +30,10 @@ jobs:
 
     steps:
       - name: Check out the project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up OpenJDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -59,7 +59,7 @@ jobs:
 
       - name: Restore Godot from cache
         id: godot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/godot
@@ -94,7 +94,7 @@ jobs:
 
       # Reusing one debug key lets a newer APK install over an older one without wiping saves.
       - name: Restore the debug keystore
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/keystore
           key: android-debug-keystore-v1
@@ -151,17 +151,19 @@ jobs:
 
       - name: Check the APK
         run: |
-          set -euo pipefail
+          set -uo pipefail
           TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
-          "$TOOLS/apksigner" verify --verbose "$APK"
-          "$TOOLS/aapt" dump badging "$APK" | tee /tmp/badging.txt
-          grep -q "native-code: 'arm64-v8a'" /tmp/badging.txt
-          unzip -l "$APK" > /tmp/contents.txt
-          grep -q "lib/arm64-v8a/libgodot_android.so" /tmp/contents.txt
-          if grep -q "assets/tests/" /tmp/contents.txt; then
-            echo "::error::Test files ended up in the APK."
-            exit 1
-          fi
+          fail() { echo "::error title=APK check::$1"; exit 1; }
+          "$TOOLS/apksigner" verify --verbose "$APK" 2>&1 | tee /tmp/signing.txt \
+            || fail "The signature is not valid: $(head -c 600 /tmp/signing.txt | tr '\n' ' ')"
+          "$TOOLS/aapt2" dump badging "$APK" 2>&1 | tee /tmp/badging.txt \
+            || fail "The manifest could not be read: $(tail -c 600 /tmp/badging.txt | tr '\n' ' ')"
+          unzip -l "$APK" > /tmp/contents.txt || fail "The APK is not a valid archive."
+          grep -q "^native-code: 'arm64-v8a'" /tmp/badging.txt \
+            || fail "Expected only arm64-v8a, found: $(grep native-code /tmp/badging.txt)"
+          grep -q "lib/arm64-v8a/libgodot_android.so" /tmp/contents.txt \
+            || fail "The engine library is missing: $(grep -E 'lib/' /tmp/contents.txt | tr '\n' ' ')"
+          grep -q "assets/tests/" /tmp/contents.txt && fail "Test files ended up in the APK."
           {
             echo "### APK ready"
             echo "- Size: $(du -h "$APK" | cut -f1)"

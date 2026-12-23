@@ -245,6 +245,14 @@ func _test_touch_controls() -> void:
 	_check(get_tree().paused, "the pause button pauses")
 	arena.hud.resume()
 	_check(not get_tree().paused, "resume resumes")
+	for expected: bool in [true, false]:
+		var escape := InputEventAction.new()
+		escape.action = &"ui_cancel"
+		escape.pressed = true
+		Input.parse_input_event(escape)
+		await _frames(2)
+		_check(get_tree().paused == expected, "Escape %s" % ("pauses" if expected else "resumes"))
+	get_tree().paused = false
 	await _close_arena(arena)
 
 

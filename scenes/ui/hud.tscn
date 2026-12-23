@@ -8,9 +8,11 @@
 [ext_resource type="Script" path="res://scripts/ui/results_panel.gd" id="6_results"]
 
 [node name="Hud" type="CanvasLayer"]
+process_mode = 3
 script = ExtResource("1_hud")
 
 [node name="Safe" type="MarginContainer" parent="."]
+process_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
