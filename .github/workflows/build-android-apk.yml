@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, "arena/129a0814-ninjagotournamentfighter"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
