@@ -3,6 +3,7 @@ render_mode ambient_light_disabled, specular_disabled, shadows_disabled;
 // Two-step cel shading for characters. Everything a part needs travels with its vertices:
 //   COLOR.rgb  paint colour (sRGB)       UV.x  finish: 0 cloth, 0.25 skin, 0.5 hair, 1 metal
 //   COLOR.a    outline width             UV.y  glow: 0 none, 1 fully self-lit
+//   UV2        place on the weave        CUSTOM0.r  weave (32 and up: a badge)   .g  do not repeat it upwards
 
 uniform vec3 shade_tint : source_color = vec3(0.60, 0.50, 0.76);
 uniform vec3 deep_tint : source_color = vec3(0.40, 0.32, 0.60);
@@ -15,9 +16,18 @@ uniform float glow_strength = 1.9;
 
 instance uniform float flash : hint_range(0.0, 1.0) = 0.0;
 instance uniform vec4 aura_color : source_color = vec4(1.0, 0.9, 0.7, 0.0);
+// Thread and metal of the woven borders and badges.
+instance uniform vec4 trim_color : source_color = vec4(0.80, 0.62, 0.30, 1.0);
+
+// See tools/bake_fabrics.py for what the channels mean.
+uniform sampler2DArray weaves : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray emblems : filter_linear_mipmap, repeat_disable;
 
 varying vec3 paint;
 varying vec3 model_at;
+varying flat vec2 weave;
+// Written per pixel: how much of it is metal thread.
+varying float gilt;
 
 vec3 to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -34,6 +44,7 @@ float is_skin(float finish) {
 void vertex() {
 	paint = to_linear(COLOR.rgb);
 	model_at = VERTEX;
+	weave = vec2(floor(CUSTOM0.r * 255.0 + 0.5), CUSTOM0.g);
 }
 
 void fragment() {
@@ -56,8 +67,22 @@ void fragment() {
 	float second = smoothstep(0.24, 0.27, height) * (1.0 - smoothstep(0.30, 0.33, height)) * 0.45;
 	halo = max(halo, second) * hair * smoothstep(0.15, 0.55, facing);
 
-	ALBEDO = mix(paint, paint * 1.35 + vec3(0.12), halo * 0.8);
-	EMISSION = paint * UV.y * glow_strength;
+	vec3 dye = paint;
+	gilt = 0.0;
+	if (weave.x > 31.5) {
+		vec2 badge = texture(emblems, vec3(UV2.x, 1.0 - UV2.y, weave.x - 32.0)).rg;
+		dye = mix(dye * (1.0 - 0.55 * badge.g), trim_color.rgb, badge.r);
+		gilt = badge.r;
+	} else if (weave.x > 0.5) {
+		float climb = weave.y > 0.5 ? min(UV2.y, 0.97) : UV2.y;
+		vec3 cloth = texture(weaves, vec3(UV2.x, 1.0 - climb, weave.x)).rgb;
+		dye = dye * (cloth.r * 2.0) * (1.0 - 0.62 * cloth.b);
+		dye = mix(dye, trim_color.rgb, cloth.g);
+		gilt = cloth.g;
+	}
+
+	ALBEDO = mix(dye, dye * 1.35 + vec3(0.12), halo * 0.8);
+	EMISSION = dye * UV.y * glow_strength;
 	EMISSION += rim_tone * sky * (rim_strength + aura_color.a * 0.5) * (0.22 + paint * 0.9);
 	EMISSION += back_tone * back * (rim_strength * 0.75 + aura_color.a * 0.4) * (0.16 + paint * 0.7);
 	EMISSION = mix(EMISSION, vec3(1.0, 0.96, 0.9), flash);
@@ -82,7 +107,7 @@ void light() {
 		DIFFUSE_LIGHT += tone * LIGHT_COLOR / PI;
 		vec3 h = normalize(LIGHT + VIEW);
 		float ndh = clamp(dot(NORMAL, h), 0.0, 1.0);
-		float metal = step(0.7, UV.x);
+		float metal = max(step(0.7, UV.x), gilt * 0.8);
 		// Metal: a hard glint, a broad sheen, and the dark band a polished plate shows.
 		float glint = smoothstep(0.93, 0.95, ndh);
 		float sheen = smoothstep(0.60, 0.66, ndh) * 0.38;

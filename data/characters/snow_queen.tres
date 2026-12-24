@@ -13,17 +13,20 @@ main = Color(0.4353, 0.6392, 0.8118, 1)
 second = Color(0.2, 0.3137, 0.4863, 1)
 accent = Color(0.9529, 0.9765, 1, 1)
 metal = Color(0.7255, 0.8902, 0.9608, 1)
-hair = PackedStringArray("cap", "sweep", "wavy")
-outfit = PackedStringArray("corset", "gown", "shirt_sleeves", "pauldrons", "cape", "crown")
+hair = PackedStringArray("cap", "parted", "wavy")
+outfit = PackedStringArray("corset", "gown", "shirt_sleeves", "high_collar", "pauldrons", "cape", "crown")
 mood = &"sleepy"
 floating = &"ice"
 
 [resource]
 script = ExtResource("1")
 id = &"snow_queen"
-display_name = "The Snow Queen"
-title = "Empress of the Unmelting Court"
-bio = "Her mirror broke long ago. She has spent every winter since picking the splinters out of other people's hearts."
+display_name = "Ingrid"
+title = "Sovereign of Winter"
+bio = "The Snow Queen froze the northern seas in a single night, to seal the shadow beneath them. She told nobody why. Let the Glass Order sharpen its swords; if her ice breaks, something far older wakes."
+art = "Splinter Procession"
+ultimate_title = "Absolute Hush"
+faction = "The Frozen Court"
 chapter = 4
 role = 0
 behaviour = 0

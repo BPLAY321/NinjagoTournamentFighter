@@ -14,15 +14,18 @@ second = Color(0.1255, 0.149, 0.1804, 1)
 accent = Color(0.9451, 0.902, 0.8235, 1)
 metal = Color(0.7725, 0.4784, 0.2706, 1)
 hair = PackedStringArray("cap", "sweep", "short")
-outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "boots", "cape", "gloves", "tricorn", "cat_ears", "cat_tail", "whiskers")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "scabbard", "cuffed_boots", "shoulder_cape", "gloves", "tricorn", "cat_ears", "cat_tail", "whiskers")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"puss_in_boots"
 display_name = "Puss in Boots"
-title = "Swashbuckler in Fine Leather"
-bio = "One sack, one pair of boots, one very good lie. The rapier came later."
+title = "Rogue of a Thousand Roads"
+bio = "One sack, one pair of boots and one magnificent lie made his master a marquis. Bored of peace, he walks the realms with a rapier. The Jade Gate owes him two favours and he has never mentioned either."
+art = "Nine Lives Riposte"
+ultimate_title = "Marquis's Farewell"
+faction = "The Wandering Road"
 chapter = 1
 role = 0
 behaviour = 0

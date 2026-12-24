@@ -29,6 +29,50 @@ func _on_tab(tab: int) -> void:
 	_stage.look([&"weapon", &"suit", &"shop"][tab])
 
 
+func _hints() -> Array:
+	return [[&"ui_accept", "Select"], [[&"tab_left", &"tab_right"], "Page"], [&"ui_cancel", "Back"]]
+
+
+func _tab_box() -> TabContainer:
+	return _tabs
+
+
+func _first_focus() -> Control:
+	return UiFocus.first_in(_tabs.get_current_tab_control())
+
+
+func _link_focus() -> void:
+	var rows := UiFocus.all_in(_tabs.get_current_tab_control())
+	for i in rows.size():
+		UiFocus.link(rows[i], SIDE_TOP, rows[i - 1] if i > 0 else %Back)
+		UiFocus.link(rows[i], SIDE_BOTTOM, rows[mini(i + 1, rows.size() - 1)])
+		UiFocus.link(rows[i], SIDE_LEFT, %Next)
+		UiFocus.link(rows[i], SIDE_RIGHT, rows[i])
+	UiFocus.link(%Previous, SIDE_RIGHT, %Next)
+	UiFocus.link(%Previous, SIDE_LEFT, %Previous)
+	UiFocus.link(%Next, SIDE_LEFT, %Previous)
+	for button: Button in [%Previous, %Next]:
+		UiFocus.link(button, SIDE_TOP, %Back)
+	UiFocus.link(%Back, SIDE_BOTTOM, %Previous)
+	if not rows.is_empty():
+		for button: Button in [%Back, %Next]:
+			UiFocus.link(button, SIDE_RIGHT, rows[0])
+
+
+## Which row of the open page has the focus, or -1.
+func _focused_row() -> int:
+	var owner_now := get_viewport().gui_get_focus_owner()
+	return UiFocus.all_in(_tabs.get_current_tab_control()).find(owner_now) if owner_now != null else -1
+
+
+## Every purchase rebuilds the rows; the focus stays on the line it was on.
+func _restore_focus(row: int) -> void:
+	_link_focus()
+	var rows := UiFocus.all_in(_tabs.get_current_tab_control())
+	if row >= 0 and not rows.is_empty() and GamepadManager.wants_focus():
+		rows[mini(row, rows.size() - 1)].grab_focus()
+
+
 func _cycle(step: int) -> void:
 	var order: Array[String] = []
 	for fighter in Roster.playable():
@@ -40,6 +84,7 @@ func _cycle(step: int) -> void:
 
 
 func _refresh() -> void:
+	var row := _focused_row() if is_node_ready() else -1
 	var data := Roster.character(_viewing)
 	_stage.show_fighter(data, Save.worn_suit(_viewing))
 	_name.text = data.display_name
@@ -49,10 +94,13 @@ func _refresh() -> void:
 	_fill_wardrobe()
 	_fill_recruits()
 	UiMotion.wire(_tabs)
+	if is_node_ready():
+		_restore_focus.call_deferred(row)
 
 
 func _clear(list: Node) -> void:
 	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
 
 

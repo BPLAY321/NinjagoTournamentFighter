@@ -26,6 +26,9 @@ var upgrades: Dictionary = {}
 var selected: String = STARTERS[0]
 var nights_cleared: int = 0
 var best_wave: int = 0
+## The Abyssal Swarm: longest time survived (s) and how often it was beaten.
+var swarm_time: int = 0
+var swarm_wins: int = 0
 var settings: Dictionary = {}
 
 
@@ -47,7 +50,9 @@ func reset() -> void:
 	selected = STARTERS[0]
 	nights_cleared = 0
 	best_wave = 0
-	settings = {"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true, "language": ""}
+	swarm_time = 0
+	swarm_wins = 0
+	settings = {"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true, "language": "", "swap_confirm": false}
 
 
 func load_game() -> void:
@@ -77,6 +82,8 @@ func save_game() -> bool:
 		"selected": selected,
 		"nights_cleared": nights_cleared,
 		"best_wave": best_wave,
+		"swarm_time": swarm_time,
+		"swarm_wins": swarm_wins,
 		"settings": settings,
 	}
 	var temp_path := save_path + ".tmp"
@@ -96,6 +103,8 @@ func _apply(data: Dictionary) -> void:
 	glims = maxi(0, _to_int(data.get("glims"), 0))
 	nights_cleared = clampi(_to_int(data.get("nights_cleared"), 0), 0, Roster.chapters.size())
 	best_wave = maxi(0, _to_int(data.get("best_wave"), 0))
+	swarm_time = maxi(0, _to_int(data.get("swarm_time"), 0))
+	swarm_wins = maxi(0, _to_int(data.get("swarm_wins"), 0))
 	if data.get("unlocked") is Array:
 		for id: Variant in data["unlocked"]:
 			if id is String and _is_playable(id) and not unlocked.has(id):
@@ -248,6 +257,16 @@ func record_wave(wave: int) -> bool:
 	best_wave = wave
 	save_game()
 	return true
+
+
+## Returns true for a new record.
+func record_swarm(seconds: int, won: bool) -> bool:
+	var record := seconds > swarm_time
+	swarm_time = maxi(swarm_time, seconds)
+	if won:
+		swarm_wins += 1
+	save_game()
+	return record
 
 
 func set_setting(key: String, value: Variant) -> void:

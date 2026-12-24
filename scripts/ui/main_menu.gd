@@ -20,6 +20,9 @@ func _ready() -> void:
 	%Endless.pressed.connect(func() -> void:
 		AudioManager.play(&"flare")
 		Game.start_endless())
+	%Swarm.pressed.connect(func() -> void:
+		AudioManager.play(&"flare")
+		Game.start_swarm())
 	%SettingsButton.pressed.connect(func() -> void:
 		AudioManager.play(&"tap")
 		_settings.open())
@@ -28,10 +31,27 @@ func _ready() -> void:
 	UiMotion.glide_in(%Plate, Vector2(40, 0), 0.6, 0.5)
 
 
+func _hints() -> Array:
+	return [[&"ui_accept", "Select"]]
+
+
+func _first_focus() -> Control:
+	return %Tournament
+
+
+func _link_focus() -> void:
+	UiFocus.rows([
+		[%Tournament], [%Endless, %Swarm], [%Fighters, %Workshop, %SettingsButton],
+		$Safe/Columns/Menu/Languages.get_children(),
+	])
+
+
 func _retranslate() -> void:
 	_record.text = tr("Nights won: %d of %d") % [Save.nights_cleared, Roster.chapters.size()]
 	if Save.best_wave > 0:
 		_record.text += "     " + tr("Best wave: %d") % Save.best_wave
+	if Save.swarm_time > 0:
+		_record.text += "     " + tr("Swarm: %s") % SwarmPanel.clock_text(Save.swarm_time)
 
 
 func _open(path: String) -> void:

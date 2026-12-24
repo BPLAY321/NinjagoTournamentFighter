@@ -14,15 +14,18 @@ second = Color(0.0902, 0.1059, 0.149, 1)
 accent = Color(0.8471, 0.902, 0.9255, 1)
 metal = Color(0.5608, 0.651, 0.7059, 1)
 hair = PackedStringArray("cap", "sweep", "ponytail")
-outfit = PackedStringArray("armor", "hakama", "pauldrons", "bracers", "greaves", "sash", "visor", "mask")
+outfit = PackedStringArray("armor", "hakama", "crest_pauldron", "bracers", "greaves", "sash", "scabbard", "visor", "mask")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"nine_heron"
 display_name = "Nine Heron"
-title = "Clockwork Samurai"
-bio = "Eight earlier models failed to beat her master. He built the ninth in his own image and has regretted it ever since."
+title = "The Ninth Model"
+bio = "Eight sisters stopped when the resonance core was stolen. The ninth keeps walking on willpower and borrowed springs. She guards the Syndicate's silent workshops until Pinocchio brings the heartbeat home."
+art = "Heron Draws Still Water"
+ultimate_title = "Zero Reflection"
+faction = "The Clockwork Syndicate"
 chapter = 8
 role = 0
 behaviour = 0

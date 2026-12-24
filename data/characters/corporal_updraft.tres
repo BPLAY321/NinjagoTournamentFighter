@@ -14,15 +14,17 @@ second = Color(0.2824, 0.1647, 0.1451, 1)
 accent = Color(0.8941, 0.9725, 0.9176, 1)
 metal = Color(0.9412, 0.8784, 0.6902, 1)
 hair = PackedStringArray("cap", "sweep", "short")
-outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "scarf")
+outfit = PackedStringArray("coat", "vest", "trousers", "belt", "cuffed_boots", "gloves", "scarf", "scabbard", "epaulettes", "shoulder_cape")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"corporal_updraft"
 display_name = "Corporal Updraft"
-title = "Wing Leader"
-bio = "Follows orders. Prefers the ones shouted from above."
+title = "Wing Leader of the Kite Regiment"
+bio = "He follows orders and prefers the ones shouted from above. He was the friend whose string Wren would not cut. He was promoted for reporting her. He has not flown well since."
+art = "Dive Order"
+ultimate_title = "Bayonet Weather"
 chapter = 8
 faction = "The Kite Regiment"
 role = 1

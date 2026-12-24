@@ -14,15 +14,17 @@ second = Color(0.0824, 0.0706, 0.1216, 1)
 accent = Color(0.7765, 0.7569, 0.9412, 1)
 metal = Color(0.9098, 0.8784, 0.8157, 1)
 hair = PackedStringArray("cap", "sides", "long")
-outfit = PackedStringArray("coat", "vest", "trousers", "boots", "gloves", "mask")
+outfit = PackedStringArray("coat", "vest", "trousers", "cuffed_boots", "gloves", "mask")
 mood = &"sleepy"
 
 [resource]
 script = ExtResource("1")
 id = &"the_redactor"
 display_name = "The Redactor"
-title = "Head of the Ink Archive"
-bio = "Crossed out his own name to see what would happen. He liked it."
+title = "Eraser of Endings"
+bio = "He crossed out his own name to see what would happen, and he liked it. Page by page he deletes the Grimoire, so that no tale can ever be put back. He has one page left to find."
+art = "Strike Through"
+ultimate_title = "Nothing Was Here"
 chapter = 10
 faction = "The Redaction Office"
 role = 2

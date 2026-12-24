@@ -1,54 +1,13 @@
 class_name AnimeBody
-extends RefCounted
-## Sculpts one fighter as a single skinned mesh: anime proportions, layered hair and layered
-## clothes. The rest pose stands with arms and legs straight down, facing -Z, 1.76 m to the crown.
+extends AnimeHair
+## Sculpts one fighter as a single skinned mesh: anatomy, layered hair and layered clothes.
+## AnimeFigure holds the body, AnimeHair the hairstyles; this script holds the painted face and the
+## wardrobe. Every wear_<name> method can be named in FighterLook.outfit or SuitData.extra.
 
-enum Bone {
-	HIPS, CHEST, HEAD,
-	ARM_R, FOREARM_R, ARM_L, FOREARM_L,
-	THIGH_R, SHIN_R, FOOT_R, THIGH_L, SHIN_L, FOOT_L,
-	SKIRT_F, SKIRT_R, SKIRT_B, SKIRT_L,
-	CAPE, CAPE_TIP, TAIL_R, TAIL_L,
-}
-
-const HEAD_AT := Vector3(0, 1.555, 0)
-const REST: Dictionary = {
-	Bone.HIPS: [-1, Vector3(0, 0.86, 0)],
-	Bone.CHEST: [Bone.HIPS, Vector3(0, 1.0, 0)],
-	Bone.HEAD: [Bone.CHEST, Vector3(0, 1.35, 0)],
-	Bone.ARM_R: [Bone.CHEST, Vector3(0.175, 1.255, 0)],
-	Bone.FOREARM_R: [Bone.ARM_R, Vector3(0.175, 1.0, 0)],
-	Bone.ARM_L: [Bone.CHEST, Vector3(-0.175, 1.255, 0)],
-	Bone.FOREARM_L: [Bone.ARM_L, Vector3(-0.175, 1.0, 0)],
-	Bone.THIGH_R: [Bone.HIPS, Vector3(0.09, 0.84, 0)],
-	Bone.SHIN_R: [Bone.THIGH_R, Vector3(0.09, 0.45, 0)],
-	Bone.FOOT_R: [Bone.SHIN_R, Vector3(0.09, 0.08, 0)],
-	Bone.THIGH_L: [Bone.HIPS, Vector3(-0.09, 0.84, 0)],
-	Bone.SHIN_L: [Bone.THIGH_L, Vector3(-0.09, 0.45, 0)],
-	Bone.FOOT_L: [Bone.SHIN_L, Vector3(-0.09, 0.08, 0)],
-	Bone.SKIRT_F: [Bone.HIPS, Vector3(0, 0.92, -0.1)],
-	Bone.SKIRT_R: [Bone.HIPS, Vector3(0.12, 0.92, 0)],
-	Bone.SKIRT_B: [Bone.HIPS, Vector3(0, 0.92, 0.1)],
-	Bone.SKIRT_L: [Bone.HIPS, Vector3(-0.12, 0.92, 0)],
-	Bone.CAPE: [Bone.CHEST, Vector3(0, 1.28, 0.12)],
-	Bone.CAPE_TIP: [Bone.CAPE, Vector3(0, 0.85, 0.2)],
-	Bone.TAIL_R: [Bone.HEAD, Vector3(0.17, 1.64, 0.05)],
-	Bone.TAIL_L: [Bone.HEAD, Vector3(-0.17, 1.64, 0.05)],
-}
-## Head cross-sections around HEAD_AT: height, half width, half depth, z offset.
-const SKULL: Array = [
-	[-0.198, 0.016, 0.014, -0.098], [-0.182, 0.050, 0.042, -0.082], [-0.142, 0.100, 0.096, -0.044],
-	[-0.085, 0.143, 0.142, -0.016], [-0.010, 0.166, 0.170, 0.0], [0.070, 0.171, 0.180, 0.006],
-	[0.135, 0.150, 0.162, 0.008], [0.182, 0.100, 0.110, 0.008], [0.203, 0.036, 0.040, 0.008],
-]
+const W := Sculpt.Weave
 
 static var _bodies: Dictionary = {}
 static var _faces: Dictionary = {}
-
-var look: FighterLook
-var glow: Color
-var s := Sculpt.new(true)
-var _w: float = 1.0
 
 
 static func clear() -> void:
@@ -56,17 +15,23 @@ static func clear() -> void:
 	_faces.clear()
 
 
-static func body(key: String, p_look: FighterLook, p_glow: Color) -> ArrayMesh:
+static func _maker(p_look: FighterLook, p_glow: Color, p_crest: int) -> AnimeBody:
+	var maker := AnimeBody.new()
+	maker.look = p_look
+	maker.glow = p_glow
+	maker.crest = p_crest
+	return maker
+
+
+static func body(key: String, p_look: FighterLook, p_glow: Color, p_crest: int = 0) -> ArrayMesh:
 	if not _bodies.has(key):
-		var maker := AnimeBody.new()
-		maker.look = p_look
-		maker.glow = p_glow
+		var maker := _maker(p_look, p_glow, p_crest)
 		maker._build()
 		_bodies[key] = maker.s.bake()
 	return _bodies[key]
 
 
-## The painted face, relative to HEAD_AT.
+## The painted face, relative to the middle of the head.
 static func face(key: String, p_look: FighterLook) -> ArrayMesh:
 	if not _faces.has(key):
 		var maker := AnimeBody.new()
@@ -75,80 +40,37 @@ static func face(key: String, p_look: FighterLook) -> ArrayMesh:
 	return _faces[key]
 
 
-static func skeleton() -> Skeleton3D:
-	var out := Skeleton3D.new()
-	for bone: int in REST:
-		out.add_bone(String(Bone.keys()[bone]).to_lower())
-	for bone: int in REST:
-		var parent: int = REST[bone][0]
-		var at: Vector3 = REST[bone][1]
-		if parent >= 0:
-			out.set_bone_parent(bone, parent)
-			at -= REST[parent][1]
-		out.set_bone_rest(bone, Transform3D(Basis.IDENTITY, at))
-	out.reset_bone_poses()
-	return out
-
-
-static func skin() -> Skin:
-	var out := Skin.new()
-	for bone: int in REST:
-		out.add_bind(bone, Transform3D(Basis.IDENTITY, -(REST[bone][1] as Vector3)))
-	return out
-
-
 static func has_piece(prefix: String, piece: String) -> bool:
-	for method in (AnimeBody as Script).get_script_method_list():
-		if method["name"] == prefix + piece:
-			return true
+	var script: Script = AnimeBody
+	while script != null:
+		for method in script.get_script_method_list():
+			if method["name"] == prefix + piece:
+				return true
+		script = script.get_base_script()
 	return false
 
 
 func _build() -> void:
 	_w = look.build
+	_curve = look.figure()
+	_shape_torso()
 	_head()
 	_torso()
-	for side: float in [1.0, -1.0]:
+	for side in _sides():
 		_arm(side)
 		_leg(side)
 	for piece in look.outfit:
 		s.home()
+		s.hand = 1.0
 		call("wear_" + piece)
 	for piece in look.hair:
 		s.home()
+		s.hand = 1.0
 		call("hair_" + piece)
+	proportion()
 
 
-# --- Naked puppet ------------------------------------------------------------
-
-func _head() -> void:
-	s.bind(Bone.HEAD).move(HEAD_AT).paint(look.skin, Sculpt.SKIN)
-	s.loft(SKULL, 20)
-	for side: float in [1.0, -1.0]:
-		s.ball(Vector3(0.168 * side, -0.035, 0.012), Vector3(0.018, 0.042, 0.028), 6, 4)
-	# A nose that only shows in profile. Everything else on the face is painted (see face()).
-	s.outline = 0.0
-	s.tube([Vector3(0, -0.055, _front(0, -0.055) + 0.012), Vector3(0, -0.088, _front(0, -0.088) - 0.012), Vector3(0, -0.098, _front(0, -0.098) + 0.006)], [0.003, 0.011, 0.003], 5)
-	s.home().paint(look.skin.lerp(look.skin * Color(0.86, 0.72, 0.78), 0.35), Sculpt.SKIN).bend(Bone.CHEST, Bone.HEAD, 1.33, 1.41)
-	s.loft([[1.27, 0.062, 0.058, 0.012], [1.34, 0.05, 0.05, 0.012], [1.43, 0.048, 0.05, 0.006]], 10)
-
-
-## Depth of the face surface at a point relative to HEAD_AT.
-func _front(x: float, y: float) -> float:
-	for i in SKULL.size() - 1:
-		var low: Array = SKULL[i]
-		var high: Array = SKULL[i + 1]
-		if y <= high[0]:
-			var t := clampf(inverse_lerp(low[0], high[0], y), 0.0, 1.0)
-			var wide := lerpf(low[1], high[1], t)
-			var deep := lerpf(low[2], high[2], t)
-			return lerpf(low[3], high[3], t) - deep * sqrt(maxf(0.0, 1.0 - pow(x / wide, 2.0)))
-	return -0.05
-
-
-func _on_face(x: float, y: float, lift: float) -> Vector3:
-	return Vector3(x, y, _front(x, y) - lift)
-
+# --- Face --------------------------------------------------------------------
 
 ## The patch of face the painted masks cover: x and y range around HEAD_AT.
 ## Keep in step with AREA in tools/bake_faces.py.
@@ -203,647 +125,1053 @@ func _build_face() -> ArrayMesh:
 	return mesh
 
 
-func _torso() -> void:
-	s.home().paint(look.second).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([
-		[0.78, 0.075 * _w, 0.07], [0.83, 0.135 * _w, 0.105, 0.008], [0.92, 0.132 * _w, 0.098, 0.004],
-		[1.02, 0.104 * _w, 0.080], [1.14, 0.134 * _w, 0.102, -0.006], [1.23, 0.148 * _w, 0.092, 0.002],
-		[1.275, 0.096 * _w, 0.066, 0.010], [1.295, 0.056, 0.052, 0.012],
-	], 16, 2.3)
-
-
-func _arm(side: float) -> void:
-	var upper := Bone.ARM_R if side > 0.0 else Bone.ARM_L
-	var fore := Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L
-	var x := 0.175 * side
-	var g := lerpf(1.0, _w, 0.8)
-	s.paint(look.skin, Sculpt.SKIN).move(Vector3(x, 0, 0)).bend(upper, fore, 1.045, 0.955)
-	s.loft([
-		[0.765, 0.028 * g, 0.026 * g], [0.86, 0.036 * g, 0.036 * g], [0.955, 0.040 * g, 0.041 * g], [1.0, 0.037 * g, 0.038 * g],
-		[1.09, 0.044 * g, 0.045 * g], [1.20, 0.052 * g, 0.054 * g], [1.265, 0.044 * g, 0.048 * g], [1.29, 0.016, 0.018],
-	], 10)
-
-
-func _leg(side: float) -> void:
-	var thigh := Bone.THIGH_R if side > 0.0 else Bone.THIGH_L
-	var shin := Bone.SHIN_R if side > 0.0 else Bone.SHIN_L
-	var g := lerpf(1.0, _w, 0.7)
-	var hidden := 0.74 if _wears_skirt() else 1.0
-	s.paint(look.second).move(Vector3(0.09 * side, 0, 0)).bend(thigh, shin, 0.51, 0.39)
-	if look.outfit.has("gown") or look.outfit.has("robe"):
-		# Under floor-length cloth only the ankles ever show; a full leg would poke through it.
-		s.loft([[0.07, 0.036 * g, 0.038 * g], [0.20, 0.042 * g, 0.046 * g], [0.30, 0.030 * g, 0.032 * g]], 12)
-		s.bind(Bone.FOOT_R if side > 0.0 else Bone.FOOT_L)
-		_foot(look.second)
-		return
-	s.loft([
-		[0.07, 0.036 * g, 0.038 * g], [0.20, 0.044 * g, 0.050 * g, 0.006], [0.31, 0.054 * g, 0.062 * g, 0.010], [0.43, 0.050 * g, 0.054 * g],
-		[0.52, 0.058 * g, 0.062 * g], [0.68, 0.080 * g * hidden, 0.086 * g * hidden], [0.80, 0.088 * g * hidden, 0.094 * g * hidden], [0.86, 0.070 * g * hidden, 0.080 * g * hidden],
-	], 12)
-	s.bind(Bone.FOOT_R if side > 0.0 else Bone.FOOT_L)
-	_foot(look.second)
-
-
-func _wears_skirt() -> bool:
-	return look.outfit.has("skirt") or look.outfit.has("gown") or look.outfit.has("robe")
-
-
-func _foot(tone: Color) -> void:
-	s.paint(tone)
-	s.ball(Vector3(0, 0.05, -0.05), Vector3(0.048, 0.044, 0.115), 10, 6)
-
-
-# --- Hair --------------------------------------------------------------------
-
-func _hair() -> void:
-	s.bind(Bone.HEAD).move(HEAD_AT).blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
-
-
-## Point on a shell around the skull: turn 0 is the face, 180 the back; lift 90 is the crown.
-func _scalp(turn: float, lift: float, out: float = 1.0) -> Vector3:
-	var yaw := deg_to_rad(turn)
-	var pitch := deg_to_rad(lift)
-	return Vector3(sin(yaw) * cos(pitch) * 0.184, 0.010 + sin(pitch) * 0.208, 0.012 - cos(yaw) * cos(pitch) * 0.192) * out
-
-
-func _lock(turn: float, lift: float, length: float, width: float, drop: float = 1.0, flare: float = 1.15, bone: int = Bone.HEAD) -> void:
-	var root := _scalp(turn, lift, 0.97)
-	var outward := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-	var edge := _scalp(turn, 8.0, flare)
-	var tip := edge + Vector3(0, -length * drop, 0) + outward * length * (1.0 - drop) * 0.9
-	if bone == Bone.HEAD:
-		s.bind(Bone.HEAD)
-	s.lock([root, _scalp(turn, lerpf(lift, 8.0, 0.55), 1.08), edge, edge.lerp(tip, 0.6) + outward * 0.012, tip], width, 0.42, outward)
-
-
-## The skullcap every hairstyle grows from, open around the face.
-func hair_cap() -> void:
-	_hair()
-	s.end_color = look.hair_color
-	var grid: Array[PackedVector3Array] = []
-	for r in 8:
-		var row := PackedVector3Array()
-		for c in 20:
-			var turn := 360.0 * c / 20.0
-			var front := pow(maxf(0.0, cos(deg_to_rad(turn))), 0.6)
-			var bottom := lerpf(-42.0, 21.0, front)
-			row.append(_scalp(turn, lerpf(bottom, 89.0, r / 7.0), 1.03))
-		grid.append(row)
-	s.surface(grid, true, false, true)
-
-
-## Straight-cut fringe with a parting.
-func hair_bangs() -> void:
-	_hair()
-	for turn: float in [-58.0, -37.0, -17.0, 4.0, 24.0, 43.0, 61.0]:
-		var side := absf(turn) / 60.0
-		_lock(turn, 72.0, 0.055 + side * 0.10, 0.046, 1.0, 1.10)
-
-
-## Fringe swept to one side, longer over one eye.
-func hair_sweep() -> void:
-	_hair()
-	for i in 6:
-		var turn := -52.0 + i * 20.0
-		var root := _scalp(turn * 0.35 + 24.0, 70.0, 1.0)
-		var middle := _scalp(turn * 0.8 + 6.0, 38.0, 1.14)
-		var tip := _scalp(turn - 12.0, -4.0 - 16.0 * absf(i - 2.4) * 0.35, 1.12)
-		s.lock([root, middle, tip], 0.050, 0.42, Vector3(sin(deg_to_rad(turn)), 0.1, -cos(deg_to_rad(turn))))
-	for turn: float in [-72.0, 72.0]:
-		_lock(turn, 60.0, 0.20, 0.040, 1.0, 1.08)
-
-
-## Long strands framing the face down to the collar.
-func hair_sides() -> void:
-	_hair()
-	for turn: float in [-78.0, -62.0, 62.0, 78.0]:
-		_lock(turn, 58.0, 0.27, 0.036, 1.0, 1.06)
-
-
-## Choppy bob.
-func hair_short() -> void:
-	_hair()
-	if not (look.hair.has("bangs") or look.hair.has("sweep")):
-		# A cropped fringe, so that nobody looks as if they are losing their hair.
-		for turn: float in [-50.0, -27.0, -5.0, 17.0, 40.0]:
-			_lock(turn, 60.0, 0.012 + absf(turn) * 0.0008, 0.050, 0.9, 1.08)
-	for i in 12:
-		var turn := 82.0 + i * 196.0 / 11.0
-		_lock(turn, 50.0, 0.12 + 0.03 * (i % 3), 0.062, 0.92, 1.10)
-
-
-## Loose hair to the shoulder blades.
-func hair_long() -> void:
-	_hair()
-	for i in 11:
-		var turn := 92.0 + i * 176.0 / 10.0
-		_lock(turn, 52.0, 0.42 + 0.06 * (i % 3), 0.066, 0.97, 1.08)
-
-
-## Swept-up spikes in two rows.
-func hair_spikes() -> void:
-	_hair()
-	for row in 3:
-		var count := 9 - row * 2
-		for i in count:
-			var turn := 70.0 + i * 220.0 / (count - 1)
-			var root := _scalp(turn, 12.0 + row * 24.0, 0.95)
-			var outward := (root - Vector3(0, -0.06, 0)).normalized()
-			var reach := 0.125 + 0.035 * ((i + row) % 2)
-			s.lock([root, root + outward * reach * 0.6 + Vector3(0, 0.015, 0), root + outward * reach + Vector3(0, 0.07 + row * 0.02, 0.03)], 0.066, 0.62, Vector3.UP if row < 2 else Vector3.BACK)
-	for i in 5:
-		var turn := -48.0 + i * 24.0
-		var root := _scalp(turn, 66.0, 0.96)
-		var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-		s.lock([root, _scalp(turn, 44.0, 1.24), _scalp(turn + 8.0, 4.0 + 8.0 * (i % 2), 1.20)], 0.050, 0.5, out)
-
-
-func hair_twin_tails() -> void:
-	_hair()
-	for side: float in [1.0, -1.0]:
-		var bone := Bone.TAIL_R if side > 0.0 else Bone.TAIL_L
-		s.bind(bone).blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
-		for i in 5:
-			var spread := (i - 2) * 0.030
-			s.lock([
-				Vector3(0.150 * side, 0.095, 0.06), Vector3(0.255 * side, 0.10, 0.08 + spread * 0.6),
-				Vector3((0.315 + absf(spread) * 0.3) * side, -0.10, 0.10 + spread * 1.5), Vector3(0.275 * side, -0.36, 0.09 + spread * 2.0),
-				Vector3((0.32 + 0.02 * (i % 2)) * side, -0.56 - 0.05 * (i % 3), 0.11 + spread * 1.4),
-			], 0.055, 0.6, Vector3(side, 0, 0))
-		s.paint(look.accent)
-		s.ball(Vector3(0.186 * side, 0.098, 0.065), Vector3(0.026, 0.044, 0.044), 8, 5)
-
-
-func hair_braid() -> void:
-	_hair()
-	s.bend(Bone.HEAD, Bone.CAPE, 1.42, 1.18)
-	for i in 8:
-		var y := -0.10 - i * 0.075
-		var z := 0.19 + 0.03 * sin(i * 0.5)
-		var size := lerpf(0.058, 0.032, i / 7.0)
-		s.ball(Vector3(0.018 if i % 2 == 0 else -0.018, y, z), Vector3(size, 0.050, size * 0.8), 8, 5)
-	s.lock([Vector3(0, -0.68, 0.2), Vector3(0.01, -0.76, 0.21), Vector3(0, -0.86, 0.2)], 0.034, 0.7, Vector3.BACK)
-
-
-func hair_ponytail() -> void:
-	_hair()
-	for i in 6:
-		var spread := (i - 2.5) * 0.030
-		s.lock([Vector3(0, 0.14, 0.15), Vector3(spread * 0.6, 0.17, 0.27), Vector3(spread * 1.8, -0.04, 0.36), Vector3(spread * 2.4, -0.30 - 0.05 * (i % 2), 0.31)], 0.052, 0.6, Vector3.BACK)
-	s.paint(look.accent)
-	s.ball(Vector3(0, 0.145, 0.175), Vector3(0.042, 0.042, 0.026), 8, 5)
-
-
-# --- Clothes -----------------------------------------------------------------
-
-func _sides() -> Array[float]:
-	return [1.0, -1.0]
-
+# --- Tailoring ---------------------------------------------------------------
 
 func _skirt_bones() -> PackedInt32Array:
 	return PackedInt32Array([Bone.SKIRT_F, Bone.SKIRT_R, Bone.SKIRT_B, Bone.SKIRT_L])
-
-
-func wear_tunic() -> void:
-	s.paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([[0.95, 0.128 * _w, 0.100], [1.03, 0.114 * _w, 0.090], [1.14, 0.148 * _w, 0.116, -0.006], [1.235, 0.168 * _w, 0.108, 0.002], [1.295, 0.108 * _w, 0.080, 0.010]], 18, 2.3)
-
-
-## Corset with lacing and a white blouse above it.
-func wear_corset() -> void:
-	s.paint(look.accent).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([[1.08, 0.130 * _w, 0.102], [1.15, 0.147 * _w, 0.116, -0.008], [1.235, 0.166 * _w, 0.106, 0.002], [1.300, 0.090 * _w, 0.072, 0.010]], 18, 2.3)
-	s.paint(look.second)
-	s.loft([[0.94, 0.132 * _w, 0.104], [1.02, 0.112 * _w, 0.090], [1.10, 0.140 * _w, 0.112, -0.005], [1.145, 0.150 * _w, 0.122, -0.010]], 18, 2.3)
-	s.paint(look.main, Sculpt.CLOTH, 0.0, 0.3)
-	for i in 4:
-		var y := 0.975 + i * 0.042
-		for side in _sides():
-			s.tube([Vector3(-0.020 * side, y, -0.104 - i * 0.006), Vector3(0.020 * side, y + 0.034, -0.106 - i * 0.007)], [0.004, 0.004], 5)
-
-
-func wear_skirt() -> void:
-	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.60)
-	s.paint(look.accent)
-	s.loft([[0.572, 0.262, 0.250], [0.66, 0.222, 0.208], [0.76, 0.150, 0.140]], 36, 2.0, 9, 0.10, false)
-	s.paint(look.main)
-	s.loft([[0.605, 0.284, 0.276], [0.76, 0.232, 0.224], [0.90, 0.160 * _w, 0.140], [0.975, 0.118 * _w, 0.096]], 36, 2.0, 9, 0.10, false)
-	s.paint(look.second)
-	s.loft([[0.603, 0.290, 0.282], [0.625, 0.285, 0.277]], 36, 2.0, 9, 0.10, false)
-
-
-func wear_sleeves() -> void:
-	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.accent)
-		s.bend(Bone.ARM_R if side > 0.0 else Bone.ARM_L, Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L, 1.045, 0.955)
-		s.loft([[1.06, 0.050, 0.050], [1.10, 0.078, 0.078], [1.20, 0.090, 0.086], [1.275, 0.062, 0.062], [1.305, 0.02, 0.02]], 14, 2.0, 7, 0.05)
-
-
-func wear_gloves() -> void:
-	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.second)
-		s.bend(Bone.ARM_R if side > 0.0 else Bone.ARM_L, Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L, 1.045, 0.955)
-		s.loft([[0.755, 0.034, 0.032], [0.86, 0.042, 0.042], [0.95, 0.052, 0.052]], 10)
-		s.paint(look.metal, Sculpt.METAL)
-		s.loft([[0.945, 0.055, 0.055], [0.965, 0.056, 0.056]], 10)
-
-
-func wear_belt() -> void:
-	s.bind(Bone.HIPS).paint(look.second.lerp(Color("5a3524"), 0.55))
-	s.loft([[0.935, 0.146 * _w, 0.114], [0.985, 0.130 * _w, 0.104]], 18, 2.3)
-	s.paint(look.metal, Sculpt.METAL)
-	s.box(Vector3(0.062, 0.058, 0.020), Vector3(0, 0.960, -0.114))
-	s.paint(look.second)
-	s.box(Vector3(0.030, 0.026, 0.024), Vector3(0, 0.960, -0.116))
-
-
-func wear_boots() -> void:
-	for side in _sides():
-		s.move(Vector3(0.09 * side, 0, 0)).paint(look.second)
-		s.bind(Bone.SHIN_R if side > 0.0 else Bone.SHIN_L)
-		s.loft([[0.06, 0.046, 0.050], [0.18, 0.052, 0.058, 0.006], [0.31, 0.064, 0.072, 0.010], [0.385, 0.066, 0.074, 0.006]], 12)
-		s.paint(look.main)
-		s.loft([[0.365, 0.072, 0.080, 0.006], [0.405, 0.076, 0.084, 0.006]], 12)
-		s.paint(look.metal, Sculpt.METAL)
-		for y: float in [0.14, 0.24]:
-			s.box(Vector3(0.040, 0.026, 0.016), Vector3(0, y, -0.058 - y * 0.02))
-		s.bind(Bone.FOOT_R if side > 0.0 else Bone.FOOT_L).paint(look.second)
-		s.ball(Vector3(0, 0.056, -0.058), Vector3(0.056, 0.052, 0.128), 12, 7)
-		s.paint(look.second.darkened(0.45))
-		s.box(Vector3(0.094, 0.026, 0.225), Vector3(0, 0.013, -0.045))
-
-
-## Cape hanging from the shoulders in deep folds, with a coloured lining.
-func wear_cape() -> void:
-	for layer in 2:
-		s.paint(look.main if layer == 0 else look.main.darkened(0.45))
-		var grid: Array[PackedVector3Array] = []
-		for r in 9:
-			var t := r / 8.0
-			var row := PackedVector3Array()
-			for c in 17:
-				var u := c / 16.0 * 2.0 - 1.0
-				var arc := u * lerpf(1.45, 1.05, t)
-				var wide := lerpf(0.178 * _w, 0.43, pow(t, 0.75))
-				var deep := lerpf(0.118, 0.40, pow(t, 0.62))
-				var fold := cos(u * PI * 4.0) * 0.024 * t
-				var hem := (0.045 * absf(sin(u * PI * 3.5))) * t
-				row.append(Vector3(sin(arc) * wide, lerpf(1.295, 0.34, t) + hem, cos(arc) * (deep + fold) - layer * 0.014))
-			if layer == 1:
-				row.reverse()
-			grid.append(row)
-		s.bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.55)
-		s.surface(grid, false, false, false)
-	s.bind(Bone.CHEST).paint(look.main)
-	s.loft([[1.225, 0.205 * _w, 0.135, 0.004], [1.285, 0.160 * _w, 0.112, 0.008], [1.335, 0.088, 0.080, 0.010]], 18, 2.2)
-	s.paint(look.metal, Sculpt.METAL)
-	s.ball(Vector3(0, 1.265, -0.118), Vector3(0.026, 0.026, 0.014), 10, 5)
-
-
-## Raised hood with a peak, open around the face.
-func wear_hood() -> void:
-	for layer in 2:
-		s.bind(Bone.HEAD).move(HEAD_AT).paint(look.main if layer == 0 else look.main.darkened(0.5))
-		var out := 1.22 - layer * 0.035
-		var grid: Array[PackedVector3Array] = []
-		for r in 9:
-			var t := r / 8.0
-			var row := PackedVector3Array()
-			for c in 17:
-				var u := c / 16.0 * 2.0 - 1.0
-				# Columns run from one cheek over the crown to the other; rows run front to back.
-				var over := u * lerpf(2.18, PI, smoothstep(0.1, 0.75, t))
-				var depth := lerpf(-0.128, 0.232, t)
-				var size := sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, t - 0.32) / 0.68, 2.0)))
-				var peak := (1.0 - absf(u)) * lerpf(0.030, 0.0, t)
-				row.append(Vector3(sin(over) * 0.186 * size * out, cos(over) * 0.205 * size * out + 0.004 + peak, depth - absf(u) * 0.020 * (1.0 - t)))
-			if layer == 1:
-				row.reverse()
-			grid.append(row)
-		s.surface(grid, false, false, false)
-	s.paint(look.metal, Sculpt.CLOTH, 0.0, 0.5)
-	var trim: Array = []
-	var thick: Array = []
-	for c in 17:
-		var u := c / 16.0 * 2.0 - 1.0
-		var over := u * 2.18
-		trim.append(Vector3(sin(over) * 0.227, cos(over) * 0.250 + 0.004 + (1.0 - absf(u)) * 0.030, -0.130 - absf(u) * 0.020))
-		thick.append(0.009)
-	s.tube(trim, thick, 6)
-	# Folds gathered at the neck.
-	s.home().bend(Bone.CHEST, Bone.HEAD, 1.32, 1.42).paint(look.main)
-	s.loft([[1.265, 0.150, 0.125, 0.020], [1.325, 0.150, 0.135, 0.030], [1.385, 0.118, 0.118, 0.045]], 16)
-
-
-# --- More hair ---------------------------------------------------------------
-
-## Big loose curls down to the waist.
-func hair_wavy() -> void:
-	_hair()
-	for i in 10:
-		var turn := 88.0 + i * 184.0 / 9.0
-		var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-		var across := Vector3(-out.z, 0, out.x)
-		var root := _scalp(turn, 52.0, 0.97)
-		var edge := _scalp(turn, 6.0, 1.14)
-		var swing := 0.035 if i % 2 == 0 else -0.035
-		s.lock([
-			root, edge, edge + Vector3(0, -0.16, 0) + across * swing + out * 0.02,
-			edge + Vector3(0, -0.32, 0) - across * swing, edge + Vector3(0, -0.48 - 0.05 * (i % 3), 0) + across * swing + out * 0.03,
-		], 0.068, 0.5, out)
-
-
-func hair_bun() -> void:
-	_hair()
-	s.ball(Vector3(0, 0.150, 0.165), Vector3(0.082, 0.078, 0.070), 12, 7)
-	s.lock([Vector3(-0.05, 0.10, 0.20), Vector3(0.02, 0.17, 0.245), Vector3(0.09, 0.13, 0.18)], 0.030, 0.6, Vector3.BACK)
-	s.paint(look.metal, Sculpt.METAL)
-	s.tube([Vector3(-0.15, 0.20, 0.17), Vector3(0.15, 0.12, 0.17)], [0.008, 0.008], 6)
-
-
-func hair_topknot() -> void:
-	_hair()
-	for i in 5:
-		var spread := (i - 2) * 0.045
-		s.lock([Vector3(0, 0.175, 0.07), Vector3(spread * 0.5, 0.30, 0.12), Vector3(spread * 1.6, 0.36, 0.24), Vector3(spread * 2.4, 0.26 - absf(spread), 0.38)], 0.046, 0.6, Vector3.UP)
-	s.paint(look.accent)
-	s.ball(Vector3(0, 0.205, 0.075), Vector3(0.040, 0.030, 0.040), 8, 5)
-
-
-## Shaved sides and a swept crest.
-func hair_crest() -> void:
-	_hair()
-	for i in 7:
-		var lift := 40.0 + i * 20.0
-		var turn := 0.0 if lift < 90.0 else 180.0
-		var pitch := lift if lift < 90.0 else 180.0 - lift
-		var root := _scalp(turn, pitch, 0.95)
-		var out := root.normalized()
-		s.lock([root, root + out * 0.10 + Vector3(0, 0.02, 0.02), root + out * 0.17 + Vector3(0.02, 0.02, 0.09)], 0.058, 0.8, Vector3.RIGHT)
-
-
-func hair_beard() -> void:
-	_hair()
-	for turn: float in [-52.0, -30.0, -10.0, 10.0, 30.0, 52.0]:
-		var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-		var x := sin(deg_to_rad(turn)) * 0.12
-		s.lock([Vector3(x, -0.125, _front(x, -0.125) + 0.012), Vector3(x * 0.8, -0.20, -0.13) + out * 0.02, Vector3(x * 0.4, -0.31, -0.12)], 0.036, 0.6, out)
-
-
-# --- More clothes ------------------------------------------------------------
-
-func _arm_bones(side: float) -> void:
-	s.bend(Bone.ARM_R if side > 0.0 else Bone.ARM_L, Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L, 1.045, 0.955)
-
-
-func wear_trousers() -> void:
-	for side in _sides():
-		s.move(Vector3(0.09 * side, 0, 0)).paint(look.second.lightened(0.08))
-		s.bend(Bone.THIGH_R if side > 0.0 else Bone.THIGH_L, Bone.SHIN_R if side > 0.0 else Bone.SHIN_L, 0.51, 0.39)
-		s.loft([[0.30, 0.074, 0.080, 0.006], [0.42, 0.080, 0.084], [0.62, 0.092, 0.098], [0.80, 0.098, 0.104], [0.88, 0.080, 0.090]], 14)
-
-
-## Wide pleated trousers.
-func wear_hakama() -> void:
-	for side in _sides():
-		s.move(Vector3(0.09 * side, 0, 0)).paint(look.second.lightened(0.05))
-		s.bend(Bone.THIGH_R if side > 0.0 else Bone.THIGH_L, Bone.SHIN_R if side > 0.0 else Bone.SHIN_L, 0.55, 0.36)
-		s.loft([[0.15, 0.150, 0.155, 0.01], [0.40, 0.126, 0.132], [0.66, 0.108, 0.112], [0.86, 0.092, 0.098], [0.93, 0.060, 0.080]], 24, 2.0, 7, 0.09, false)
-
-
-## Long coat, open at the front, with lapels and a flared tail.
-func wear_coat() -> void:
-	s.paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	_open_shell([[0.94, 0.150 * _w, 0.122, 0.62], [1.03, 0.132 * _w, 0.106, 0.50], [1.14, 0.162 * _w, 0.126, 0.42], [1.235, 0.186 * _w, 0.120, 0.40], [1.305, 0.118 * _w, 0.092, 0.55]])
-	s.drape(Bone.HIPS, _skirt_bones(), 0.92, 0.45)
-	_open_shell([[0.36, 0.330, 0.330, 0.85], [0.60, 0.246, 0.236, 0.72], [0.80, 0.182, 0.164, 0.64], [0.955, 0.150 * _w, 0.122, 0.62]])
-	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.main)
-		_arm_bones(side)
-		s.loft([[0.80, 0.066, 0.064], [0.95, 0.056, 0.056], [1.09, 0.060, 0.062], [1.21, 0.068, 0.070], [1.285, 0.050, 0.054], [1.31, 0.014, 0.016]], 12)
-		s.paint(look.metal)
-		s.loft([[0.790, 0.071, 0.069], [0.855, 0.070, 0.068]], 12)
-		# Lapel.
-		s.home().bind(Bone.CHEST).paint(look.accent)
-		s.sheet(_quad(Vector3(0.045 * side, 1.31, -0.094), Vector3(0.112 * side, 1.29, -0.090), Vector3(0.100 * side, 1.16, -0.126), Vector3(0.052 * side, 1.08, -0.118)))
-	s.home().bind(Bone.CHEST).paint(look.main)
-	s.loft([[1.285, 0.112, 0.092, 0.014], [1.375, 0.100, 0.100, 0.030]], 16, 2.0, 0, 0.0, false)
 
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array[PackedVector3Array]:
 	return [PackedVector3Array([a, b]), PackedVector3Array([d, c])]
 
 
-## Rings with a gap at the front: [y, half width, half depth, half gap in radians].
+## Rings with a gap at the front: [y, half width, half depth, half gap in radians]. The outside
+## wears the current weave, the inside a plain darker lining.
 ## `ragged` tears the lowest ring into strips that hang up to that much longer or shorter.
-func _open_shell(rings: Array, ragged: float = 0.0) -> void:
+func _open_shell(rings: Array, ragged: float = 0.0, columns: int = 25) -> void:
 	var tone := s.color
+	var woven := s.weave
+	var bulging := s.place == Transform3D.IDENTITY
 	for layer in 2:
 		s.color = tone if layer == 0 else tone.darkened(0.45)
 		s.end_color = s.color
+		s.weave = woven if layer == 0 else W.PLAIN
 		var grid: Array[PackedVector3Array] = []
-		for ring: Array in rings:
+		for ring: Array in Sculpt._refine(rings):
 			var row := PackedVector3Array()
-			for c in 21:
-				var angle := lerpf(ring[3], TAU - ring[3], c / 20.0)
+			for c in columns:
+				var angle := lerpf(ring[3], TAU - ring[3], c / (columns - 1.0))
 				var y: float = ring[0]
-				if ragged > 0.0 and ring == rings[0]:
+				if ragged > 0.0 and is_equal_approx(y, rings[0][0]):
 					y += ragged * (sin(c * 2.6) * 0.6 + (0.6 if c % 2 == 0 else -0.6))
-				row.append(Vector3(sin(angle) * (ring[1] - layer * 0.010), y, -cos(angle) * (ring[2] - layer * 0.010)))
+				var swell := 1.0 + (s._bulge(rad_to_deg(angle), y, ring[1]) if bulging else 0.0)
+				row.append(Vector3(sin(angle) * (ring[1] * swell - layer * 0.010), y, -cos(angle) * (ring[2] * swell - layer * 0.010)))
 			if layer == 1:
 				row.reverse()
 			grid.append(row)
 		s.surface(grid, false, false, false)
 	s.color = tone
 	s.end_color = tone
+	s.weave = woven
+
+
+## A cord or metal piping along the front edges and the hem of a shell made with the same rings.
+func _piping(rings: Array, thick: float, hem: bool = true) -> void:
+	for side in _sides():
+		var points: Array = []
+		var radii: Array = []
+		for ring: Array in Sculpt._refine(rings):
+			var swell := 1.0 + s._bulge(rad_to_deg(ring[3]), ring[0], ring[1])
+			points.append(Vector3(sin(ring[3]) * ring[1] * swell * side, ring[0], -cos(ring[3]) * ring[2] * swell))
+			radii.append(thick)
+		s.tube(points, radii, 6)
+	if hem:
+		var ring: Array = rings[0]
+		var points: Array = []
+		var radii: Array = []
+		for c in 25:
+			var angle := lerpf(ring[3], TAU - ring[3], c / 24.0)
+			points.append(Vector3(sin(angle) * ring[1], ring[0], -cos(angle) * ring[2]))
+			radii.append(thick)
+		s.tube(points, radii, 6, 1.0, Vector3.UP)
+
+
+## The badge of the wearer's order: a round patch in a metal ring. `across` and `up` are its two
+## radii and `bend` curves its sides back round the body.
+func _badge(center: Vector3, across: Vector3, up: Vector3, tone: Color, bend: float = 0.0) -> void:
+	var out := up.cross(across).normalized()
+	var points := PackedVector3Array([center])
+	var normals := PackedVector3Array([out])
+	var spots := PackedVector2Array([Vector2(0.5, 0.5)])
+	var triangles := PackedInt32Array()
+	var rim: Array = []
+	var thick: Array = []
+	var sectors := 20
+	for ring in 2:
+		for i in sectors + 1:
+			var turn := TAU * i / sectors
+			var at := Vector2(sin(turn), cos(turn)) * (0.55 + 0.45 * ring)
+			var p := center + across * at.x + up * at.y - out * bend * at.x * at.x
+			points.append(p)
+			normals.append(out)
+			# Seen from in front the picture runs the other way from `across`.
+			spots.append(Vector2(0.5 - at.x * 0.5, 0.5 + at.y * 0.5))
+			if ring == 1:
+				rim.append(p)
+				thick.append(across.length() * 0.075)
+	for i in sectors:
+		triangles.append_array([0, i + 1, i + 2])
+		var a := 1 + i
+		var b := a + sectors + 1
+		triangles.append_array([a, b, a + 1, a + 1, b, b + 1])
+	s.paint(tone.darkened(0.30), Sculpt.CLOTH, 0.0, 0.0)
+	s._add(points, normals, normals, triangles, PackedFloat32Array(), spots, Sculpt.EMBLEM + crest)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	s.tube(rim, thick, 6, 1.0, out)
+
+
+## A buckle: frame, bar and tongue.
+func _buckle(at: Vector3, size: float, degrees: Vector3 = Vector3.ZERO) -> void:
+	var turn := Basis.from_euler(degrees * PI / 180.0)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.7)
+	var corners: Array = []
+	for corner: Vector2 in [Vector2(-1, -0.8), Vector2(1, -0.8), Vector2(1, 0.8), Vector2(-1, 0.8), Vector2(-1, -0.8)]:
+		corners.append(at + turn * Vector3(corner.x * size, corner.y * size, 0))
+	s.tube(corners, [size * 0.2, size * 0.2, size * 0.2, size * 0.2, size * 0.2], 5)
+	s.tube([at + turn * Vector3(-size, 0, -size * 0.1), at + turn * Vector3(size * 1.1, 0, -size * 0.25)], [size * 0.14, size * 0.10], 5)
+
+
+## A little bag with a flap and a stud.
+func _pouch(at: Vector3, turn: float, size: Vector3) -> void:
+	var tone := _hide()
+	var place := Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(turn), 0)), at)
+	s.place = place
+	s.paint(tone).cloth(W.LEATHER)
+	s.loft([[-size.y, size.x * 0.78, size.z * 0.8], [-size.y * 0.8, size.x, size.z], [size.y * 0.7, size.x * 0.95, size.z * 0.9], [size.y, size.x * 0.8, size.z * 0.6]], 14, 3.4)
+	s.paint(tone.darkened(0.18)).cloth(W.LEATHER)
+	s.loft([[size.y * 0.10, size.x * 1.04, size.z * 1.12], [size.y * 0.8, size.x * 1.04, size.z * 1.08], [size.y * 1.10, size.x * 0.84, size.z * 0.7]], 14, 3.4)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	s.ball(Vector3(0, size.y * 0.16, -size.z * 1.14), Vector3(0.008, 0.008, 0.005), 7, 4)
+	s.home()
+
+
+## Belts and straps are leather in a shade that suits the clothes.
+func _hide() -> Color:
+	return look.second.lerp(Color("5a3524"), 0.62)
+
+
+# --- Bodices, shirts and coats -----------------------------------------------
+
+const TRUNK: Array = [
+	[0.95, 0.133, 0.104, 0.002], [1.03, 0.110, 0.088, 0.0], [1.09, 0.120, 0.096, -0.002], [1.15, 0.143, 0.110, -0.004],
+	[1.21, 0.160, 0.110, 0.0], [1.255, 0.158, 0.098, 0.004], [1.285, 0.112, 0.080, 0.010], [1.302, 0.078, 0.066, 0.012],
+]
+
+
+## The upper body, `out` metres away from the skin, between two heights.
+func _bodice(low: float, high: float, out: float) -> Array:
+	var rings: Array = []
+	for ring: Array in TRUNK:
+		if ring[0] >= low - 0.001 and ring[0] <= high + 0.001:
+			rings.append([ring[0], ring[1] * _w + out, ring[2] + out, ring[3]])
+	return rings
+
+
+func wear_tunic() -> void:
+	_on_trunk().paint(look.main).cloth(W.WOVEN)
+	s.loft(_bodice(0.95, 1.31, 0.004), 22, 2.3)
+	# A placket with toggles and a bound neckline.
+	s.paint(look.accent).cloth(W.PLAIN)
+	s.outline = 0.4
+	s.sheet([
+		PackedVector3Array([Vector3(-0.016, 1.262, -0.108), Vector3(0.030, 1.262, -0.106)]), PackedVector3Array([Vector3(-0.012, 1.19, -0.124 - 0.006 * _curve), Vector3(0.028, 1.19, -0.123 - 0.006 * _curve)]),
+		PackedVector3Array([Vector3(-0.010, 1.10, -0.110), Vector3(0.024, 1.10, -0.109)]), PackedVector3Array([Vector3(-0.010, 1.00, -0.104), Vector3(0.022, 1.00, -0.103)]),
+	], 0.008)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	for i in 3:
+		s.tube([Vector3(-0.022, 1.055 + i * 0.062, -0.112 - 0.009 * i), Vector3(0.034, 1.055 + i * 0.062, -0.110 - 0.009 * i)], [0.0055, 0.0045], 6)
+	s.paint(look.accent).cloth(W.KNIT, 0.16)
+	s.loft([[1.280, 0.094, 0.082, 0.010], [1.312, 0.074, 0.070, 0.012]], 16, 2.0, 0, 0.0, false)
+
+
+## Boned corset with lacing, over a blouse.
+func wear_corset() -> void:
+	_on_trunk().paint(look.accent).cloth(W.LACE, 0.24)
+	s.loft(_bodice(1.09, 1.31, 0.004), 22, 2.3)
+	s.paint(look.accent.darkened(0.06)).cloth(W.KNIT, 0.14)
+	s.loft([[1.284, 0.088, 0.078, 0.010], [1.318, 0.062, 0.062, 0.012]], 16, 2.0, 0, 0.0, false)
+	s.paint(look.second).cloth(W.BROCADE, 0.17)
+	var rings := _bodice(0.95, 1.16, 0.010)
+	rings.push_front([0.915, 0.148 * _w, 0.116, 0.002])
+	s.loft(rings, 24, 2.3)
+	# Bones run from hip to bust; the top edge dips to a point.
+	s.paint(look.second.lightened(0.10), Sculpt.CLOTH, 0.0, 0.4)
+	for degrees: float in [-78.0, -46.0, 46.0, 78.0, 130.0, -130.0]:
+		var turn := deg_to_rad(degrees)
+		var bone: Array = []
+		for ring: Array in rings:
+			var swell := 1.0 + s._bulge(degrees, ring[0], ring[1])
+			bone.append(Vector3(sin(turn) * (ring[1] * swell + 0.003), ring[0], float(ring[3]) - cos(turn) * (ring[2] * swell + 0.003)))
+		s.tube(bone, [0.0045, 0.0045, 0.0045, 0.0045, 0.0035], 5)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	for i in 5:
+		var y := 0.965 + i * 0.040
+		for side in _sides():
+			s.ball(Vector3(0.022 * side, y, -0.110 - i * 0.0055), Vector3(0.0055, 0.0055, 0.004), 6, 4)
+	s.paint(look.main.lightened(0.1), Sculpt.CLOTH, 0.0, 0.2)
+	for i in 4:
+		var y := 0.965 + i * 0.040
+		for side in _sides():
+			s.tube([Vector3(-0.022 * side, y, -0.114 - i * 0.0055), Vector3(0.022 * side, y + 0.040, -0.116 - i * 0.0055)], [0.0032, 0.0032], 5)
 
 
 func wear_vest() -> void:
-	s.paint(look.accent).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([[0.94, 0.136 * _w, 0.106], [1.03, 0.118 * _w, 0.094], [1.14, 0.150 * _w, 0.116, -0.004], [1.235, 0.168 * _w, 0.108, 0.002], [1.310, 0.080 * _w, 0.070, 0.012]], 18, 2.3)
-	s.paint(look.main)
-	_open_shell([[0.92, 0.148 * _w, 0.118, 0.34], [1.03, 0.130 * _w, 0.106, 0.32], [1.14, 0.160 * _w, 0.126, 0.42], [1.245, 0.168 * _w, 0.114, 0.62], [1.300, 0.110 * _w, 0.090, 0.9]])
-	s.paint(look.metal, Sculpt.METAL)
-	for i in 3:
-		s.ball(Vector3(0.030, 0.96 + i * 0.055, -0.112 - i * 0.004), Vector3(0.009, 0.009, 0.006), 6, 4)
+	_on_trunk().paint(look.accent).cloth(W.WOVEN, 0.22)
+	s.loft(_bodice(0.95, 1.31, 0.002), 22, 2.3)
+	var rings := [[0.905, 0.152 * _w, 0.120, 0.30], [0.95, 0.143 * _w, 0.114, 0.26], [1.03, 0.121 * _w, 0.100, 0.24], [1.15, 0.156 * _w, 0.124, 0.34], [1.225, 0.170 * _w, 0.118, 0.58], [1.290, 0.112 * _w, 0.088, 0.95]]
+	s.paint(look.main).cloth(W.BROCADE, 0.20)
+	_open_shell(rings)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	_piping(rings, 0.0052)
+	for i in 4:
+		s.ball(Vector3(0.036, 0.94 + i * 0.044, -0.112 - i * 0.004), Vector3(0.008, 0.008, 0.006), 8, 5)
+	# A watch chain across to the pocket.
+	s.tube([Vector3(0.036, 0.985, -0.118), Vector3(0.066, 0.958, -0.120), Vector3(0.100 * _w, 0.978, -0.106)], [0.0032, 0.0032, 0.0032], 5)
+	s.paint(look.accent).cloth(W.PLAIN)
+	for side in _sides():
+		s.lock([Vector3(0.006 * side, 1.300, -0.070), Vector3(0.050 * side, 1.292, -0.094), Vector3(0.052 * side, 1.246, -0.112)], 0.026, 0.3, Vector3.FORWARD, 0.4, 5)
 
 
+## Shirt sleeves with a proper cuff and link.
 func wear_shirt_sleeves() -> void:
 	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.accent)
-		_arm_bones(side)
-		s.loft([[0.79, 0.044, 0.042], [0.83, 0.072, 0.070], [0.95, 0.066, 0.066], [1.09, 0.062, 0.064], [1.21, 0.070, 0.070], [1.285, 0.050, 0.054], [1.31, 0.014, 0.016]], 12)
+		_on_arm(side).paint(look.accent).cloth(W.WOVEN, 0.20)
+		s.loft([[0.815, 0.040, 0.038], [0.835, 0.062, 0.060], [0.88, 0.066, 0.064], [0.96, 0.056, 0.057], [1.06, 0.054, 0.056], [1.15, 0.062, 0.064], [1.225, 0.068, 0.068], [1.285, 0.050, 0.054], [1.308, 0.014, 0.016]], 16)
+		s.paint(look.accent.darkened(0.05)).cloth(W.LACE, 0.12)
+		s.loft([[0.782, 0.046, 0.044], [0.800, 0.043, 0.041], [0.832, 0.044, 0.042]], 14, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.ball(Vector3(0.044 * side, 0.812, 0.0), Vector3(0.006, 0.008, 0.008), 7, 4)
 
 
-## Fitted plate over the chest with a raised collar and tassets.
-func wear_armor() -> void:
-	s.paint(look.main, Sculpt.METAL).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([[1.04, 0.124 * _w, 0.100], [1.12, 0.156 * _w, 0.132, -0.014], [1.20, 0.178 * _w, 0.138, -0.014], [1.265, 0.158 * _w, 0.110], [1.305, 0.090 * _w, 0.078, 0.010]], 16, 2.6)
-	s.paint(look.metal, Sculpt.METAL)
-	s.loft([[1.025, 0.130 * _w, 0.106], [1.050, 0.131 * _w, 0.107]], 16, 2.6)
-	s.loft([[1.290, 0.112 * _w, 0.090, 0.010], [1.345, 0.100, 0.094, 0.016]], 16, 2.0, 0, 0.0, false)
-	s.paint(glow, Sculpt.CLOTH, 0.9, 0.4)
-	s.tube([Vector3(0, 1.165, -0.150), Vector3(0, 1.165, -0.168)], [0.028, 0.018], 6)
+## Puffed sleeves, gathered in bands.
+func wear_sleeves() -> void:
+	for side in _sides():
+		_on_arm(side).paint(look.accent).cloth(W.WOVEN, 0.18)
+		s.loft([[1.085, 0.050, 0.050], [1.110, 0.070, 0.070], [1.165, 0.092, 0.088], [1.235, 0.086, 0.082], [1.285, 0.058, 0.058], [1.310, 0.018, 0.018]], 20, 2.0, 8, 0.05)
+		s.paint(look.main).cloth(W.HEM, 0.12)
+		s.loft([[1.066, 0.052, 0.052], [1.092, 0.056, 0.056]], 16, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.loft([[1.060, 0.051, 0.051], [1.066, 0.055, 0.055], [1.072, 0.052, 0.052]], 16)
+
+
+## Long coat, open at the front: stand collar, lapels, turned-back cuffs and split tails.
+func wear_coat() -> void:
+	_on_trunk().paint(look.main).cloth(W.WOVEN)
+	var rings := [[0.935, 0.154 * _w, 0.124, 0.56], [1.03, 0.127 * _w, 0.106, 0.44], [1.10, 0.140 * _w, 0.114, 0.40], [1.17, 0.166 * _w, 0.127, 0.42], [1.235, 0.180 * _w, 0.118, 0.44], [1.300, 0.114 * _w, 0.090, 0.60]]
+	_open_shell(rings)
+	_coat_sleeves()
+	_lapels(look.accent)
+	_stand_collar(look.main, 0.070)
+	_coat_tails(0.36, 0.0)
+	s.home().bind(Bone.HIPS).paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	for side in _sides():
+		for i in 3:
+			s.ball(Vector3(0.082 * side * _w, 0.965 + i * 0.050, -0.112 - i * 0.004), Vector3(0.009, 0.009, 0.006), 8, 5)
+	# Half-belt at the back.
+	s.tube([Vector3(-0.070, 1.005, 0.114), Vector3(0, 1.000, 0.122), Vector3(0.070, 1.005, 0.114)], [0.006, 0.006, 0.006], 6)
+
+
+func _coat_sleeves() -> void:
+	for side in _sides():
+		_on_arm(side).paint(look.main).cloth(W.WOVEN, 0.22)
+		s.loft([[0.825, 0.054, 0.052], [0.90, 0.053, 0.053], [0.955, 0.052, 0.054], [1.05, 0.052, 0.055], [1.14, 0.059, 0.063], [1.22, 0.067, 0.070], [1.282, 0.052, 0.056], [1.310, 0.014, 0.016]], 16)
+		# The cuff turns back over the forearm and flares.
+		s.paint(look.accent.lerp(look.main, 0.25)).cloth(W.HEM, 0.13)
+		s.loft([[0.806, 0.060, 0.058], [0.850, 0.066, 0.064], [0.905, 0.074, 0.071]], 18, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		for i in 3:
+			s.ball(Vector3(0.069 * side, 0.835 + i * 0.022, 0.016), Vector3(0.006, 0.007, 0.007), 7, 4)
+
+
+## Lapels fold out from the collar and lie over the chest.
+func _lapels(tone: Color) -> void:
+	for side in _sides():
+		s.home().bind(Bone.CHEST).paint(tone).cloth(W.PLAIN)
+		var out := 0.010 + 0.020 * _curve
+		var fold: Array[PackedVector3Array] = [
+			PackedVector3Array([Vector3(0.046 * side, 1.312, -0.082), Vector3(0.094 * side * _w, 1.306, -0.066)]),
+			PackedVector3Array([Vector3(0.044 * side, 1.262, -0.114), Vector3(0.132 * side * _w, 1.248, -0.096)]),
+			PackedVector3Array([Vector3(0.048 * side, 1.205, -0.122 - out), Vector3(0.112 * side * _w, 1.215, -0.114 - out * 0.7)]),
+			PackedVector3Array([Vector3(0.046 * side, 1.130, -0.118 - out * 0.6), Vector3(0.074 * side * _w, 1.140, -0.116 - out * 0.6)]),
+			PackedVector3Array([Vector3(0.050 * side, 1.060, -0.112), Vector3(0.056 * side * _w, 1.062, -0.111)]),
+		]
+		s.sheet(fold, 0.010)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.4)
+		s.tube([Vector3(0.096 * side * _w, 1.306, -0.068), Vector3(0.134 * side * _w, 1.248, -0.099), Vector3(0.114 * side * _w, 1.214, -0.118 - out * 0.7), Vector3(0.075 * side * _w, 1.139, -0.121 - out * 0.6), Vector3(0.056 * side * _w, 1.061, -0.116)], [0.0036, 0.0042, 0.0042, 0.0042, 0.003], 5)
+
+
+## A collar that stands up behind the jaw, open at the throat.
+func _stand_collar(tone: Color, tall: float) -> void:
+	s.home().bind(Bone.CHEST).paint(tone).cloth(W.HEM, 0.12)
+	var rings := [[1.275, 0.104, 0.088, 0.62], [1.275 + tall * 0.55, 0.092, 0.088, 0.70], [1.275 + tall, 0.108, 0.106, 0.86]]
+	s.move(Vector3(0, 0, 0.018))
+	_open_shell(rings, 0.0, 19)
+	s.home()
+
+
+func wear_high_collar() -> void:
+	_stand_collar(look.main, 0.115)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	for side in _sides():
+		s.ball(Vector3(0.062 * side, 1.300, -0.066), Vector3(0.012, 0.012, 0.007), 9, 5)
+	s.tube([Vector3(-0.062, 1.298, -0.070), Vector3(0, 1.282, -0.088), Vector3(0.062, 1.298, -0.070)], [0.0035, 0.0035, 0.0035], 5)
+
+
+## Two tails split at the back that fly behind a runner.
+func _coat_tails(low: float, ragged: float) -> void:
+	for side in _sides():
+		s.home().along([Bone.HIPS, Bone.COAT_R if side > 0.0 else Bone.COAT_L, Bone.COAT_TIP_R if side > 0.0 else Bone.COAT_TIP_L])
+		for layer in 2:
+			s.paint(look.main if layer == 0 else look.accent.lerp(look.main, 0.35).darkened(0.22)).cloth(W.HEM if layer == 0 else W.PLAIN, 0.26)
+			s.hand = 1.0
+			var grid: Array[PackedVector3Array] = []
+			for r in 9:
+				var t := r / 8.0
+				var row := PackedVector3Array()
+				for c in 10:
+					var u := c / 9.0
+					# From the split at the back round to the front of the hip.
+					var angle := lerpf(PI - 0.02 - 0.05 * t, lerpf(0.58, 1.02, t), u) * side
+					var wide := lerpf(0.150 * _w, 0.300, pow(t, 0.85))
+					var deep := lerpf(0.122, 0.315, pow(t, 0.80))
+					var fold := 1.0 + 0.055 * t * cos(u * PI * 5.0)
+					var y := lerpf(0.960, low, t) + 0.10 * t * u * u
+					if ragged > 0.0 and r == 8:
+						y += ragged * (sin(c * 2.6) * 0.6 + (0.6 if c % 2 == 0 else -0.6))
+					row.append(Vector3(sin(angle) * (wide * fold - layer * 0.010), y, -cos(angle) * (deep * fold - layer * 0.010)))
+				if (layer == 1) != (side < 0.0):
+					row.reverse()
+				grid.append(row)
+			s.surface(grid, false, false, false)
+
+
+## Only the tails, for those who wear them under armour or with a jacket.
+func wear_coat_tails() -> void:
+	_coat_tails(0.42, 0.0)
+
+
+## A nobleman's coat after a hundred winters: torn tails, tarnished frogging, turned-up cuffs.
+func wear_tattered_coat() -> void:
+	_on_trunk().paint(look.main).cloth(W.WOVEN)
+	var rings := [[0.94, 0.154 * _w, 0.126, 0.66], [1.03, 0.134 * _w, 0.110, 0.56], [1.14, 0.162 * _w, 0.128, 0.50], [1.235, 0.186 * _w, 0.122, 0.52], [1.300, 0.120 * _w, 0.094, 0.62]]
+	_open_shell(rings)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	_piping(rings, 0.006, false)
+	_coat_tails(0.33, 0.070)
+	_stand_collar(look.main.darkened(0.15), 0.085)
+	for side in _sides():
+		_on_arm(side).paint(look.main).cloth(W.WOVEN, 0.22)
+		s.loft([[0.84, 0.060 * _w, 0.058 * _w], [0.95, 0.055 * _w, 0.056 * _w], [1.09, 0.060 * _w, 0.063 * _w], [1.21, 0.071 * _w, 0.073 * _w], [1.282, 0.053 * _w, 0.057 * _w], [1.31, 0.014, 0.016]], 16)
+		s.paint(look.accent).cloth(W.HEM, 0.12)
+		s.loft([[0.822, 0.076 * _w, 0.074 * _w], [0.895, 0.070 * _w, 0.068 * _w]], 16, 2.0, 0, 0.0, false)
+		s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+		for i in 4:
+			var y := 1.080 + i * 0.044
+			s.tube([Vector3(0.074 * side * _w, y, -0.121 - 0.002 * i), Vector3(0.106 * side * _w, y + 0.013, -0.113), Vector3(0.142 * side * _w, y + 0.006, -0.088)], [0.0062, 0.0050, 0.0030], 6)
+			s.ball(Vector3(0.074 * side * _w, y, -0.126 - 0.002 * i), Vector3(0.008, 0.008, 0.006), 7, 4)
+	# A cravat, and a dried rose pinned beside it.
+	s.home().bind(Bone.CHEST).paint(look.accent).cloth(W.LACE, 0.10)
+	for i in 3:
+		s.lock([Vector3(0, 1.330 - i * 0.030, -0.080 - i * 0.012), Vector3(0.014 * (i - 1), 1.270 - i * 0.030, -0.128), Vector3(0.022 * (i - 1), 1.190 - i * 0.020, -0.136)], 0.050 - i * 0.006, 0.35, Vector3.FORWARD, 0.6)
+	s.paint(glow, Sculpt.CLOTH, 0.5)
+	for ring in 2:
+		for i in 6:
+			var turn := TAU * (i + ring * 0.5) / 6.0
+			var wide := 0.017 - ring * 0.008
+			s.ball(Vector3(-0.098 * _w + sin(turn) * wide, 1.222 + cos(turn) * wide, -0.128 - ring * 0.006), Vector3(0.015, 0.015, 0.009) * (1.0 - ring * 0.3), 7, 4)
+
+
+## Cropped jacket, open over the chest, with a stiff embroidered edge.
+func wear_jacket() -> void:
+	_on_trunk().paint(look.main).cloth(W.BROCADE, 0.18)
+	var rings := [[1.03, 0.138 * _w, 0.114, 0.58], [1.10, 0.150 * _w, 0.121, 0.54], [1.17, 0.170 * _w, 0.130, 0.54], [1.235, 0.184 * _w, 0.121, 0.58], [1.300, 0.118 * _w, 0.092, 0.84]]
+	_open_shell(rings)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	_piping(rings, 0.0085)
+	for side in _sides():
+		_on_arm(side).bind(_arm_bone(side)).paint(look.main).cloth(W.HEM, 0.14)
+		s.loft([[1.150, 0.088, 0.086], [1.225, 0.079, 0.080], [1.285, 0.055, 0.058], [1.313, 0.014, 0.016]], 18, 2.0, 0, 0.0, false)
+
+
+## Straight priestly robe down to the shins, with an open over-robe and bell sleeves.
+func wear_robe() -> void:
+	s.home().paint(look.main).cloth(W.HEM, 0.30).drape(Bone.HIPS, _skirt_bones(), 0.88, 0.35)
+	s.loft([[0.13, 0.262, 0.254], [0.32, 0.232, 0.224], [0.54, 0.200, 0.190], [0.78, 0.168 * _w, 0.146], [0.96, 0.140 * _w, 0.114]], 34, 2.0, 7, 0.07, false)
+	# Stole with the badge of the order.
+	s.paint(look.accent).cloth(W.HEM, 0.16)
+	s.sheet([
+		PackedVector3Array([Vector3(-0.050, 0.965, -0.128), Vector3(0.050, 0.965, -0.128)]), PackedVector3Array([Vector3(-0.054, 0.80, -0.164), Vector3(0.054, 0.80, -0.164)]),
+		PackedVector3Array([Vector3(-0.058, 0.56, -0.212), Vector3(0.058, 0.56, -0.212)]), PackedVector3Array([Vector3(-0.062, 0.30, -0.254), Vector3(0.062, 0.30, -0.254)]),
+	], 0.010)
+	_badge(Vector3(0, 0.485, -0.236), Vector3(-0.042, 0, 0), Vector3(0, 0.041, 0.008), look.accent)
+	wear_tunic()
+	for side in _sides():
+		_on_arm(side).paint(look.main).cloth(W.HEM, 0.20)
+		s.loft([[0.785, 0.112, 0.104], [0.86, 0.098, 0.093], [0.95, 0.076, 0.075], [1.08, 0.060, 0.062], [1.20, 0.067, 0.069], [1.282, 0.050, 0.054], [1.31, 0.014, 0.016]], 20, 2.0, 0, 0.0, false)
+		s.paint(look.accent.darkened(0.25)).cloth(W.PLAIN)
+		s.loft([[0.800, 0.100, 0.093], [0.86, 0.090, 0.085], [0.93, 0.060, 0.060]], 16, 2.0, 0, 0.0, false)
+
+
+# --- Skirts ------------------------------------------------------------------
+
+## Pleated skirt: petticoat with lace, box pleats, and a waistband.
+func wear_skirt() -> void:
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.60)
+	s.paint(look.accent).cloth(W.LACE, 0.16)
+	s.loft([[0.560, 0.258, 0.246], [0.64, 0.226, 0.212], [0.74, 0.160, 0.150]], 40, 2.0, 11, 0.09, false)
+	s.paint(look.main).cloth(W.PLEAT, 0.26)
+	s.loft([[0.598, 0.290, 0.280], [0.68, 0.260, 0.250], [0.78, 0.222, 0.212], [0.88, 0.170 * _w, 0.150], [0.965, 0.128 * _w, 0.104]], 44, 2.0, 12, 0.085, false)
+	s.paint(look.main.darkened(0.45)).cloth(W.PLAIN)
+	s.loft([[0.604, 0.278, 0.268], [0.72, 0.232, 0.222], [0.86, 0.160 * _w, 0.140]], 44, 2.0, 12, 0.085, false)
+	s.bind(Bone.HIPS).paint(look.second).cloth(W.HEM, 0.12)
+	s.loft([[0.935, 0.146 * _w, 0.118], [0.985, 0.129 * _w, 0.105]], 22, 2.3, 0, 0.0, false)
+
+
+## Ankle-length gown with a split overskirt.
+func wear_gown() -> void:
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.35)
+	s.paint(look.accent).cloth(W.LACE, 0.26)
+	s.loft([[0.075, 0.342, 0.337], [0.24, 0.302, 0.297], [0.46, 0.256, 0.248], [0.74, 0.190, 0.180], [0.95, 0.124 * _w, 0.102]], 44, 2.0, 11, 0.075, false)
+	var rings := [[0.140, 0.392, 0.384, 0.62], [0.32, 0.340, 0.334, 0.52], [0.52, 0.282, 0.276, 0.44], [0.76, 0.216, 0.206, 0.34], [0.90, 0.162 * _w, 0.142, 0.28], [0.972, 0.132 * _w, 0.110, 0.24]]
+	s.paint(look.main).cloth(W.HEM, 0.30)
+	_open_shell(rings, 0.0, 33)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	_piping(rings, 0.0062)
+	# Swags of ribbon hold the overskirt up at the sides.
+	for side in _sides():
+		s.paint(look.accent.lerp(look.main, 0.3)).cloth(W.PLAIN)
+		s.lock([Vector3(0.150 * side * _w, 0.93, -0.080), Vector3(0.215 * side, 0.80, -0.140), Vector3(0.200 * side, 0.72, -0.150)], 0.040, 0.3, Vector3(side * 0.7, 0, -0.7), 0.3)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.ball(Vector3(0.206 * side, 0.735, -0.158), Vector3(0.018, 0.018, 0.012), 9, 5)
+	s.bind(Bone.HIPS).paint(look.second).cloth(W.HEM, 0.12)
+	s.loft([[0.930, 0.150 * _w, 0.124], [0.985, 0.130 * _w, 0.108]], 22, 2.3, 0, 0.0, false)
+
+
+func wear_apron() -> void:
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.60).paint(look.accent).cloth(W.LACE, 0.18)
+	var grid: Array[PackedVector3Array] = []
+	for r in 6:
+		var t := r / 5.0
+		var row := PackedVector3Array()
+		for c in 11:
+			var angle := (c / 10.0 * 2.0 - 1.0) * lerpf(0.72, 0.60, t)
+			var y := lerpf(0.965, 0.625, t) + (0.016 * absf(sin(c * PI * 0.5)) if r == 5 else 0.0)
+			row.append(Vector3(sin(angle) * lerpf(0.132, 0.302, t), y, -cos(angle) * lerpf(0.112, 0.302, pow(t, 0.8)) - 0.018 - 0.006 * cos(c * PI * 0.8) * t))
+		grid.append(row)
+	s.sheet(grid)
+	# Bib, straps and a big bow behind.
+	_on_trunk().paint(look.accent).cloth(W.LACE, 0.12)
+	s.sheet([
+		PackedVector3Array([Vector3(-0.062, 1.205, -0.136 - 0.018 * _curve), Vector3(0.062, 1.205, -0.136 - 0.018 * _curve)]), PackedVector3Array([Vector3(-0.056, 1.10, -0.122), Vector3(0.056, 1.10, -0.122)]),
+		PackedVector3Array([Vector3(-0.066, 0.97, -0.120), Vector3(0.066, 0.97, -0.120)]),
+	], 0.010)
 	s.bind(Bone.HIPS)
+	for side in _sides():
+		s.paint(look.accent).cloth(W.PLAIN)
+		s.lock([Vector3(0.01 * side, 0.975, 0.122), Vector3(0.090 * side, 1.055, 0.158), Vector3(0.150 * side, 0.955, 0.150)], 0.046, 0.4, Vector3.BACK, 0.35)
+	s.ball(Vector3(0, 0.975, 0.134), Vector3(0.024, 0.026, 0.020), 9, 5)
+	for side in _sides():
+		s.along([Bone.HIPS, Bone.COAT_R if side > 0.0 else Bone.COAT_L, Bone.COAT_TIP_R if side > 0.0 else Bone.COAT_TIP_L])
+		s.lock([Vector3(0.010 * side, 0.965, 0.136), Vector3(0.050 * side, 0.83, 0.225), Vector3(0.074 * side, 0.66, 0.295), Vector3(0.100 * side, 0.52, 0.300)], 0.034, 0.25, Vector3.BACK, 0.7)
+
+
+## A kilt of tiger skin, worn open over the thigh.
+func wear_pelt() -> void:
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
+	s.paint(Color("d98a34")).cloth(W.FUR, 0.20)
+	_open_shell([[0.56, 0.262, 0.250, 0.55], [0.72, 0.206, 0.194, 0.45], [0.88, 0.160 * _w, 0.140, 0.36], [0.965, 0.136 * _w, 0.110, 0.32]], 0.030)
+	s.paint(Color("33211c"), Sculpt.CLOTH, 0.0, 0.0).cloth(W.FUR, 0.20)
+	for i in 11:
+		var turn := deg_to_rad(46.0 + i * 27.0)
+		for row in 3:
+			var y := 0.64 + row * 0.095 + 0.03 * (i % 2)
+			var wide := lerpf(0.246, 0.166, clampf((y - 0.60) / 0.30, 0.0, 1.0))
+			var points: Array = []
+			for k in 4:
+				var at := turn + (k - 1.5) * 0.085
+				points.append(Vector3(sin(at) * wide, y + 0.012 * absf(k - 1.5), -cos(at) * wide * 0.95))
+			s.lock(points, 0.017, 0.3, Vector3(sin(turn), 0, -cos(turn)), 0.5, 4)
+
+
+## A long front panel with the badge of the order, and a matching one behind.
+func wear_tabard() -> void:
+	var out := 0.075 if _wears_skirt() else (0.030 if _wears_any(["hakama", "sirwal"]) else 0.0)
+	for front in 2:
+		var z := -1.0 if front == 0 else 1.0
+		s.home().along([Bone.HIPS, Bone.SKIRT_F if front == 0 else Bone.SKIRT_B]).paint(look.main).cloth(W.HEM, 0.17)
+		var grid: Array[PackedVector3Array] = []
+		for r in 6:
+			var t := r / 5.0
+			var row := PackedVector3Array()
+			for c in 5:
+				var u := (c / 4.0 * 2.0 - 1.0) * -z
+				var dip := 0.055 * (1.0 - absf(u)) if r == 5 else 0.0
+				row.append(Vector3(u * lerpf(0.070, 0.098, t), lerpf(0.955, 0.500, t) - dip, z * (lerpf(0.128, 0.205, t) + out * minf(1.0, t * 2.0) - 0.012 * u * u)))
+			grid.append(row)
+		s.sheet(grid, 0.010)
+	s.along([Bone.HIPS, Bone.SKIRT_F]).bind(Bone.SKIRT_F)
+	_badge(Vector3(0, 0.680, -0.190 - out), Vector3(-0.054, 0, 0), Vector3(0, 0.054, 0.010), look.main)
+
+
+# --- Legs --------------------------------------------------------------------
+
+func wear_trousers() -> void:
+	var g := lerpf(1.0, _w, 0.5)
+	for side in _sides():
+		_on_leg(side).paint(look.second.lightened(0.07)).cloth(W.STRIPE, 0.36)
+		s.loft([[0.30, 0.066 * g, 0.066 * g, 0.006, 0.078 * g], [0.36, 0.070 * g, 0.070 * g, 0.004, 0.080 * g], [0.45, 0.064 * g, 0.070 * g], [0.55, 0.070 * g, 0.076 * g], [0.68, 0.085 * g, 0.092 * g], [0.80, 0.095 * g, 0.101 * g], [0.88, 0.080 * g, 0.090 * g]], 18)
+		# Knee darts.
+		s.paint(look.second.lightened(0.12), Sculpt.CLOTH, 0.0, 0.3).cloth(W.QUILT, 0.10)
+		s.ball(Vector3(0, 0.460, -0.040 * g), Vector3(0.044, 0.056, 0.036) * g, 12, 7)
+
+
+## Wide pleated trousers.
+func wear_hakama() -> void:
+	for side in _sides():
+		_on_leg(side).bend(_thigh_bone(side), _shin_bone(side), 0.55, 0.36).paint(look.second.lightened(0.05)).cloth(W.PLEAT, 0.30)
+		s.loft([[0.135, 0.156, 0.160, 0.01], [0.30, 0.140, 0.146, 0.006], [0.50, 0.120, 0.126], [0.70, 0.106, 0.110], [0.86, 0.092, 0.098], [0.93, 0.060, 0.080]], 30, 2.0, 8, 0.09, false)
+	s.home().bind(Bone.HIPS).paint(look.main).cloth(W.HEM, 0.12)
+	s.loft([[0.920, 0.150 * _w, 0.120], [0.985, 0.131 * _w, 0.107]], 20, 2.3, 0, 0.0, false)
+
+
+## Baggy desert trousers, gathered at the ankle.
+func wear_sirwal() -> void:
+	for side in _sides():
+		_on_leg(side).bend(_thigh_bone(side), _shin_bone(side), 0.55, 0.36).paint(look.second.lightened(0.06)).cloth(W.WOVEN, 0.22)
+		s.loft([[0.115, 0.052, 0.056], [0.175, 0.108, 0.112, 0.01], [0.32, 0.134, 0.140, 0.008], [0.52, 0.126, 0.132], [0.72, 0.112, 0.118], [0.84, 0.102, 0.108], [0.93, 0.070, 0.086]], 28, 2.0, 8, 0.06, false)
+		s.paint(look.metal, Sculpt.METAL)
+		s.loft([[0.095, 0.054, 0.058], [0.108, 0.060, 0.064], [0.122, 0.054, 0.058]], 16)
+
+
+## Knee boots with a folded top, straps and a proper heel.
+func wear_boots() -> void:
+	for side in _sides():
+		_boot(side, 0.385, 2)
+
+
+## Tall boots with broad folded cuffs and a row of buckles.
+func wear_cuffed_boots() -> void:
+	for side in _sides():
+		_boot(side, 0.415, 3)
+		_on_leg(side).bind(_shin_bone(side)).paint(look.accent.lerp(look.main, 0.4)).cloth(W.HEM, 0.13)
+		s.loft([[0.330, 0.090, 0.098, 0.006], [0.385, 0.082, 0.089, 0.006], [0.430, 0.070, 0.077, 0.005]], 20, 2.0, 0, 0.0, false)
+
+
+func _boot(side: float, tall: float, straps: int) -> void:
+	var g := lerpf(1.0, _w, 0.5)
+	_on_leg(side).bind(_shin_bone(side)).paint(look.second.lerp(_hide(), 0.35)).cloth(W.BOOT)
+	s.loft([[0.055, 0.042 * g, 0.046 * g], [0.10, 0.043 * g, 0.047 * g, 0.0, 0.048 * g], [0.17, 0.046 * g, 0.048 * g, 0.004, 0.054 * g], [0.25, 0.054 * g, 0.054 * g, 0.004, 0.067 * g], [0.32, 0.061 * g, 0.061 * g, 0.004, 0.076 * g], [tall, 0.062 * g, 0.066 * g, 0.004, 0.072 * g]], 18)
+	s.paint(look.main).cloth(W.HEM, 0.11)
+	s.loft([[tall - 0.034, 0.066 * g, 0.070 * g, 0.004, 0.080 * g], [tall + 0.012, 0.072 * g, 0.077 * g, 0.004, 0.082 * g]], 18, 2.0, 0, 0.0, false)
+	for i in straps:
+		var y := 0.125 + i * 0.082
+		var wide := (0.050 + 0.0085 * i) * g
+		s.paint(_hide().darkened(0.2)).cloth(W.LEATHER)
+		s.loft([[y - 0.011, wide, wide * 1.02, 0.004, wide * 1.12], [y + 0.011, wide * 1.02, wide * 1.04, 0.004, wide * 1.15]], 16)
+		_buckle_on_leg(side, y, wide)
+	_shoe(side, look.second.lerp(_hide(), 0.35), look.metal, 1.0 if _wears_any(["armor", "pauldrons", "bracers", "crest_pauldron"]) else 0.0, 1.04 * g)
+
+
+func _buckle_on_leg(side: float, y: float, wide: float) -> void:
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	s.box(Vector3(0.012, 0.030, 0.026), Vector3(wide * 1.02 * side, y, 0.0))
+	s.paint(_hide().darkened(0.5), Sculpt.CLOTH, 0.0, 0.0).cloth(W.PLAIN)
+	s.box(Vector3(0.014, 0.014, 0.012), Vector3(wide * 1.04 * side, y, 0.0))
+
+
+func wear_greaves() -> void:
+	var g := lerpf(1.0, _w, 0.5)
+	for side in _sides():
+		_on_leg(side).bind(_shin_bone(side)).paint(look.main, Sculpt.METAL).cloth(W.PLATE)
+		s.loft([[0.07, 0.047 * g, 0.052 * g], [0.14, 0.050 * g, 0.054 * g, 0.002, 0.056 * g], [0.24, 0.058 * g, 0.060 * g, 0.004, 0.070 * g], [0.33, 0.065 * g, 0.066 * g, 0.004, 0.079 * g], [0.41, 0.060 * g, 0.068 * g]], 16, 2.3)
+		# A ridge down the shin, and a winged knee.
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+		s.tube([Vector3(0, 0.10, -0.056 * g), Vector3(0, 0.24, -0.066 * g), Vector3(0, 0.38, -0.074 * g)], [0.006, 0.009, 0.007], 6)
+		s.tube([Vector3(0, 0.392, -0.056 * g), Vector3(0, 0.452, -0.086 * g), Vector3(0, 0.535, -0.074 * g)], [0.040, 0.048, 0.004], 8, 0.5)
+		s.paint(look.main.darkened(0.12), Sculpt.METAL, 0.0, 0.7)
+		s.lock([Vector3(0.030 * side, 0.452, -0.070 * g), Vector3(0.072 * side * g, 0.470, -0.030), Vector3(0.100 * side * g, 0.525, 0.018)], 0.028, 0.4, Vector3(side, 0, -0.3))
+		_shoe(side, look.main.darkened(0.18), look.metal, 1.0, 1.08 * g)
+		s.move(Vector3(0.09 * side, 0, 0)).bind(_foot_bone(side)).paint(look.main.darkened(0.05), Sculpt.METAL, 0.0, 0.7)
+		for i in 3:
+			_last([[-0.040 - i * 0.030, 0.049 - i * 0.001, 0.050, 0.104 - i * 0.018], [-0.072 - i * 0.030, 0.050 - i * 0.001, 0.036, 0.090 - i * 0.018]])
+	s.home()
+
+
+## Stockings held by a strap and a small sheath on the right thigh.
+func wear_thigh_straps() -> void:
+	var g := lerpf(1.0, _w, 0.7) * (0.80 if _wears_skirt() else 1.10)
+	for side in _sides():
+		_on_leg(side).bind(_thigh_bone(side)).paint(_hide()).cloth(W.LEATHER)
+		s.loft([[0.600, 0.069 * g, 0.076 * g], [0.624, 0.072 * g, 0.079 * g]], 18, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.box(Vector3(0.012, 0.030, 0.024), Vector3(0.074 * g * side, 0.612, -0.010))
+		if side > 0.0:
+			s.paint(_hide()).cloth(W.LEATHER)
+			s.loft([[0.535, 0.066 * g, 0.073 * g], [0.553, 0.068 * g, 0.075 * g]], 18, 2.0, 0, 0.0, false)
+			s.move(Vector3(0.09 * side + 0.080 * g, 0.575, 0.0), Vector3(0, 90, 0)).paint(look.second.darkened(0.2)).cloth(W.LEATHER)
+			s.loft([[-0.095, 0.008, 0.006], [-0.075, 0.016, 0.009], [0.045, 0.020, 0.011]], 10, 3.0)
+			s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+			s.tube([Vector3(0, 0.045, 0), Vector3(0, 0.100, 0)], [0.007, 0.008], 6)
+			s.tube([Vector3(-0.022, 0.050, 0), Vector3(0.022, 0.050, 0)], [0.005, 0.005], 6)
+	s.home()
+
+
+# --- Belts and things that hang from them --------------------------------------
+
+func wear_belt() -> void:
+	s.home().bind(Bone.HIPS).paint(_hide()).cloth(W.LEATHER)
+	s.loft([[0.925, 0.153 * _w, 0.124], [0.945, 0.151 * _w, 0.123], [0.972, 0.140 * _w, 0.116]], 22, 2.3, 0, 0.0, false)
+	_buckle(Vector3(0, 0.948, -0.128), 0.028)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.4)
 	for i in 6:
-		var angle := deg_to_rad(-75.0 + i * 30.0) + (0.0 if i < 3 else 0.0)
-		s.move(Vector3(sin(angle) * 0.146 * _w, 0.90, -cos(angle) * 0.122), Vector3(16, -rad_to_deg(angle), 0))
-		s.paint(look.main if i % 2 == 0 else look.main.darkened(0.2), Sculpt.METAL)
-		s.box(Vector3(0.078, 0.120, 0.018), Vector3.ZERO, Vector3.ZERO, 0.85)
+		var turn := deg_to_rad(40.0 + i * 56.0)
+		s.ball(Vector3(sin(turn) * 0.153 * _w, 0.948, -cos(turn) * 0.125), Vector3(0.007, 0.007, 0.006), 6, 4)
+
+
+## Two crossed belts, pouches, a flask and a coil of cord.
+func wear_utility_belt() -> void:
+	wear_belt()
+	s.home().bind(Bone.HIPS).move(Vector3(0, 0.900, 0), Vector3(0, 0, 9)).paint(_hide().darkened(0.12)).cloth(W.LEATHER)
+	s.loft([[-0.014, 0.166 * _w, 0.134], [0.014, 0.162 * _w, 0.131]], 22, 2.3, 0, 0.0, false)
+	s.home()
+	_pouch(Vector3(-0.160 * _w, 0.895, -0.040), 78.0, Vector3(0.032, 0.036, 0.018))
+	_pouch(Vector3(0.115 * _w, 0.880, 0.108), 215.0, Vector3(0.036, 0.034, 0.018))
+	_pouch(Vector3(-0.090 * _w, 0.900, 0.120), 150.0, Vector3(0.026, 0.030, 0.016))
+	s.bind(Bone.HIPS).move(Vector3(0.165 * _w, 0.890, -0.045), Vector3(0, 0, 8)).paint(glow, Sculpt.METAL, 0.45)
+	s.loft([[-0.040, 0.012, 0.012], [-0.034, 0.017, 0.017], [0.018, 0.017, 0.017], [0.026, 0.008, 0.008]], 10)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+	s.loft([[0.024, 0.010, 0.010], [0.040, 0.011, 0.011]], 10)
+	s.loft([[-0.010, 0.0185, 0.0185], [0.000, 0.0185, 0.0185]], 10)
+	s.home()
+
+
+## Open holsters low on both hips.
+func wear_holsters() -> void:
+	for side in _sides():
+		s.home().bind(Bone.HIPS).paint(_hide()).cloth(W.LEATHER)
+		s.tube([Vector3(0.060 * side, 0.930, -0.124), Vector3(0.140 * side * _w, 0.890, -0.080), Vector3(0.172 * side * _w, 0.855, 0.0)], [0.012, 0.012, 0.012], 6, 0.5)
+		s.bind(_thigh_bone(side)).move(Vector3((0.150 * _w + 0.030) * side, 0.775, 0.0), Vector3(-6, 0, 7.0 * side)).paint(_hide()).cloth(W.LEATHER)
+		s.loft([[-0.105, 0.012, 0.016], [-0.085, 0.017, 0.024], [0.030, 0.022, 0.036], [0.070, 0.023, 0.044]], 14, 2.6, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.loft([[-0.110, 0.013, 0.017], [-0.090, 0.018, 0.025]], 12, 2.6)
+		s.loft([[0.062, 0.0245, 0.0455], [0.076, 0.0245, 0.0455]], 14, 2.6, 0, 0.0, false)
+	s.home()
+
+
+## A scabbard at the left hip, tip lifted behind.
+func wear_scabbard() -> void:
+	s.home().bind(Bone.HIPS).paint(_hide()).cloth(W.LEATHER)
+	s.tube([Vector3(-0.060, 0.930, -0.124), Vector3(-0.146 * _w, 0.905, -0.062)], [0.011, 0.011], 6, 0.5)
+	s.move(Vector3(-0.182 * _w, 0.900, 0.02), Vector3(-26, -10, 0)).paint(look.second.darkened(0.15), Sculpt.METAL).cloth(W.PLATE)
+	s.loft_z([[-0.105, 0.015, 0.030], [0.20, 0.014, 0.027], [0.52, 0.010, 0.019], [0.60, 0.004, 0.008]], 10)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	s.loft_z([[-0.122, 0.018, 0.034], [-0.085, 0.018, 0.034]], 10)
+	s.loft_z([[0.140, 0.0165, 0.0310], [0.165, 0.0165, 0.0305]], 10)
+	s.loft_z([[0.50, 0.013, 0.0235], [0.61, 0.005, 0.010]], 10)
+	s.home()
+
+
+func wear_sash() -> void:
+	s.home().bind(Bone.HIPS).paint(look.accent).cloth(W.WOVEN, 0.16)
+	s.loft([[0.915, 0.155 * _w, 0.127], [0.945, 0.155 * _w, 0.128], [0.975, 0.149 * _w, 0.124], [1.005, 0.133 * _w, 0.110]], 22, 2.3, 0, 0.0, false)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.4)
+	s.loft([[0.955, 0.156 * _w, 0.129], [0.962, 0.158 * _w, 0.131], [0.969, 0.155 * _w, 0.128]], 22, 2.3)
+	var out := 0.012
+	if _wears("robe"):
+		out = 0.055
+	elif _wears_skirt():
+		out = 0.105
+	elif _wears("hakama"):
+		out = 0.034
+	for i in 2:
+		s.home().along([Bone.HIPS, Bone.SKIRT_F, Bone.SKIRT_F]).paint(look.accent).cloth(W.HEM, 0.13)
+		var x := 0.080 + i * 0.045
+		var lift := out + 0.014 * (1 - i)
+		s.sheet([
+			PackedVector3Array([Vector3(x - 0.028, 0.95, -0.126 - lift * 0.4), Vector3(x + 0.028, 0.95, -0.116 - lift * 0.4)]),
+			PackedVector3Array([Vector3(x - 0.032, 0.85, -0.156 - lift), Vector3(x + 0.034, 0.85, -0.142 - lift)]),
+			PackedVector3Array([Vector3(x - 0.036, 0.72, -0.178 - lift), Vector3(x + 0.040, 0.72, -0.162 - lift)]),
+			PackedVector3Array([Vector3(x - 0.042, 0.56 + i * 0.05, -0.196 - lift), Vector3(x + 0.046, 0.53 + i * 0.05, -0.178 - lift)]),
+		])
+	s.bind(Bone.HIPS).paint(look.accent.darkened(0.08)).cloth(W.PLAIN)
+	s.ball(Vector3(0.098, 0.952, -0.130 - out * 0.3), Vector3(0.030, 0.026, 0.020), 10, 6)
+
+
+## A battered little oil lamp hung at the hip. Something in it is awake.
+func wear_lamp() -> void:
+	s.bind(Bone.HIPS).move(Vector3(-0.185 * _w, 0.875, -0.035), Vector3(0, 18, 0)).paint(look.metal, Sculpt.METAL)
+	s.ball(Vector3.ZERO, Vector3(0.046, 0.032, 0.056), 14, 8)
+	s.tube([Vector3(0, 0.0, -0.045), Vector3(0, 0.012, -0.085), Vector3(0, 0.038, -0.115)], [0.024, 0.014, 0.010], 9)
+	s.tube([Vector3(0, 0.014, 0.046), Vector3(0, 0.040, 0.082), Vector3(0, 0.010, 0.098), Vector3(0, -0.018, 0.060)], [0.007, 0.007, 0.007, 0.006], 6)
+	s.loft([[0.024, 0.026, 0.028], [0.040, 0.016, 0.017], [0.058, 0.006, 0.006]], 12)
+	s.loft([[-0.048, 0.030, 0.032], [-0.028, 0.016, 0.017]], 12)
+	s.paint(glow, Sculpt.CLOTH, 1.0, 0.0)
+	s.lock([Vector3(0, 0.040, -0.116), Vector3(0.010, 0.072, -0.124), Vector3(-0.006, 0.112, -0.114)], 0.018, 0.8, Vector3.FORWARD)
+	s.home()
+
+
+# --- Gloves and armour ---------------------------------------------------------
+
+func wear_gloves() -> void:
+	for side in _sides():
+		_on_arm(side).paint(look.second).cloth(W.LEATHER)
+		s.loft([[0.788, 0.031, 0.029], [0.84, 0.036, 0.035], [0.90, 0.045, 0.044], [0.950, 0.048, 0.049]], 14)
+		s.paint(look.main).cloth(W.HEM, 0.10)
+		s.loft([[0.905, 0.048, 0.047], [0.955, 0.058, 0.057]], 16, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		for i in 3:
+			s.tube([Vector3(0.034 * side, 0.825 + i * 0.024, -0.020), Vector3((0.040 + i * 0.002) * side, 0.829 + i * 0.024, 0.0), Vector3(0.034 * side, 0.825 + i * 0.024, 0.020)], [0.003, 0.004, 0.003], 5)
+
+
+func wear_bracers() -> void:
+	for side in _sides():
+		_on_arm(side).bind(_forearm_bone(side)).paint(look.main, Sculpt.METAL).cloth(W.PLATE)
+		s.loft([[0.785, 0.038, 0.036], [0.83, 0.043, 0.042], [0.90, 0.053, 0.052], [0.965, 0.058, 0.058]], 14, 2.4)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+		s.lock([Vector3(0.030 * side, 0.80, 0.030), Vector3(0.060 * side, 0.89, 0.034), Vector3(0.066 * side, 1.005, 0.050)], 0.026, 0.5, Vector3(side, 0, 0.6))
+		s.paint(glow, Sculpt.METAL, 0.6)
+		s.ball(Vector3(0.049 * side, 0.875, 0.0), Vector3(0.008, 0.016, 0.012), 8, 5)
+
+
+## Fitted plate over the chest with a raised collar, a gem and lapped tassets.
+func wear_armor() -> void:
+	_on_trunk().paint(look.main, Sculpt.METAL).cloth(W.PLATE)
+	s.loft([[1.035, 0.122 * _w, 0.100], [1.09, 0.138 * _w, 0.113, -0.006], [1.15, 0.160 * _w, 0.128, -0.010], [1.21, 0.174 * _w, 0.130, -0.010], [1.262, 0.158 * _w, 0.108], [1.300, 0.090 * _w, 0.078, 0.010]], 22, 2.4)
+	# Breast ridge, and a second plate lapping the first.
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	s.tube([Vector3(0, 1.045, -0.106), Vector3(0, 1.12, -0.130), Vector3(0, 1.20, -0.146 - 0.012 * _curve), Vector3(0, 1.268, -0.118)], [0.005, 0.009, 0.008, 0.004], 6)
+	for side in _sides():
+		s.tube([Vector3(0, 1.105, -0.126), Vector3(0.072 * side * _w, 1.135, -0.124), Vector3(0.140 * side * _w, 1.190, -0.076)], [0.004, 0.006, 0.004], 6)
+	s.paint(look.main.darkened(0.16), Sculpt.METAL).cloth(W.PLATE)
+	for i in 3:
+		var y := 1.030 - i * 0.034
+		s.loft([[y - 0.030, (0.126 + i * 0.006) * _w, 0.103 + i * 0.005], [y + 0.008, (0.121 + i * 0.005) * _w, 0.099 + i * 0.004]], 20, 2.4, 0, 0.0, false)
+	s.paint(look.metal, Sculpt.METAL)
+	s.loft([[1.285, 0.108 * _w, 0.090, 0.010], [1.335, 0.092, 0.090, 0.018], [1.345, 0.096, 0.094, 0.018]], 20, 2.0, 0, 0.0, false)
+	s.paint(glow, Sculpt.CLOTH, 0.9, 0.4)
+	s.tube([Vector3(0, 1.168, -0.140 - 0.012 * _curve), Vector3(0, 1.168, -0.162 - 0.012 * _curve)], [0.026, 0.016], 6)
+	s.bind(Bone.HIPS)
+	for i in 8:
+		var degrees := -105.0 + i * 30.0
+		if absf(degrees) < 10.0:
+			continue
+		var angle := deg_to_rad(degrees)
+		for k in 2:
+			s.move(Vector3(sin(angle) * (0.152 * _w + k * 0.010), 0.895 - k * 0.075, -cos(angle) * (0.128 + k * 0.012)), Vector3(14 + k * 5, -degrees, 0))
+			s.paint(look.main if (i + k) % 2 == 0 else look.main.darkened(0.14), Sculpt.METAL).cloth(W.PLATE)
+			s.loft([[-0.048, 0.030, 0.007], [-0.040, 0.037, 0.010], [0.044, 0.038, 0.010]], 10, 3.2)
+	s.home()
+
+
+func _pauldron(side: float, layers: int, size: float, spike: bool) -> void:
+	s.hand = side
+	s.bind(_arm_bone(side))
+	for i in layers:
+		s.move(Vector3((0.192 + i * 0.013) * side, 1.262 - i * 0.046, 0), Vector3(0, 0, (-18.0 - i * 4.0) * side))
+		s.paint(look.main if i % 2 == 0 else look.main.darkened(0.16), Sculpt.METAL).cloth(W.PLATE)
+		var wide := size - i * 0.009
+		s.loft([[-0.040, wide, wide * 0.98], [-0.010, wide * 0.99, wide * 0.96], [0.022, wide * 0.80, wide * 0.78], [0.044, wide * 0.42, wide * 0.42], [0.052, 0.010, 0.010]], 18, 2.4)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.7)
+		s.loft([[-0.047, wide * 1.03, wide * 1.01], [-0.040, wide * 1.06, wide * 1.04], [-0.033, wide * 1.03, wide * 1.01]], 18, 2.4)
+	s.move(Vector3(0.200 * side, 1.265, 0), Vector3(0, 0, -18.0 * side)).paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	if spike:
+		for i in 3:
+			var z := (i - 1) * 0.046
+			s.tube([Vector3(0.030 * side, 0.028, z), Vector3(0.058 * side, 0.070, z * 1.2), Vector3(0.066 * side, 0.135 - absf(i - 1) * 0.030, z * 1.5)], [0.018, 0.012, 0.001], 6)
+	else:
+		s.tube([Vector3(0, 0.050, -size * 0.55), Vector3(0.012 * side, 0.060, 0), Vector3(0, 0.050, size * 0.55)], [0.004, 0.009, 0.004], 6)
 	s.home()
 
 
 func wear_pauldrons() -> void:
 	for side in _sides():
-		s.bind(Bone.ARM_R if side > 0.0 else Bone.ARM_L)
-		for i in 3:
-			s.move(Vector3((0.196 + i * 0.012) * side, 1.262 - i * 0.050, 0), Vector3(0, 0, -20.0 * side))
-			s.paint(look.main if i % 2 == 0 else look.main.darkened(0.18), Sculpt.METAL)
-			var size := 0.094 - i * 0.010
-			s.loft([[-0.040, size, size * 0.95], [0.000, size * 0.94, size * 0.90], [0.040, size * 0.55, size * 0.55], [0.052, 0.010, 0.010]], 12, 2.5)
-			s.paint(look.metal, Sculpt.METAL)
-			s.loft([[-0.046, size * 1.04, size * 0.99], [-0.034, size * 1.04, size * 0.99]], 12, 2.5)
+		_pauldron(side, 3, 0.092, false)
+
+
+## One great layered pauldron with the badge of the order on the left, a small cap on the right.
+func wear_crest_pauldron() -> void:
+	_pauldron(-1.0, 4, 0.108, true)
+	_pauldron(1.0, 1, 0.080, false)
+	s.bind(Bone.ARM_L)
+	s.home()
+	_badge(Vector3(-0.306, 1.232, 0.0), Vector3(0.0, 0.0, -0.036), Vector3(0.012, 0.034, 0.0), look.main.darkened(0.12), 0.012)
+	if _wears_any(["armor", "lamellar"]):
+		return
+	# Strap across the chest that holds the weight.
+	s.bind(Bone.CHEST).paint(_hide()).cloth(W.LEATHER)
+	s.tube([Vector3(-0.130 * _w, 1.262, -0.088), Vector3(-0.040, 1.190, -0.136 - 0.016 * _curve), Vector3(0.070 * _w, 1.095, -0.124), Vector3(0.132 * _w, 1.035, -0.060)], [0.014, 0.014, 0.014, 0.014], 6, 0.45)
+	_buckle(Vector3(-0.002, 1.162, -0.146 - 0.012 * _curve), 0.020, Vector3(0, 0, 40))
+	s.home()
+
+
+## Fringed boards on the shoulders of an officer.
+func wear_epaulettes() -> void:
+	for side in _sides():
+		s.hand = side
+		s.bind(_arm_bone(side)).move(Vector3(0.180 * side, 1.302, 0), Vector3(0, 0, -14.0 * side)).paint(look.main).cloth(W.HEM, 0.10)
+		s.loft([[-0.010, 0.058, 0.050], [0.004, 0.060, 0.052], [0.012, 0.050, 0.042]], 18, 2.6)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		for i in 11:
+			var turn := deg_to_rad(-20.0 + i * 20.0)
+			var root := Vector3(cos(turn) * 0.0 + sin(turn + PI * 0.05) * 0.060 * side, -0.004, -cos(turn + PI * 0.05) * 0.050)
+			s.tube([root, root + Vector3(0.012 * side, -0.026, 0), root + Vector3(0.012 * side, -0.062, 0)], [0.007, 0.0075, 0.004], 5)
 	s.home()
 
 
 ## Shattered glass shoulder: tall shards standing off the armour.
 func wear_shards() -> void:
 	for side in _sides():
-		s.bind(Bone.ARM_R if side > 0.0 else Bone.ARM_L)
-		for i in 4:
-			var lean := 20.0 + i * 22.0
-			s.move(Vector3(0.200 * side, 1.27 - i * 0.012, 0.045 - i * 0.030), Vector3(12.0 - i * 9.0, 0, -lean * side))
-			s.paint(look.main.lerp(Color.WHITE, 0.45 - i * 0.06), Sculpt.METAL, 0.18)
-			s.tube([Vector3.ZERO, Vector3(0, 0.05, 0), Vector3(0, 0.20 - i * 0.022, 0)], [0.018, 0.034, 0.002], 4, 0.6)
+		s.bind(_arm_bone(side))
+		for i in 6:
+			var lean := 8.0 + i * 12.0
+			s.move(Vector3(0.200 * side, 1.275 - i * 0.010, 0.052 - i * 0.022), Vector3(14.0 - i * 8.0, 20.0 * i, -lean * side))
+			s.paint(look.main.lerp(Color.WHITE, 0.50 - i * 0.05), Sculpt.METAL, 0.16)
+			s.tube([Vector3.ZERO, Vector3(0, 0.05, 0), Vector3(0, 0.21 - i * 0.020 - 0.03 * (i % 2), 0)], [0.014, 0.028, 0.001], 5, 0.5)
 	s.home()
 
 
-func wear_bracers() -> void:
-	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0))
-		s.bind(Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L).paint(look.main, Sculpt.METAL)
-		s.loft([[0.775, 0.046, 0.044], [0.86, 0.056, 0.056], [0.955, 0.064, 0.064]], 8)
-		s.paint(look.metal, Sculpt.METAL)
-		for y: float in [0.782, 0.945]:
-			s.loft([[y - 0.010, 0.052 + (y - 0.782) * 0.1, 0.051 + (y - 0.782) * 0.1], [y + 0.010, 0.053 + (y - 0.782) * 0.1, 0.052 + (y - 0.782) * 0.1]], 8)
-
-
-func wear_greaves() -> void:
-	for side in _sides():
-		s.move(Vector3(0.09 * side, 0, 0))
-		s.bind(Bone.SHIN_R if side > 0.0 else Bone.SHIN_L).paint(look.main, Sculpt.METAL)
-		s.loft([[0.07, 0.052, 0.056], [0.20, 0.060, 0.068, 0.004], [0.34, 0.072, 0.080, 0.006], [0.44, 0.062, 0.070]], 10, 2.4)
-		s.paint(look.metal, Sculpt.METAL)
-		s.tube([Vector3(0, 0.39, -0.062), Vector3(0, 0.45, -0.092), Vector3(0, 0.53, -0.070)], [0.044, 0.050, 0.004], 6, 0.5)
-		s.bind(Bone.FOOT_R if side > 0.0 else Bone.FOOT_L).paint(look.main.darkened(0.15), Sculpt.METAL)
-		s.move(Vector3(0.09 * side, 0.052, 0))
-		s.loft_z([[0.050, 0.044, 0.030], [0.0, 0.056, 0.050], [-0.10, 0.054, 0.042], [-0.190, 0.016, 0.018]], 8)
+## Rows of laced plates over the chest and hanging from the hips.
+func wear_lamellar() -> void:
+	_on_trunk().paint(look.main, Sculpt.METAL).cloth(W.SCALES, 0.17)
+	s.loft(_bodice(0.95, 1.29, 0.012), 24, 2.3)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	for y: float in [0.958, 1.115, 1.255]:
+		var wide := 0.149 if y < 1.0 else (0.147 if y < 1.2 else 0.174)
+		var deep := 0.120 if y < 1.0 else (0.119 if y < 1.2 else 0.114)
+		s.loft([[y - 0.007, wide * _w, deep], [y, (wide + 0.004) * _w, deep + 0.004], [y + 0.007, wide * _w, deep]], 24, 2.3)
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
+	for row in 4:
+		var y := 0.872 - row * 0.066
+		for i in 12:
+			var turn := TAU * (i + 0.5) / 12.0
+			if absf(wrapf(turn, -PI, PI)) < 0.40:
+				continue
+			var wide := 0.172 * _w + row * 0.022
+			s.move(Vector3(sin(turn) * wide, y, -cos(turn) * (wide - 0.016)), Vector3(17, -rad_to_deg(turn), 0))
+			s.paint(look.main if (i + row) % 2 == 0 else look.main.darkened(0.14), Sculpt.METAL).cloth(W.SCALES, 0.10)
+			var half := 0.043 + row * 0.005
+			s.loft([[-0.040, half * 0.86, 0.006], [-0.032, half, 0.009], [0.036, half * 0.94, 0.009]], 10, 3.6)
+			s.paint(look.metal, Sculpt.METAL, 0.0, 0.3)
+			s.box(Vector3(half * 1.8, 0.006, 0.006), Vector3(0, -0.026, -0.009))
+	# A round mirror plate over the heart, edged in gold.
+	s.home().bind(Bone.CHEST).move(Vector3(0, 1.168, -0.138 - 0.014 * _curve), Vector3(90, 0, 0)).paint(look.metal, Sculpt.METAL)
+	s.tube([Vector3(0, -0.012, 0), Vector3(0, 0.014, 0)], [0.052, 0.046], 18)
+	s.paint(glow, Sculpt.METAL, 0.7)
+	s.tube([Vector3(0, -0.018, 0), Vector3(0, 0.0, 0)], [0.026, 0.036], 16)
 	s.home()
+
+
+## Stripes of candy piping and gumdrop studs.
+func wear_candy() -> void:
+	_on_trunk()
+	for i in 5:
+		s.paint(look.accent if i % 2 == 0 else look.main, Sculpt.METAL)
+		var y := 1.05 + i * 0.044
+		s.loft([[y, 0.160 * _w - absf(i - 3) * 0.008, 0.126 - absf(i - 3) * 0.006], [y + 0.040, 0.162 * _w - absf(i - 3) * 0.008, 0.128 - absf(i - 3) * 0.006]], 20, 2.4)
+	var drops: Array[Color] = [Color("ff6f91"), Color("6fd08c"), Color("ffd257"), Color("7db8ff")]
+	for i in 4:
+		s.paint(drops[i], Sculpt.METAL)
+		s.ball(Vector3(-0.075 + i * 0.05, 1.245 - absf(i - 1.5) * 0.006, -0.124), Vector3(0.019, 0.023, 0.014), 10, 6)
+
+
+# --- Capes, scarves and fur -----------------------------------------------------
+
+## Point on a cape: u from -1 to 1 across, t from 0 at the shoulders to 1 at the hem.
+func _cape_at(u: float, t: float, low: float, tuck: float = 0.0) -> Vector3:
+	var arc := u * lerpf(1.45, 1.02, t)
+	var wide := lerpf(0.178 * _w, 0.42, pow(t, 0.75))
+	var deep := lerpf(0.118, 0.39, pow(t, 0.62))
+	var fold := cos(u * PI * 4.0) * 0.028 * t
+	var hem := (0.034 * absf(sin(u * PI * 3.5))) * t
+	return Vector3(sin(arc) * wide, lerpf(1.295, low, t) + hem, cos(arc) * (deep + fold) - tuck)
+
+
+## Cape hanging from the shoulders in deep folds: woven border, coloured lining and the badge of
+## the order between the shoulders.
+func wear_cape() -> void:
+	for layer in 2:
+		s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.55)
+		s.paint(look.main if layer == 0 else look.main.darkened(0.45).lerp(look.accent.darkened(0.3), 0.15)).cloth(W.HEM if layer == 0 else W.QUILT, 0.36 if layer == 0 else 0.24)
+		var grid: Array[PackedVector3Array] = []
+		for r in 11:
+			var row := PackedVector3Array()
+			for c in 21:
+				row.append(_cape_at(c / 20.0 * 2.0 - 1.0, r / 10.0, 0.32, layer * 0.014))
+			if layer == 1:
+				row.reverse()
+			grid.append(row)
+		s.surface(grid, false, false, false)
+	s.bind(Bone.CAPE)
+	var middle := _cape_at(0.0, 0.30, 0.32) + Vector3(0, 0, 0.010)
+	_badge(middle, Vector3(0.092, 0, 0), (_cape_at(0.0, 0.205, 0.32) - _cape_at(0.0, 0.395, 0.32)) * 0.5, look.main, 0.040)
+	# A yoke over the shoulders, a chain and two clasps.
+	s.bind(Bone.CHEST).paint(look.main).cloth(W.HEM, 0.16)
+	s.loft([[1.222, 0.200 * _w, 0.132, 0.004], [1.262, 0.182 * _w, 0.121, 0.006], [1.292, 0.142 * _w, 0.102, 0.008], [1.330, 0.084, 0.078, 0.010]], 24, 2.2, 0, 0.0, false)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.7)
+	for side in _sides():
+		s.ball(Vector3(0.074 * side, 1.262, -0.114), Vector3(0.021, 0.021, 0.012), 12, 6)
+	for k in 2:
+		s.tube([Vector3(-0.074, 1.258, -0.120), Vector3(-0.036, 1.236 - k * 0.018, -0.138), Vector3(0, 1.228 - k * 0.022, -0.142 - 0.012 * _curve), Vector3(0.036, 1.236 - k * 0.018, -0.138), Vector3(0.074, 1.258, -0.120)], [0.0036, 0.0036, 0.0036, 0.0036, 0.0036], 5)
+	s.paint(glow, Sculpt.METAL, 0.6)
+	for side in _sides():
+		s.ball(Vector3(0.074 * side, 1.262, -0.123), Vector3(0.010, 0.010, 0.006), 8, 5)
+
+
+## A half-cape over the left shoulder only.
+func wear_shoulder_cape() -> void:
+	for layer in 2:
+		s.home().along([Bone.CHEST, Bone.CAPE, Bone.CAPE_TIP]).paint(look.accent if layer == 0 else look.accent.darkened(0.45)).cloth(W.HEM if layer == 0 else W.PLAIN, 0.24)
+		var grid: Array[PackedVector3Array] = []
+		for r in 8:
+			var t := r / 7.0
+			var row := PackedVector3Array()
+			for c in 13:
+				var u := c / 12.0
+				var angle := lerpf(deg_to_rad(-38.0), deg_to_rad(-188.0), u)
+				var wide := lerpf(0.150 * _w, 0.300, pow(t, 0.55)) - layer * 0.010
+				var deep := lerpf(0.100, 0.215, pow(t, 0.6)) - layer * 0.010
+				var fold := 1.0 + 0.05 * t * cos(u * PI * 6.0)
+				row.append(Vector3(sin(angle) * wide * fold, lerpf(1.300, 0.80 - 0.10 * sin(u * PI), t), -cos(angle) * deep * fold + 0.006))
+			if layer == 1:
+				row.reverse()
+			grid.append(row)
+		s.surface(grid, false, false, false)
+	s.bind(Bone.CHEST).paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	s.ball(Vector3(-0.088 * _w, 1.272, -0.096), Vector3(0.022, 0.022, 0.013), 12, 6)
+	s.tube([Vector3(-0.088 * _w, 1.270, -0.100), Vector3(0.020, 1.222, -0.136), Vector3(0.122 * _w, 1.268, -0.092)], [0.004, 0.004, 0.004], 5)
+
+
+## Raised hood with a peak, open around the face.
+func wear_hood() -> void:
+	for layer in 2:
+		_on_head().paint(look.main if layer == 0 else look.main.darkened(0.5)).cloth(W.PLAIN)
+		var out := 1.21 - layer * 0.035
+		var grid: Array[PackedVector3Array] = []
+		for r in 11:
+			var t := r / 10.0
+			var row := PackedVector3Array()
+			for c in 21:
+				var u := c / 20.0 * 2.0 - 1.0
+				# Columns run from one cheek over the crown to the other; rows run front to back.
+				var over := u * lerpf(2.18, PI, smoothstep(0.1, 0.75, t))
+				var depth := lerpf(-0.128, 0.250, t)
+				var size := sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, t - 0.32) / 0.68, 2.0)))
+				var peak := (1.0 - absf(u)) * lerpf(0.040, 0.0, t)
+				var crease := 1.0 + 0.022 * cos(u * PI * 5.0) * smoothstep(0.25, 0.8, t)
+				row.append(Vector3(sin(over) * 0.186 * size * out * crease, cos(over) * 0.205 * size * out * crease + 0.004 + peak, depth - absf(u) * 0.020 * (1.0 - t)))
+			if layer == 1:
+				row.reverse()
+			grid.append(row)
+		s.surface(grid, false, false, false)
+	for k in 2:
+		s.paint(look.metal if k == 0 else look.accent, Sculpt.METAL if k == 0 else Sculpt.CLOTH, 0.0, 0.5)
+		var trim: Array = []
+		var thick: Array = []
+		for c in 21:
+			var u := c / 20.0 * 2.0 - 1.0
+			var over := u * 2.18
+			trim.append(Vector3(sin(over) * (0.226 - k * 0.010), cos(over) * (0.249 - k * 0.010) + 0.004 + (1.0 - absf(u)) * 0.040, -0.130 - absf(u) * 0.020 + k * 0.004))
+			thick.append(0.0072 - k * 0.002)
+		s.tube(trim, thick, 6)
+	# Folds gathered at the neck.
+	s.home().bend(Bone.CHEST, Bone.HEAD, 1.32, 1.42).paint(look.main).cloth(W.WOVEN, 0.18)
+	s.loft([[1.262, 0.150, 0.122, 0.018], [1.295, 0.156, 0.130, 0.022], [1.330, 0.142, 0.126, 0.030], [1.385, 0.116, 0.112, 0.045]], 22, 2.0, 6, 0.05, false)
 
 
 ## Scarf wound at the neck with two tails that fly behind.
 func wear_scarf() -> void:
-	s.home().bend(Bone.CHEST, Bone.HEAD, 1.33, 1.45).paint(look.accent)
-	s.loft([[1.270, 0.118, 0.106, 0.006], [1.315, 0.132, 0.120, 0.004], [1.365, 0.116, 0.110, 0.004], [1.395, 0.090, 0.088, 0.006]], 16, 2.0, 5, 0.05)
-	s.bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60)
+	s.home().bend(Bone.CHEST, Bone.HEAD, 1.33, 1.45).paint(look.accent).cloth(W.KNIT, 0.14)
+	s.loft([[1.262, 0.106, 0.098, 0.006], [1.298, 0.126, 0.116, 0.004], [1.328, 0.112, 0.106, 0.004]], 20, 2.0, 5, 0.05, false)
+	s.loft([[1.312, 0.098, 0.094, 0.006], [1.345, 0.118, 0.112, 0.004], [1.380, 0.094, 0.092, 0.006]], 20, 2.0, 4, 0.05, false)
 	for side in _sides():
+		s.along([Bone.CHEST, Bone.CAPE, Bone.CAPE_TIP]).paint(look.accent).cloth(W.HEM, 0.14)
 		var grid: Array[PackedVector3Array] = []
-		for r in 8:
-			var t := r / 7.0
+		for r in 10:
+			var t := r / 9.0
 			var x := (0.050 + t * 0.060) * side
 			var wave := sin(t * 7.0 + side) * 0.022
-			var wide := lerpf(0.040, 0.062, t)
-			grid.append(PackedVector3Array([Vector3(x - wide, 1.33 - t * (0.66 + 0.08 * side), 0.13 + t * 0.15 + wave), Vector3(x + wide, 1.33 - t * (0.70 + 0.08 * side), 0.13 + t * 0.15 - wave)]))
+			var wide := lerpf(0.036, 0.058, t)
+			var fall := 0.68 + 0.08 * side
+			grid.append(PackedVector3Array([Vector3(x - wide, 1.33 - t * fall, 0.115 + t * 0.17 + wave), Vector3(x, 1.33 - t * fall, 0.124 + t * 0.17), Vector3(x + wide, 1.33 - t * (fall + 0.03), 0.115 + t * 0.17 - wave)]))
 		s.sheet(grid)
 
 
 ## Wolf-pelt collar.
 func wear_fur() -> void:
-	s.bind(Bone.CHEST).blend(Color("6d6a78"), Color("d9d4dc"))
-	for ring in 2:
-		for i in 16:
-			var turn := TAU * (i + ring * 0.5) / 16.0
+	_ruff(Color("6d6a78"), Color("d9d4dc"), 2, 15, 0.0)
+
+
+## A thick collar of the wearer's own fur.
+func wear_mane() -> void:
+	_ruff(look.hair_color, look.hair_tip, 3, 17, 0.018)
+
+
+func _ruff(dark: Color, light: Color, rings: int, count: int, extra: float) -> void:
+	s.home().bind(Bone.CHEST)
+	# A soft roll underneath, so no gaps show between the tufts.
+	s.paint(dark).cloth(W.FUR, 0.14)
+	s.loft([[1.262, 0.120 * _w, 0.100, 0.010], [1.290, 0.138 * _w, 0.116, 0.010], [1.330, 0.108, 0.100, 0.012]], 20, 2.0, 0, 0.0, false)
+	for ring in rings:
+		s.blend(dark.darkened(0.10 * (rings - 1 - ring)), light, Sculpt.HAIR)
+		for i in count:
+			var turn := TAU * (i + ring * 0.5) / count
 			var out := Vector3(sin(turn), 0, -cos(turn))
-			var root := Vector3(out.x * 0.105, 1.325 - ring * 0.020, out.z * 0.088 + 0.012)
-			s.lock([root, root + out * 0.075 + Vector3(0, 0.004, 0), root + out * (0.115 + ring * 0.020) + Vector3(0, -0.060 - ring * 0.020, 0)], 0.036, 0.6, Vector3.UP)
+			var root := Vector3(out.x * 0.100 * _w, 1.342 - ring * 0.022, out.z * 0.084 + 0.012)
+			var length := 0.040 + extra + 0.018 * ((i * 7 + ring) % 3)
+			s.lock([root, root + out * 0.062 + Vector3(0, 0.008, 0), root + out * (0.098 + ring * 0.018) + Vector3(0, -length - ring * 0.018, 0)], 0.032, 0.6, Vector3.UP, 0.0, 5)
 
 
-## Ankle-length gown with a split overskirt.
-func wear_gown() -> void:
-	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.35)
-	s.paint(look.accent)
-	s.loft([[0.09, 0.340, 0.335], [0.40, 0.272, 0.266], [0.72, 0.202, 0.194], [0.95, 0.118 * _w, 0.096]], 40, 2.0, 10, 0.08, false)
-	s.paint(look.main)
-	_open_shell([[0.16, 0.385, 0.375, 0.62], [0.45, 0.300, 0.294, 0.46], [0.74, 0.224, 0.216, 0.34], [0.965, 0.132 * _w, 0.108, 0.24]])
-	s.paint(look.metal, Sculpt.METAL)
-	_open_shell([[0.150, 0.392, 0.382, 0.61], [0.185, 0.380, 0.371, 0.60]])
-
-
-## Straight priestly robe down to the shins.
-func wear_robe() -> void:
-	s.paint(look.main).drape(Bone.HIPS, _skirt_bones(), 0.88, 0.35)
-	s.loft([[0.16, 0.258, 0.250], [0.50, 0.206, 0.196], [0.80, 0.162 * _w, 0.140], [0.96, 0.138 * _w, 0.112]], 28, 2.0, 6, 0.06, false)
-	s.paint(look.accent)
-	s.box(Vector3(0.105, 0.60, 0.012), Vector3(0, 0.60, -0.186), Vector3(8, 0, 0), 0.9)
-	wear_tunic()
+## Two fans of paper feathers that sway with the cape bones.
+func wear_wings() -> void:
 	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.main)
-		_arm_bones(side)
-		s.loft([[0.80, 0.118, 0.110], [0.95, 0.084, 0.082], [1.10, 0.066, 0.068], [1.22, 0.070, 0.072], [1.285, 0.050, 0.054], [1.31, 0.014, 0.016]], 14)
-		s.paint(look.metal)
-		s.loft([[0.788, 0.122, 0.114], [0.812, 0.121, 0.113]], 14)
-	s.home()
+		for i in 6:
+			var lean := 0.32 + i * 0.27
+			var reach := 0.74 - i * 0.075
+			var root := Vector3(0.05 * side, 1.20 - i * 0.02, 0.125)
+			var tip := root + Vector3(sin(lean) * side, cos(lean), 0.32) * reach
+			s.along([Bone.CHEST, Bone.CAPE]).blend(look.main, look.metal, Sculpt.METAL)
+			s.lock([root, root.lerp(tip, 0.5) + Vector3(0.03 * side, 0.05, 0.02), tip], 0.074, 0.16, Vector3.BACK, 0.12)
 
 
-func wear_sash() -> void:
-	s.bind(Bone.HIPS).paint(look.accent)
-	s.loft([[0.925, 0.150 * _w, 0.118], [0.965, 0.146 * _w, 0.118], [1.005, 0.130 * _w, 0.106]], 18, 2.3)
-	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
-	var out := 0.012
-	if look.outfit.has("robe"):
-		out = 0.050
-	elif _wears_skirt():
-		out = 0.105
-	elif look.outfit.has("hakama"):
-		out = 0.030
-	for i in 2:
-		var x := 0.080 + i * 0.045
-		var lift := out + 0.014 * (1 - i)
-		s.sheet([
-			PackedVector3Array([Vector3(x - 0.030, 0.96, -0.122 - lift * 0.4), Vector3(x + 0.030, 0.96, -0.112 - lift * 0.4)]),
-			PackedVector3Array([Vector3(x - 0.034, 0.78, -0.168 - lift), Vector3(x + 0.038, 0.78, -0.152 - lift)]),
-			PackedVector3Array([Vector3(x - 0.042, 0.56 + i * 0.05, -0.196 - lift), Vector3(x + 0.046, 0.53 + i * 0.05, -0.178 - lift)]),
-		])
-
-
-func wear_apron() -> void:
-	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.60).paint(look.accent)
-	var grid: Array[PackedVector3Array] = []
-	for r in 5:
-		var t := r / 4.0
-		var row := PackedVector3Array()
-		for c in 9:
-			var angle := (c / 8.0 * 2.0 - 1.0) * lerpf(0.75, 0.62, t)
-			var y := lerpf(0.965, 0.640, t) + (0.020 * absf(sin(c * PI * 0.5)) if r == 4 else 0.0)
-			row.append(Vector3(sin(angle) * lerpf(0.130, 0.300, t), y, -cos(angle) * lerpf(0.108, 0.292, pow(t, 0.8)) - 0.018))
-		grid.append(row)
-	s.sheet(grid)
-	s.bind(Bone.HIPS)
+## Two plaited cords, thick as rope, that swing behind the wearer from golden clasps.
+func wear_plaits() -> void:
 	for side in _sides():
-		s.lock([Vector3(0.01 * side, 0.965, 0.118), Vector3(0.10 * side, 1.03, 0.150), Vector3(0.14 * side, 0.93, 0.145)], 0.042, 0.4, Vector3.BACK)
+		s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60)
+		s.blend(look.metal.lightened(0.10), look.hair_tip, Sculpt.HAIR)
+		for i in 12:
+			var t := i / 11.0
+			var size := lerpf(0.036, 0.020, t)
+			var over := 1.0 if i % 2 == 0 else -1.0
+			var at := Vector3((0.085 + t * 0.085) * side, 1.225 - t * 0.78, 0.140 + t * 0.170)
+			s.lock([at + Vector3(0.022 * over, 0.040, 0), at + Vector3(0.016 * over, 0.004, size * 0.6), at + Vector3(-0.012 * over, -0.042, 0)], size, 0.8, Vector3.BACK, 0.45, 5)
+		s.lock([Vector3(0.170 * side, 0.46, 0.300), Vector3(0.190 * side, 0.36, 0.320), Vector3(0.185 * side, 0.26, 0.310)], 0.032, 0.8, Vector3.BACK)
+		s.paint(look.main)
+		s.lock([Vector3(0.166 * side, 0.45, 0.30), Vector3(0.230 * side, 0.43, 0.31), Vector3(0.262 * side, 0.34, 0.33)], 0.026, 0.35, Vector3.BACK)
+	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
+	for side in _sides():
+		s.ball(Vector3(0.085 * side, 1.245, 0.112), Vector3(0.032, 0.032, 0.020), 12, 6)
 
 
-## Stripes of candy piping and gumdrop studs.
-func wear_candy() -> void:
-	s.bind(Bone.CHEST)
-	for i in 5:
-		s.paint(look.accent if i % 2 == 0 else look.main, Sculpt.METAL)
-		var y := 1.05 + i * 0.044
-		s.loft([[y, 0.160 * _w - absf(i - 3) * 0.006, 0.126 - absf(i - 3) * 0.005], [y + 0.040, 0.162 * _w - absf(i - 3) * 0.006, 0.128 - absf(i - 3) * 0.005]], 16, 2.4)
-	var drops: Array[Color] = [Color("ff6f91"), Color("6fd08c"), Color("ffd257"), Color("7db8ff")]
-	for i in 4:
-		s.paint(drops[i], Sculpt.METAL)
-		s.ball(Vector3(-0.075 + i * 0.05, 1.245 - absf(i - 1.5) * 0.006, -0.122), Vector3(0.020, 0.024, 0.014), 8, 5)
+## Cut marionette strings, still tied to the wrists and shoulders.
+func wear_strings() -> void:
+	for i in 6:
+		var x := (i - 2.5) * 0.062
+		var end := Vector3(x * 2.2, 0.62 - 0.07 * (i % 3), 0.34 + 0.04 * (i % 2))
+		s.home().along([Bone.CHEST, Bone.CAPE, Bone.CAPE_TIP]).paint(glow, Sculpt.CLOTH, 0.9, 0.0)
+		s.tube([Vector3(x, 1.27, 0.10), Vector3(x * 1.5, 1.02, 0.25), Vector3(x * 1.6 + 0.02, 0.82, 0.27), end], [0.0045, 0.004, 0.004, 0.002], 4)
+		s.bind(Bone.CAPE_TIP).ball(end, Vector3(0.012, 0.012, 0.012), 6, 4)
+
+
+func wear_neck_bow() -> void:
+	s.home().bind(Bone.CHEST).paint(look.accent.darkened(0.05) if look.accent.get_luminance() < 0.5 else look.main).cloth(W.PLAIN)
+	var out := 0.016 * _curve
+	for side in _sides():
+		s.lock([Vector3(0, 1.296, -0.096), Vector3(0.050 * side, 1.322, -0.124), Vector3(0.108 * side, 1.298, -0.118)], 0.034, 0.4, Vector3.FORWARD, 0.6)
+		s.lock([Vector3(0.004 * side, 1.288, -0.104), Vector3(0.026 * side, 1.236, -0.136 - out), Vector3(0.044 * side, 1.160, -0.146 - out)], 0.021, 0.3, Vector3.FORWARD, 0.5)
+	s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+	s.ball(Vector3(0, 1.296, -0.116), Vector3(0.017, 0.017, 0.012), 10, 6)
+	s.paint(glow, Sculpt.METAL, 0.6)
+	s.ball(Vector3(0, 1.296, -0.126), Vector3(0.009, 0.009, 0.006), 8, 5)
 
 
 # --- Things worn on the head -------------------------------------------------
@@ -935,14 +1263,40 @@ func wear_tiara() -> void:
 	s.ball(Vector3(0, 0.166, -0.204), Vector3(0.016, 0.020, 0.010), 7, 5)
 
 
-## Large bow on top of the head.
+## Large bow on top of the head: two folded loops, a knot and two tails.
 func wear_ribbon() -> void:
-	_crown_at()
-	s.paint(look.accent if look.main.get_luminance() < 0.05 else look.main)
+	var tone := look.accent if look.main.get_luminance() < 0.05 else look.main
 	for side in _sides():
-		s.lock([Vector3(0.0, 0.205, 0.03), Vector3(0.10 * side, 0.300, 0.03), Vector3(0.185 * side, 0.245, 0.04)], 0.058, 0.4, Vector3.FORWARD, 0.45)
-		s.lock([Vector3(0.0, 0.205, 0.05), Vector3(0.12 * side, 0.175, 0.13), Vector3(0.15 * side, 0.02, 0.19)], 0.030, 0.3, Vector3.BACK)
-	s.ball(Vector3(0, 0.212, 0.025), Vector3(0.026, 0.030, 0.026), 8, 5)
+		s.hand = side
+		_crown_at()
+		s.bind(Bone.FRINGE)
+		for face in 2:
+			# The front of the loop, and the deeper fold behind it.
+			s.paint(tone if face == 0 else tone.darkened(0.35)).cloth(W.HEM if face == 0 else W.PLAIN, 0.20)
+			var grid: Array[PackedVector3Array] = []
+			for r in 7:
+				var t := r / 6.0
+				var tall := 0.018 + 0.056 * sin(t * PI * 0.62)
+				var at := Vector3((0.014 + 0.150 * t) * side, 0.214 + 0.050 * sin(t * PI * 0.75), 0.030 + 0.030 * t * t)
+				var row := PackedVector3Array()
+				for c in 5:
+					var u := c / 4.0 * 2.0 - 1.0
+					var belly := (1.0 - u * u) * 0.020 * sin(t * PI)
+					row.append(at + Vector3(0.010 * u * t * side, u * tall, (-belly if face == 0 else 0.016 + belly)))
+				grid.append(row)
+			s.sheet(grid, 0.006)
+		s.along([Bone.HEAD, Bone.HAIR]).paint(tone.darkened(0.08)).cloth(W.HEM, 0.16)
+		var tail: Array[PackedVector3Array] = []
+		for r in 6:
+			var t := r / 5.0
+			var at := Vector3((0.012 + 0.075 * t) * side, 0.206 - 0.30 * t * t, 0.070 + 0.170 * sin(t * PI * 0.55))
+			var wide := lerpf(0.014, 0.034, t)
+			tail.append(PackedVector3Array([at + Vector3(-wide, 0, 0), at + Vector3(0, -0.020 * t, 0.004), at + Vector3(wide, 0, 0)]))
+		s.sheet(tail, 0.006)
+	s.hand = 1.0
+	_crown_at()
+	s.paint(tone.lightened(0.06))
+	s.ball(Vector3(0, 0.214, 0.028), Vector3(0.024, 0.030, 0.026), 10, 6)
 
 
 func wear_horns() -> void:
@@ -1047,65 +1401,7 @@ func wear_halo() -> void:
 		s.ball(Vector3(sin(turn) * 0.235, 0, cos(turn) * 0.235), Vector3(0.026, 0.026, 0.026), 6, 4)
 
 
-## Two fans of paper feathers that sway with the cape bones.
-func wear_wings() -> void:
-	for side in _sides():
-		for i in 5:
-			var lean := 0.35 + i * 0.30
-			var reach := 0.72 - i * 0.085
-			var root := Vector3(0.05 * side, 1.20 - i * 0.02, 0.125)
-			var tip := root + Vector3(sin(lean) * side, cos(lean), 0.32) * reach
-			s.bind(Bone.CAPE).blend(look.main, look.metal, Sculpt.METAL)
-			s.lock([root, root.lerp(tip, 0.5) + Vector3(0.03 * side, 0.05, 0.02), tip], 0.082, 0.16, Vector3.BACK, 0.12)
-
-
-# --- Pieces for the six from the old tales ---------------------------------------
-
-## A nobleman's coat after a hundred winters: torn tails, tarnished frogging, turned-up cuffs.
-func wear_tattered_coat() -> void:
-	s.paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	_open_shell([[0.94, 0.152 * _w, 0.124, 0.70], [1.03, 0.136 * _w, 0.110, 0.62], [1.14, 0.166 * _w, 0.130, 0.58], [1.235, 0.190 * _w, 0.124, 0.56], [1.305, 0.122 * _w, 0.096, 0.60]])
-	s.drape(Bone.HIPS, _skirt_bones(), 0.92, 0.45)
-	_open_shell([[0.34, 0.350, 0.360, 1.00], [0.52, 0.290, 0.290, 0.92], [0.74, 0.212 * _w, 0.196, 0.80], [0.955, 0.152 * _w, 0.124, 0.70]], 0.075)
-	s.paint(look.metal, Sculpt.METAL)
-	_open_shell([[0.930, 0.157 * _w, 0.129, 0.69], [0.965, 0.156 * _w, 0.128, 0.68]])
-	for side in _sides():
-		s.move(Vector3(0.175 * side, 0, 0)).paint(look.main)
-		_arm_bones(side)
-		s.loft([[0.84, 0.064 * _w, 0.062 * _w], [0.95, 0.058 * _w, 0.058 * _w], [1.09, 0.064 * _w, 0.066 * _w], [1.21, 0.074 * _w, 0.076 * _w], [1.285, 0.054 * _w, 0.058 * _w], [1.31, 0.014, 0.016]], 14)
-		s.paint(look.accent)
-		s.loft([[0.825, 0.082 * _w, 0.080 * _w], [0.895, 0.074 * _w, 0.072 * _w]], 14, 2.0, 0, 0.0, false)
-		s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
-		for i in 3:
-			var y := 1.10 + i * 0.055
-			s.tube([Vector3(0.078 * side * _w, y, -0.118), Vector3(0.140 * side * _w, y + 0.012, -0.092)], [0.007, 0.004], 5)
-	# A cravat, and a dried rose pinned beside it.
-	s.home().bind(Bone.CHEST).paint(look.accent)
-	for i in 3:
-		s.lock([Vector3(0, 1.330 - i * 0.030, -0.080 - i * 0.012), Vector3(0.014 * (i - 1), 1.270 - i * 0.030, -0.128), Vector3(0.022 * (i - 1), 1.190 - i * 0.020, -0.134)], 0.052 - i * 0.006, 0.35, Vector3.FORWARD, 0.6)
-	s.paint(glow, Sculpt.CLOTH, 0.7)
-	for i in 6:
-		var turn := TAU * i / 6.0
-		s.ball(Vector3(-0.095 * _w + sin(turn) * 0.015, 1.225 + cos(turn) * 0.015, -0.128), Vector3(0.016, 0.016, 0.010), 7, 4)
-	s.ball(Vector3(-0.095 * _w, 1.225, -0.136), Vector3(0.014, 0.014, 0.010), 7, 4)
-
-
-## Long hair torn back from the brow, thick as a mane.
-func hair_mane() -> void:
-	_hair()
-	for row in 3:
-		for i in 9:
-			var turn := 78.0 + i * 204.0 / 8.0 + row * 9.0
-			var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-			var root := _scalp(turn, 70.0 - row * 26.0, 0.96)
-			var length := 0.30 + row * 0.10 + 0.05 * ((i + row) % 3)
-			s.lock([root, root + out * 0.085 + Vector3(0, 0.030, 0.01), root + out * 0.125 + Vector3(0, -length * 0.45, 0.02), root + out * (0.150 + 0.03 * (i % 2)) + Vector3(0, -length, 0.05)], 0.066, 0.55, out)
-	for i in 7:
-		var turn := -60.0 + i * 20.0
-		var root := _scalp(turn, 58.0, 0.98)
-		var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
-		s.lock([root, _scalp(turn, 62.0, 1.26), _scalp(turn * 1.35, 40.0, 1.26), _scalp(turn * 1.7, 4.0 + 10.0 * (i % 2), 1.18)], 0.050, 0.5, out)
-
+# --- Beasts, puppets and wanderers ----------------------------------------------
 
 ## Tall tufted wolf ears.
 func wear_wolf_ears() -> void:
@@ -1127,19 +1423,6 @@ func wear_wolf_tail() -> void:
 		var out := Vector3(sin(turn), cos(turn), 0) * 0.070
 		s.blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
 		s.lock([Vector3(0, 0.90, 0.10) + out * 0.3, Vector3(0.03, 0.78, 0.30) + out, Vector3(0.07, 0.62, 0.48) + out * 1.2, Vector3(0.10, 0.52 + 0.04 * (i % 3), 0.72)], 0.070, 0.7, out.normalized())
-
-
-## A thick collar of the wearer's own fur.
-func wear_mane() -> void:
-	s.bind(Bone.CHEST)
-	for ring in 3:
-		s.blend(look.hair_color.darkened(0.12 * (2 - ring)), look.hair_tip, Sculpt.HAIR)
-		for i in 18:
-			var turn := TAU * (i + ring * 0.5) / 18.0
-			var out := Vector3(sin(turn), 0, -cos(turn))
-			var root := Vector3(out.x * 0.110 * _w, 1.345 - ring * 0.028, out.z * 0.092 + 0.012)
-			var length := 0.055 + 0.018 * ((i * 7 + ring) % 3)
-			s.lock([root, root + out * 0.070 + Vector3(0, 0.012, 0), root + out * (0.115 + ring * 0.022) + Vector3(0, -length - ring * 0.018, 0)], 0.036, 0.6, Vector3.UP)
 
 
 func wear_fangs() -> void:
@@ -1166,24 +1449,6 @@ func wear_circlet() -> void:
 		s.tube(points, radii, 6)
 
 
-## A kilt of tiger skin, worn open over the thigh.
-func wear_pelt() -> void:
-	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
-	s.paint(Color("d98a34"))
-	_open_shell([[0.56, 0.262, 0.250, 0.55], [0.72, 0.206, 0.194, 0.45], [0.88, 0.160 * _w, 0.140, 0.36], [0.965, 0.136 * _w, 0.110, 0.32]], 0.030)
-	s.paint(Color("33211c"))
-	for i in 11:
-		var turn := deg_to_rad(46.0 + i * 27.0)
-		for row in 3:
-			var y := 0.64 + row * 0.095 + 0.03 * (i % 2)
-			var wide := lerpf(0.246, 0.166, clampf((y - 0.60) / 0.30, 0.0, 1.0))
-			var points: Array = []
-			for k in 4:
-				var at := turn + (k - 1.5) * 0.085
-				points.append(Vector3(sin(at) * wide, y + 0.012 * absf(k - 1.5), -cos(at) * wide * 0.95))
-			s.lock(points, 0.017, 0.3, Vector3(sin(turn), 0, -cos(turn)), 0.5)
-
-
 func wear_monkey_tail() -> void:
 	s.home().bind(Bone.SKIRT_B).blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
 	var path := Sculpt.smooth_path([Vector3(0, 0.88, 0.10), Vector3(-0.06, 0.70, 0.30), Vector3(-0.16, 0.74, 0.54), Vector3(-0.20, 1.02, 0.64), Vector3(-0.12, 1.24, 0.56), Vector3(-0.03, 1.22, 0.44), Vector3(-0.06, 1.12, 0.42)], 22)
@@ -1201,24 +1466,6 @@ func wear_cheek_fur() -> void:
 		for i in 4:
 			var y := 0.000 - i * 0.034
 			s.lock([Vector3(0.160 * side, y + 0.02, -0.030), Vector3((0.186 - i * 0.012) * side, y - 0.030, -0.050), Vector3((0.196 - i * 0.022) * side, y - 0.092, -0.035)], 0.030, 0.5, Vector3(side, 0, -0.5))
-
-
-## Two plaited cords, thick as rope, that swing behind the wearer from golden clasps.
-func wear_plaits() -> void:
-	for side in _sides():
-		s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60)
-		s.blend(look.metal.lightened(0.10), look.hair_tip, Sculpt.HAIR)
-		for i in 11:
-			var t := i / 10.0
-			var size := lerpf(0.034, 0.018, t)
-			var x := (0.085 + t * 0.085 + 0.012 * (1.0 if i % 2 == 0 else -1.0)) * side
-			s.ball(Vector3(x, 1.22 - t * 0.78, 0.135 + t * 0.170), Vector3(size, 0.046, size), 8, 5)
-		s.lock([Vector3(0.170 * side, 0.46, 0.300), Vector3(0.190 * side, 0.36, 0.320), Vector3(0.185 * side, 0.26, 0.310)], 0.034, 0.8, Vector3.BACK)
-		s.paint(look.main)
-		s.lock([Vector3(0.166 * side, 0.45, 0.30), Vector3(0.230 * side, 0.43, 0.31), Vector3(0.262 * side, 0.34, 0.33)], 0.026, 0.35, Vector3.BACK)
-	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
-	for side in _sides():
-		s.ball(Vector3(0.085 * side, 1.245, 0.112), Vector3(0.032, 0.032, 0.020), 10, 5)
 
 
 ## Ball joints, seams and rivets of a jointed automaton.
@@ -1271,82 +1518,6 @@ func wear_peg_nose() -> void:
 	s.tube([from, from + Vector3(0, 0.006, -0.036), from + Vector3(0, 0.011, -0.058)], [0.017, 0.013, 0.008], 8)
 
 
-## Cut marionette strings, still tied to the wrists and shoulders.
-func wear_strings() -> void:
-	s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60).paint(glow, Sculpt.CLOTH, 0.9, 0.0)
-	for i in 6:
-		var x := (i - 2.5) * 0.062
-		var end := Vector3(x * 2.2, 0.62 - 0.07 * (i % 3), 0.34 + 0.04 * (i % 2))
-		s.tube([Vector3(x, 1.27, 0.10), Vector3(x * 1.5, 1.02, 0.25), Vector3(x * 1.6 + 0.02, 0.82, 0.27), end], [0.0045, 0.004, 0.004, 0.002], 4)
-		s.ball(end, Vector3(0.012, 0.012, 0.012), 6, 4)
-
-
-func wear_neck_bow() -> void:
-	s.home().bind(Bone.CHEST).paint(look.accent.darkened(0.05) if look.accent.get_luminance() < 0.5 else look.main)
-	for side in _sides():
-		s.lock([Vector3(0, 1.300, -0.098), Vector3(0.050 * side, 1.325, -0.122), Vector3(0.105 * side, 1.302, -0.116)], 0.036, 0.4, Vector3.FORWARD, 0.6)
-		s.lock([Vector3(0.004 * side, 1.292, -0.104), Vector3(0.026 * side, 1.240, -0.136), Vector3(0.042 * side, 1.170, -0.146)], 0.022, 0.3, Vector3.FORWARD, 0.5)
-	s.ball(Vector3(0, 1.300, -0.114), Vector3(0.018, 0.018, 0.014), 8, 5)
-
-
-## Rows of laced plates over the chest and hanging from the hips.
-func wear_lamellar() -> void:
-	s.paint(look.second.darkened(0.2)).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	s.loft([[0.95, 0.130 * _w, 0.102], [1.03, 0.116 * _w, 0.092], [1.14, 0.146 * _w, 0.112, -0.006], [1.235, 0.162 * _w, 0.104, 0.002], [1.300, 0.104 * _w, 0.080, 0.010]], 20, 2.3)
-	for row in 5:
-		var y := 0.995 + row * 0.050
-		var wide := lerpf(0.140, 0.186, row / 4.0) * _w
-		var deep := lerpf(0.116, 0.136, row / 4.0)
-		for i in 14:
-			var turn := TAU * (i + (row % 2) * 0.5) / 14.0
-			s.move(Vector3(sin(turn) * wide, y, -cos(turn) * deep - 0.004), Vector3(-7, -rad_to_deg(turn), 0))
-			s.paint(look.main if (i + row) % 2 == 0 else look.main.darkened(0.16), Sculpt.METAL)
-			s.box(Vector3(0.062 * _w, 0.060, 0.012), Vector3.ZERO, Vector3.ZERO, 0.88)
-	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
-	for row in 4:
-		var y := 0.870 - row * 0.066
-		for i in 16:
-			var turn := TAU * (i + 0.5) / 16.0
-			if absf(wrapf(turn, -PI, PI)) < 0.30:
-				continue
-			var wide := 0.168 * _w + row * 0.022
-			s.move(Vector3(sin(turn) * wide, y, -cos(turn) * (wide - 0.018)), Vector3(17, -rad_to_deg(turn), 0))
-			s.paint(look.main if (i + row) % 2 == 0 else look.main.darkened(0.16), Sculpt.METAL)
-			s.box(Vector3(0.072 + row * 0.007, 0.078, 0.012), Vector3.ZERO, Vector3.ZERO, 0.9)
-			s.paint(look.metal, Sculpt.METAL)
-			s.box(Vector3(0.012, 0.012, 0.008), Vector3(0, 0.018, -0.009))
-	# A round mirror plate over the heart, edged in gold.
-	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
-	s.move(Vector3(0, 1.165, -0.150), Vector3(90, 0, 0))
-	s.tube([Vector3(0, -0.012, 0), Vector3(0, 0.014, 0)], [0.052, 0.046], 14)
-	s.paint(glow, Sculpt.METAL, 0.7)
-	s.tube([Vector3(0, -0.018, 0), Vector3(0, 0.0, 0)], [0.026, 0.036], 12)
-	s.home()
-
-
-## Baggy desert trousers, gathered at the ankle.
-func wear_sirwal() -> void:
-	for side in _sides():
-		s.move(Vector3(0.09 * side, 0, 0)).paint(look.second.lightened(0.06))
-		s.bend(Bone.THIGH_R if side > 0.0 else Bone.THIGH_L, Bone.SHIN_R if side > 0.0 else Bone.SHIN_L, 0.55, 0.36)
-		s.loft([[0.115, 0.052, 0.056], [0.175, 0.112, 0.116, 0.01], [0.34, 0.136, 0.142, 0.008], [0.58, 0.122, 0.128], [0.82, 0.104, 0.110], [0.93, 0.070, 0.086]], 26, 2.0, 7, 0.06, false)
-		s.paint(look.metal, Sculpt.METAL)
-		s.loft([[0.095, 0.054, 0.058], [0.108, 0.060, 0.064], [0.122, 0.054, 0.058]], 14)
-
-
-## Cropped jacket, open over the chest, with a stiff embroidered edge.
-func wear_jacket() -> void:
-	s.home().paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
-	_open_shell([[1.03, 0.140 * _w, 0.116, 0.62], [1.14, 0.168 * _w, 0.130, 0.56], [1.235, 0.188 * _w, 0.122, 0.60], [1.300, 0.122 * _w, 0.096, 0.86]])
-	s.paint(look.metal, Sculpt.METAL)
-	_open_shell([[1.020, 0.145 * _w, 0.121, 0.61], [1.048, 0.144 * _w, 0.120, 0.60]])
-	for side in _sides():
-		s.tube([Vector3(0.082 * side * _w, 1.03, -0.096), Vector3(0.090 * side * _w, 1.14, -0.112), Vector3(0.106 * side * _w, 1.235, -0.104), Vector3(0.092 * side * _w, 1.300, -0.066)], [0.009, 0.009, 0.009, 0.006], 6)
-		s.bind(Bone.ARM_R if side > 0.0 else Bone.ARM_L).move(Vector3(0.182 * side, 0, 0)).paint(look.main)
-		s.loft([[1.175, 0.086, 0.084], [1.235, 0.078, 0.080], [1.290, 0.054, 0.058], [1.315, 0.014, 0.016]], 14, 2.0, 0, 0.0, false)
-		s.home().bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08).paint(look.metal, Sculpt.METAL)
-
-
 ## A long cloth wound round the head; one end flies loose behind.
 func wear_head_wrap() -> void:
 	for i in 4:
@@ -1368,16 +1539,3 @@ func wear_head_wrap() -> void:
 		var wide := lerpf(0.030, 0.064, t)
 		grid.append(PackedVector3Array([Vector3(-0.05 - wide, 1.66 - t * 0.82, 0.190 + t * 0.22 + wave), Vector3(-0.05 + wide, 1.66 - t * 0.86, 0.190 + t * 0.22 - wave)]))
 	s.sheet(grid)
-
-
-## A battered little oil lamp hung at the hip. Something in it is awake.
-func wear_lamp() -> void:
-	s.bind(Bone.HIPS).move(Vector3(-0.185 * _w, 0.875, -0.035), Vector3(0, 18, 0)).paint(look.metal, Sculpt.METAL)
-	s.ball(Vector3.ZERO, Vector3(0.046, 0.032, 0.056), 12, 7)
-	s.tube([Vector3(0, 0.0, -0.045), Vector3(0, 0.012, -0.085), Vector3(0, 0.038, -0.115)], [0.024, 0.014, 0.010], 8)
-	s.tube([Vector3(0, 0.014, 0.046), Vector3(0, 0.040, 0.082), Vector3(0, 0.010, 0.098), Vector3(0, -0.018, 0.060)], [0.007, 0.007, 0.007, 0.006], 6)
-	s.loft([[0.024, 0.026, 0.028], [0.040, 0.016, 0.017], [0.058, 0.006, 0.006]], 10)
-	s.loft([[-0.048, 0.030, 0.032], [-0.028, 0.016, 0.017]], 10)
-	s.paint(glow, Sculpt.CLOTH, 1.0, 0.0)
-	s.lock([Vector3(0, 0.040, -0.116), Vector3(0.010, 0.072, -0.124), Vector3(-0.006, 0.112, -0.114)], 0.018, 0.8, Vector3.FORWARD)
-	s.home()

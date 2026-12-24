@@ -1,13 +1,14 @@
 extends Node
 ## Autoload "Game": remembers what the player chose and moves between screens.
 
-enum Mode { TOURNAMENT, ENDLESS }
+enum Mode { TOURNAMENT, ENDLESS, SWARM }
 
 const MENU := "res://scenes/ui/main_menu.tscn"
 const SELECT := "res://scenes/ui/character_select.tscn"
 const SHOP := "res://scenes/ui/shop.tscn"
 const BRACKET := "res://scenes/ui/tournament_select.tscn"
 const ARENA := "res://scenes/arena/arena.tscn"
+const SWARM := "res://scenes/arena/swarm.tscn"
 
 var mode: Mode = Mode.TOURNAMENT
 var chapter: int = 1
@@ -24,13 +25,16 @@ func _exit_tree() -> void:
 	MeshKit.clear()
 	Vfx.clear()
 	Ruins.clear()
+	SwarmModel.clear()
+	AnimeBody.clear()
+	FighterRig.clear()
 
 
 func go_to(path: String) -> void:
 	get_tree().paused = false
 	_hitstop_id += 1
 	Engine.time_scale = 1.0
-	if path == ARENA:
+	if path == ARENA or path == SWARM:
 		Backstage.leave()
 	get_tree().change_scene_to_file.call_deferred(path)
 
@@ -45,6 +49,17 @@ func start_endless() -> void:
 	mode = Mode.ENDLESS
 	chapter = clampi(Save.nights_cleared + 1, 1, Roster.chapters.size())
 	go_to(ARENA)
+
+
+func start_swarm() -> void:
+	mode = Mode.SWARM
+	chapter = clampi(Save.nights_cleared + 1, 1, Roster.chapters.size())
+	go_to(SWARM)
+
+
+## The same fight from the beginning.
+func restart() -> void:
+	go_to(SWARM if mode == Mode.SWARM else ARENA)
 
 
 ## A few frozen frames when a heavy blow lands.

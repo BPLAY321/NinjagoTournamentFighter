@@ -14,16 +14,19 @@ second = Color(0.1647, 0.1255, 0.1882, 1)
 accent = Color(0.8471, 0.2627, 0.1843, 1)
 metal = Color(0.9412, 0.7529, 0.2902, 1)
 hair = PackedStringArray("cap", "spikes")
-outfit = PackedStringArray("hakama", "tunic", "pelt", "sash", "scarf", "pauldrons", "bracers", "boots", "circlet", "cheek_fur", "monkey_tail")
+outfit = PackedStringArray("hakama", "tunic", "pelt", "sash", "scarf", "crest_pauldron", "bracers", "boots", "circlet", "cheek_fur", "monkey_tail")
 mood = &"smug"
 build = 1.05
 
 [resource]
 script = ExtResource("1")
 id = &"sun_wukong"
-display_name = "Sun Wukong"
-title = "The Monkey King"
-bio = "He once signed his name at the end of the world, and it turned out to be a finger. He has been polite about it ever since. Mostly."
+display_name = "Wukong"
+title = "Skybreaker Sage"
+bio = "He fought heaven once, and heaven still flinches. Now he sits on the roof of the Jade Gate and calls it guard duty. When a rift opens he is always first through it. Mulan has stopped asking him to wait."
+art = "Seventy-Two Strikes"
+ultimate_title = "Havoc in Heaven"
+faction = "The Jade Gate"
 chapter = 9
 role = 0
 behaviour = 0

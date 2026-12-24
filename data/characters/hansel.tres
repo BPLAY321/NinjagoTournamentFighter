@@ -14,15 +14,18 @@ second = Color(0.2902, 0.1843, 0.149, 1)
 accent = Color(1, 0.9451, 0.8863, 1)
 metal = Color(0.949, 0.7725, 0.4196, 1)
 hair = PackedStringArray("cap", "spikes")
-outfit = PackedStringArray("tunic", "candy", "trousers", "belt", "boots", "bracers", "scarf")
+outfit = PackedStringArray("tunic", "candy", "trousers", "utility_belt", "cuffed_boots", "bracers", "crest_pauldron", "scarf")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"hansel"
 display_name = "Hansel"
-title = "The Gingerbread Bruiser"
-bio = "He was fattened up for the oven. It turned out to be excellent training."
+title = "Hammer of the Witch-Hunt"
+bio = "The witch fed him for a month, and that was her mistake. He and Gretel founded the Witch-Hunt on the ashes of her cottage. He knocks first. It is the only warning he gives."
+art = "Gingerbread Haymaker"
+ultimate_title = "Oven Door Slam"
+faction = "The Witch-Hunt"
 chapter = 2
 role = 0
 behaviour = 0

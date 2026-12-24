@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 	if kind == &"card":
 		_model.rotate_object_local(Vector3.UP, delta * 22.0)
 	_life -= delta
-	if _life <= 0.0 or Vector2(global_position.x, global_position.z).length() > Arena.RADIUS + 1.0:
+	if _life <= 0.0 or Vector2(global_position.x, global_position.z).length() > _arena.radius + 1.0:
 		queue_free()
 
 

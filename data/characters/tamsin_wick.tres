@@ -14,15 +14,17 @@ second = Color(0.1725, 0.1333, 0.1882, 1)
 accent = Color(1, 0.8784, 0.702, 1)
 metal = Color(0.9412, 0.7137, 0.298, 1)
 hair = PackedStringArray("cap", "sweep", "ponytail")
-outfit = PackedStringArray("tunic", "sash", "trousers", "bracers", "boots", "scarf")
+outfit = PackedStringArray("tunic", "sash", "trousers", "bracers", "boots", "scarf", "scabbard")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"tamsin_wick"
 display_name = "Tamsin Wick"
-title = "Lamplighter's Apprentice"
-bio = "Lit three hundred street lamps the night the sun failed to rise. Entered the tournament to find out who put it out."
+title = "Keeper of the First Flame"
+bio = "The night the Grimoire shattered and the sun went out, she lit three hundred street lamps by hand. She carries the last of that flame from realm to realm, looking for whoever tore the book."
+art = "Lamplighter's Round"
+ultimate_title = "Three Hundred Lamps"
 chapter = 1
 faction = "The Wickfolk"
 role = 0

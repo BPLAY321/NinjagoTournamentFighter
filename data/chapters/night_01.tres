@@ -6,7 +6,7 @@
 script = ExtResource("1")
 number = 1
 title = "The Night Market"
-blurb = "The sun did not come up. The market opened anyway."
+blurb = "The sun did not come up. The market opened anyway, and light is the only currency."
 saga = 0
 backdrop = 0
 floor_sides = 8

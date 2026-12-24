@@ -329,14 +329,19 @@ func _tick_tether(delta: float) -> void:
 			var offset := center - foe.global_position
 			offset.y = 0.0
 			if offset.length() > 0.6 and offset.length() < 13.0:
-				var strength := 0.35 if (foe as EnemyFighter).rank == CharacterData.Role.BOSS else 1.0
+				var champion := foe as EnemyFighter
+				var strength := 0.35 if champion != null and champion.rank == CharacterData.Role.BOSS else 1.0
 				foe.global_position += offset.normalized() * minf(offset.length(), 15.0 * strength * delta)
 		if _pulse <= 0.0:
 			_pulse = 0.16
 			AudioManager.play(&"cast")
+			var threads := 0
 			for foe in _foes():
 				if foe.flat_distance_to(center) < 13.0:
-					Vfx.arc(_world(), owner_fighter.global_position + Vector3.UP * 1.4, foe.global_position + Vector3.UP, _color)
+					threads += 1
+					# A whole swarm would need a hundred threads; eight tell the story.
+					if threads <= 8:
+						Vfx.arc(_world(), owner_fighter.global_position + Vector3.UP * 1.4, foe.global_position + Vector3.UP, _color)
 					_hit(foe, 0.3, Vector3.ZERO)
 	elif _step == 0:
 		_step = 1

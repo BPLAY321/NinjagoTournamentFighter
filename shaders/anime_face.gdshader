@@ -37,9 +37,18 @@ void fragment() {
 	tone = mix(tone, skin_color * vec3(0.30, 0.09, 0.11), soft.g);
 	cover = max(cover, soft.g * 0.9);
 
+	// The fringe throws a soft-edged shadow over the brow.
+	float fringe = 1.0 - smoothstep(0.10, 0.27, UV.y + sin(UV.x * 34.0) * 0.022 + sin(UV.x * 61.0) * 0.010);
+	tone = mix(tone, skin_color * vec3(0.72, 0.50, 0.58), fringe * (1.0 - cover));
+	cover = max(cover, fringe * 0.42);
+
 	vec3 ball = mix(vec3(0.50, 0.47, 0.66), vec3(0.98, 0.97, 1.0), eye.b);
 	vec3 dark = eye_color * eye_color * 0.10 + ink_tone * 0.4;
 	vec3 lit = mix(eye_color, eye_color * 1.5 + vec3(0.10), smoothstep(0.55, 1.0, eye.b));
+	// The iris runs through three tones: ink at the lid, its own colour, and a paler cousin
+	// turned a little round the colour wheel where the light pools at the bottom.
+	vec3 pool = mix(eye_color.rgb, eye_color.brg, 0.30) * 0.9 + vec3(0.30, 0.26, 0.28);
+	lit = mix(lit, pool, smoothstep(0.72, 0.96, eye.b) * 0.75);
 	vec3 ring = mix(dark, lit, smoothstep(0.04, 0.80, eye.b));
 	vec3 seen = mix(ball, ring, iris);
 	seen = mix(seen, vec3(1.0), shine);

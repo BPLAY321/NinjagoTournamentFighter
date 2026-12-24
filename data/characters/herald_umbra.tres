@@ -14,15 +14,17 @@ second = Color(0.0902, 0.0745, 0.1294, 1)
 accent = Color(0.8784, 0.6353, 0.698, 1)
 metal = Color(0.8784, 0.6902, 0.502, 1)
 hair = PackedStringArray("cap", "sweep", "long")
-outfit = PackedStringArray("armor", "trousers", "pauldrons", "bracers", "greaves", "cape", "mask")
+outfit = PackedStringArray("armor", "trousers", "crest_pauldron", "bracers", "greaves", "cape", "mask")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"herald_umbra"
 display_name = "Herald Umbra"
-title = "Voice of the Dark"
-bio = "Announces the end of the world. Punctually."
+title = "Voice of the Long Night"
+bio = "He announces the end of the world, and he does it punctually. He once announced the dawns. He has kept the old trumpet, wrapped in black cloth, and never lets his mistress see it."
+art = "Hear Ye"
+ultimate_title = "Proclamation of the End"
 chapter = 16
 faction = "The Eclipse"
 role = 1

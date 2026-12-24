@@ -14,15 +14,17 @@ second = Color(0.1137, 0.098, 0.1647, 1)
 accent = Color(0.8157, 0.8, 1, 1)
 metal = Color(0.5529, 0.4863, 0.8784, 1)
 hair = PackedStringArray("cap", "sweep", "short")
-outfit = PackedStringArray("tunic", "trousers", "belt", "boots", "gloves", "scarf", "hood")
+outfit = PackedStringArray("tunic", "trousers", "belt", "cuffed_boots", "gloves", "scarf", "hood", "thigh_straps")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"snuff_larkin"
 display_name = "Snuff Larkin"
-title = "Lamp Thief"
-bio = "Steals light for a living and has never once been caught holding it."
+title = "Thief of Small Lights"
+bio = "He steals flames for Madam Tallow, one pocket at a time. Lately he has kept a few for himself. If anyone asks, it is not because the children in the lower market are cold."
+art = "Quick Pinch"
+ultimate_title = "Lights Out, Friends"
 chapter = 1
 faction = "The Tallow Gang"
 role = 1

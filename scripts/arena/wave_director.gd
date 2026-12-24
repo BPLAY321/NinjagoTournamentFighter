@@ -36,8 +36,16 @@ func setup(arena: Arena) -> void:
 	minion_pool = arena.chapter.minions
 	if Game.mode == Game.Mode.TOURNAMENT:
 		_waves = bracket_for(arena.chapter)
+		for plan in _waves:
+			_prepare(plan["foes"])
 	else:
 		endless = EndlessWaves.new()
+
+
+## Has everybody of a wave sculpted before they are needed.
+func _prepare(foes: Array) -> void:
+	for foe: Variant in foes:
+		FighterRig.prepare(Roster.character(StringName(foe["id"] if foe is Dictionary else foe)))
 
 
 func start() -> void:
@@ -93,6 +101,7 @@ func _next_wave(delay: float) -> void:
 	else:
 		plan = endless.write(wave)
 		plan["round"] = wave
+		_prepare(plan["foes"])
 		var scales := EndlessWaves.scales(wave)
 		_health_scale = scales["health"]
 		_power_scale = scales["power"]

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 number = 16
 title = "The Last Night"
-blurb = "One lamp left. It is you."
+blurb = "One lamp left, and one page. Both are yours."
 saga = 1
 backdrop = 15
 floor_sides = 32

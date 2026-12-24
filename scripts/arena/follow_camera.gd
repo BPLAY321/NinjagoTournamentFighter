@@ -5,6 +5,10 @@ extends Camera3D
 
 const OFFSET := Vector3(0, 8.6, 8.2)
 
+var offset: Vector3 = OFFSET
+## How closely the view follows towards the rim: 1 is all the way.
+var leash: float = 0.88
+
 var target: Node3D
 var focus: Node3D
 
@@ -42,8 +46,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(focus):
 			goal = goal.lerp(focus.global_position, 0.25)
 		# Stay a little inside the ring so the edge never fills half the screen.
-		goal.x *= 0.88
-		goal.z *= 0.88
+		goal.x *= leash
+		goal.z *= leash
 		_center = _center.lerp(goal, 1.0 - exp(-6.0 * delta))
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	var step := minf(delta, 0.033)
@@ -54,6 +58,6 @@ func _process(delta: float) -> void:
 
 
 func _place(jitter: Vector3) -> void:
-	global_position = _center + OFFSET
+	global_position = _center + offset
 	look_at(_center + Vector3(0, 0.9, 0))
 	global_position += global_basis * jitter + _recoil

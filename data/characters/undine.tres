@@ -14,15 +14,18 @@ second = Color(0.0902, 0.2275, 0.3216, 1)
 accent = Color(0.9647, 0.902, 0.7843, 1)
 metal = Color(0.9412, 0.7059, 0.5412, 1)
 hair = PackedStringArray("cap", "bangs", "wavy")
-outfit = PackedStringArray("armor", "skirt", "sash", "bracers", "greaves", "fins")
+outfit = PackedStringArray("armor", "skirt", "sash", "bracers", "greaves", "shoulder_cape", "fins")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"undine"
 display_name = "Undine"
-title = "Valkyrie of the Deep Dance"
-bio = "She traded her voice for legs, then learned that a trident says everything she needs."
+title = "Valkyrie of the Silent Tide"
+bio = "The little mermaid who gave up her voice, and then lost her sea to Ingrid's winter. She crossed the ice on foot to seek an alliance with Cinderella. A trident says the rest."
+art = "Undertow Lance"
+ultimate_title = "Leviathan's Requiem"
+faction = "The Glass Order"
 chapter = 3
 role = 0
 behaviour = 0

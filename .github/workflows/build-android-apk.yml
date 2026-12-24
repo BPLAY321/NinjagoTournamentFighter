@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "arena/129a0814-ninjagotournamentfighter"]
   workflow_dispatch:
 
 permissions:
@@ -167,7 +167,8 @@ jobs:
           # The game must carry its own languages, fonts, line-breaking rules and audio.
           for part in data/locale/ru.json data/locale/zh_CN.json data/locale/ja.json data/locale/ko.json \
               MPLUSRounded1c-Subset NotoSansSC-Subset NotoSansKR-Subset Exo2-Bold icudt \
-              menu.ogg battle.ogg boss.ogg swing_fist_1.wav swing_chain_1.wav swing_spear_1.wav; do
+              menu.ogg battle.ogg boss.ogg swing_fist_1.wav swing_chain_1.wav swing_spear_1.wav \
+              weaves.png emblems.png scenes/arena/swarm.tscn shaders/swarm/crowd.gdshader; do
             grep -q "$part" /tmp/contents.txt || fail "Missing from the APK: $part"
           done
           {

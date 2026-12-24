@@ -14,15 +14,17 @@ second = Color(0.1569, 0.1451, 0.1373, 1)
 accent = Color(0.9216, 0.8392, 0.9216, 1)
 metal = Color(0.6588, 0.7529, 0.4392, 1)
 hair = PackedStringArray("cap", "bangs", "short")
-outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "top_hat")
+outfit = PackedStringArray("coat", "vest", "trousers", "utility_belt", "cuffed_boots", "gloves", "top_hat", "holsters", "epaulettes")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"reeve_sphagna"
 display_name = "Reeve Sphagna"
-title = "Tax Collector"
-bio = "Collects a tenth of everything. Including breath."
+title = "Collector of the Tenth Breath"
+bio = "She takes a tenth of everything, breath included. Her ledger goes back to before the peat had bodies in it. There is a line for the sun, and next to it, in red ink: outstanding."
+art = "Interest Due"
+ultimate_title = "Final Notice"
 chapter = 7
 faction = "The Peat Barony"
 role = 1

@@ -14,15 +14,17 @@ second = Color(0.1098, 0.1451, 0.2196, 1)
 accent = Color(0.8784, 1, 0.9216, 1)
 metal = Color(1, 0.5412, 0.2902, 1)
 hair = PackedStringArray("cap", "sweep", "ponytail")
-outfit = PackedStringArray("armor", "coat", "trousers", "pauldrons", "boots", "gloves", "cape")
+outfit = PackedStringArray("armor", "coat", "trousers", "crest_pauldron", "cuffed_boots", "gloves", "cape", "epaulettes", "thigh_straps", "tabard")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"marshal_kestra_vane"
 display_name = "Marshal Kestra Vane"
-title = "Commander of the Kite Regiment"
-bio = "Won every war she started, which was all of them."
+title = "Marshal of the Broken Sky"
+bio = "She has won every war she started, and she started all of them. Now she wants the Jade Gate, because it is the last fortress still standing. Mulan returns her letters unopened."
+art = "Crosswind Doctrine"
+ultimate_title = "War Without Ground"
 chapter = 8
 faction = "The Kite Regiment"
 role = 2

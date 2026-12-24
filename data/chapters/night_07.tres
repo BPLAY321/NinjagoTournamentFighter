@@ -6,7 +6,7 @@
 script = ExtResource("1")
 number = 7
 title = "The Peat Barony"
-blurb = "Wipe your feet. It will not help."
+blurb = "The blight came here as a gift. The house is still sinking."
 saga = 0
 backdrop = 6
 floor_sides = 6

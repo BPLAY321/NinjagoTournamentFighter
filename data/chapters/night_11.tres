@@ -6,7 +6,7 @@
 script = ExtResource("1")
 number = 11
 title = "The Fungal Parliament"
-blurb = "All in favour, swing."
+blurb = "Where a tale dies, the Parliament grows. All in favour, swing."
 saga = 0
 backdrop = 10
 floor_sides = 32

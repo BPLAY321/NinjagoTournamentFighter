@@ -74,7 +74,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 20
 
 [node name="Detail" type="PanelContainer" parent="Safe/Page/Body"]
-custom_minimum_size = Vector2(330, 0)
+custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
 theme_type_variation = &"NightPanel"
 
@@ -135,7 +135,7 @@ theme_override_constants/separation = 8
 
 [node name="SuitPrevious" type="Button" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 46)
+custom_minimum_size = Vector2(52, 44)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 text = "<"
@@ -146,7 +146,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HudText"
 theme_override_constants/line_spacing = -4
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "Everyday Robe"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -154,14 +154,14 @@ autowrap_mode = 3
 
 [node name="SuitNext" type="Button" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 46)
+custom_minimum_size = Vector2(52, 44)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 text = ">"
 
 [node name="Action" type="Button" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 text = "Choose"
 

@@ -20,8 +20,9 @@ const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4
 const LAYER_PROP := 8
 
-@onready var rig: FighterRig = $Rig
-@onready var body_shape: CollisionShape3D = $Shape
+# Foes of the Abyssal Swarm are Fighters without a body of their own.
+@onready var rig: FighterRig = get_node_or_null("Rig")
+@onready var body_shape: CollisionShape3D = get_node_or_null("Shape")
 
 var arena: Arena
 var data: CharacterData
@@ -192,7 +193,7 @@ func _apply_motion(delta: float) -> void:
 		velocity.y = maxf(velocity.y - GRAVITY * delta, -40.0) if not is_on_floor() or velocity.y > 0.0 else -0.5
 	move_and_slide()
 	var flat := Vector2(global_position.x, global_position.z)
-	var limit := Arena.RADIUS - 0.6
+	var limit := arena.radius - 0.6
 	if flat.length() > limit:
 		flat = flat.normalized() * limit
 		global_position.x = flat.x
@@ -317,7 +318,11 @@ func _strike(along: float) -> void:
 
 func _girth_of(target: Node3D) -> float:
 	var other := target as Fighter
-	return 0.42 * other.data.scale * other.data.girth() if other != null else 0.5
+	return other.body_radius() if other != null else 0.5
+
+
+func body_radius() -> float:
+	return 0.42 * data.scale * data.girth()
 
 
 ## A fist driven into the floor: a ring, dust and a crack of light.

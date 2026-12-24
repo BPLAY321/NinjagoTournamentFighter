@@ -14,15 +14,17 @@ second = Color(0.1137, 0.1255, 0.2, 1)
 accent = Color(0.8588, 0.9216, 1, 1)
 metal = Color(1, 0.4784, 0.4157, 1)
 hair = PackedStringArray("cap", "crest")
-outfit = PackedStringArray("vest", "trousers", "belt", "boots", "gloves", "scarf", "visor")
+outfit = PackedStringArray("vest", "trousers", "belt", "boots", "gloves", "scarf", "visor", "coat_tails")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"netcutter_io"
 display_name = "Netcutter Io"
-title = "Line Runner"
-bio = "Cuts the nets, keeps the comets, sends flowers."
+title = "Pirate of the Comet Lanes"
+bio = "She cuts the nets, keeps the comets and sends flowers. The Harbourmistress has hanged her twice. Io smuggles fallen starlight to the Tower Wardens, at a price that is almost fair."
+art = "Cut and Run"
+ultimate_title = "Nets of Lightning"
 chapter = 14
 faction = "The Comet Fleet"
 role = 1

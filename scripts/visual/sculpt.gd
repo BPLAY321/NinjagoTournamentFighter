@@ -1,12 +1,23 @@
 class_name Sculpt
 extends RefCounted
-## Builds one smooth mesh out of lofts, hair locks, plates and painted decals. Colour, finish,
-## outline width and bone weights are stored per vertex, so a whole fighter is a single surface.
+## Builds one smooth mesh out of lofts, hair blades, plates and badges. Colour, finish, outline
+## width, weave and bone weights are stored per vertex, so a whole fighter is a single surface.
+##   UV2      where the vertex sits on its weave: round the garment, and up from the hem
+##   CUSTOM0  R weave number   G 1 when the weave must not repeat upwards
 
 const CLOTH := 0.0
 const SKIN := 0.25
 const HAIR := 0.5
 const METAL := 1.0
+
+## Slices of assets/fabrics/weaves.png, in order. AUTO picks one that suits the finish.
+enum Weave { AUTO = -1, PLAIN, WOVEN, HEM, BROCADE, LEATHER, PLATE, KNIT, PLEAT, LACE, SCALES, FUR, STRANDS, QUILT, CLOCKWORK, STRIPE, BOOT }
+## Badges start here; the slice of assets/fabrics/emblems.png is the rest.
+const EMBLEM := 32
+## Weaves that belong to the hem: drawn once, then plain cloth to the top.
+const ONCE: Array[int] = [Weave.HEM, Weave.BROCADE, Weave.PLEAT, Weave.LACE, Weave.STRIPE]
+## Weaves stretched over the whole height of the piece.
+const FITTED: Array[int] = [Weave.PLATE, Weave.LEATHER, Weave.STRANDS, Weave.BOOT]
 
 static var _toon: ShaderMaterial
 static var _outline: ShaderMaterial
@@ -19,6 +30,14 @@ var end_color := Color.WHITE
 var finish := CLOTH
 var glow := 0.0
 var outline := 1.0
+var weave: int = Weave.AUTO
+## Metres one repeat of the weave covers.
+var tile := 0.30
+## Shifts and mirrors the weave round the garment: -1 turns it over for the left side.
+var hand := 1.0
+## Muscles, busts and shoulder blades: [degrees round from the front, height, radius, how far out].
+## Every loft made at home() bulges over them, so clothes follow the body underneath.
+var relief: Array = []
 
 var _skinned: bool = false
 var _bone_a: int = 0
@@ -26,12 +45,15 @@ var _bone_b: int = 0
 var _blend_from: float = 0.0
 var _blend_to: float = 1.0
 var _skirt_bones: PackedInt32Array = PackedInt32Array()
+var _chain: PackedInt32Array = PackedInt32Array()
 
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _tangents := PackedFloat32Array()
 var _colors := PackedColorArray()
 var _uvs := PackedVector2Array()
+var _weave_uvs := PackedVector2Array()
+var _notes := PackedByteArray()
 var _indices := PackedInt32Array()
 var _bones := PackedInt32Array()
 var _weights := PackedFloat32Array()
@@ -50,6 +72,8 @@ static func toon() -> ShaderMaterial:
 	if _toon == null:
 		_toon = ShaderMaterial.new()
 		_toon.shader = preload("res://shaders/anime_toon.gdshader")
+		_toon.set_shader_parameter("weaves", load("res://assets/fabrics/weaves.png"))
+		_toon.set_shader_parameter("emblems", load("res://assets/fabrics/emblems.png"))
 		_outline = ShaderMaterial.new()
 		_outline.shader = preload("res://shaders/anime_outline.gdshader")
 		_outline.render_priority = -1
@@ -65,6 +89,15 @@ func paint(p_color: Color, p_finish: float = CLOTH, p_glow: float = 0.0, p_outli
 	finish = p_finish
 	glow = p_glow
 	outline = p_outline
+	weave = Weave.AUTO
+	tile = 0.30
+	return self
+
+
+## Lays a weave over whatever is added next. paint() and blend() reset it.
+func cloth(p_weave: int, metres: float = 0.30) -> Sculpt:
+	weave = p_weave
+	tile = metres
 	return self
 
 
@@ -79,6 +112,7 @@ func bind(bone: int) -> Sculpt:
 	_bone_a = bone
 	_bone_b = bone
 	_skirt_bones = PackedInt32Array()
+	_chain = PackedInt32Array()
 	return self
 
 
@@ -89,6 +123,7 @@ func bend(a: int, b: int, from: float, to: float) -> Sculpt:
 	_blend_from = from
 	_blend_to = to
 	_skirt_bones = PackedInt32Array()
+	_chain = PackedInt32Array()
 	return self
 
 
@@ -98,6 +133,15 @@ func drape(a: int, four: PackedInt32Array, from: float, to: float) -> Sculpt:
 	_blend_from = from
 	_blend_to = to
 	_skirt_bones = four
+	_chain = PackedInt32Array()
+	return self
+
+
+## Hang along the length of the shape itself: its root follows the first bone, its tip the last.
+## For hair, tails, ribbons and coat-tails.
+func along(bones: Array) -> Sculpt:
+	_chain = PackedInt32Array(bones)
+	_skirt_bones = PackedInt32Array()
 	return self
 
 
@@ -114,7 +158,8 @@ func home() -> Sculpt:
 
 # --- Shapes ------------------------------------------------------------------
 
-## Rings stacked along Y. Each ring is [y, half width, half depth, z offset (optional)].
+## Rings stacked along Y. Each ring is [y, half width, half depth, z offset, depth behind], the
+## last two optional: a calf is deeper behind than in front.
 ## `corner` above 2 squares the cross-section off; `pleats` adds folds that deepen downwards.
 ## The rings are only a guide: a smooth curve is drawn through them.
 func loft(guide: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, depth: float = 0.0, capped: bool = true) -> void:
@@ -128,9 +173,11 @@ func loft(guide: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, d
 	var low: float = rings[0][0]
 	var tall: float = maxf(0.0001, absf(float(rings[-1][0]) - low))
 	var grid: Array[PackedVector3Array] = []
+	var bulging := not relief.is_empty() and place == Transform3D.IDENTITY
 	for r in rings.size():
 		var ring: Array = rings[r]
 		var shift: float = ring[3] if ring.size() > 3 else 0.0
+		var behind: float = ring[4] if ring.size() > 4 else ring[2]
 		var row := PackedVector3Array()
 		var fold := depth * (1.0 - absf(float(ring[0]) - low) / tall)
 		for s in sides:
@@ -141,9 +188,21 @@ func loft(guide: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, d
 				sx = signf(sx) * pow(absf(sx), 2.0 / corner)
 				cz = signf(cz) * pow(absf(cz), 2.0 / corner)
 			var swell := 1.0 + fold * cos(angle * pleats) if pleats > 0 else 1.0
-			row.append(Vector3(sx * ring[1] * swell, ring[0], shift - cz * ring[2] * swell))
+			if bulging:
+				swell += _bulge(rad_to_deg(angle), ring[0], ring[1])
+			row.append(Vector3(sx * ring[1] * swell, ring[0], shift - cz * (ring[2] if cz > 0.0 else behind) * swell))
 		grid.append(row)
 	surface(grid, true, capped, capped)
+
+
+func _bulge(degrees: float, y: float, wide: float) -> float:
+	var out := 0.0
+	for bump: Array in relief:
+		var across := deg_to_rad(wrapf(degrees - float(bump[0]), -180.0, 180.0)) * wide
+		var far := (across * across + pow(y - float(bump[1]), 2.0)) / pow(bump[2], 2.0)
+		if far < 5.0:
+			out += float(bump[3]) / maxf(wide, 0.05) * exp(-far * 1.4)
+	return out
 
 
 ## Adds rings where the guide rings are far apart, on a curve that never overshoots them.
@@ -165,15 +224,21 @@ static func _refine(guide: Array) -> Array:
 		for step in range(1, steps):
 			var t := float(step) / steps
 			var ring: Array = [lerpf(here[0], next[0], t)]
-			for k in range(1, 4):
-				var a: float = here[k] if here.size() > k else 0.0
-				var b: float = next[k] if next.size() > k else 0.0
-				var from: float = before[k] if before.size() > k else 0.0
-				var to: float = after[k] if after.size() > k else 0.0
+			for k in range(1, 5):
+				var a := _measure(here, k)
+				var b := _measure(next, k)
+				var from := _measure(before, k)
+				var to := _measure(after, k)
 				ring.append(clampf(cubic_interpolate(a, b, from, to, t), minf(a, b), maxf(a, b)))
 			out.append(ring)
 	out.append(guide[last])
 	return out
+
+
+static func _measure(ring: Array, k: int) -> float:
+	if ring.size() > k:
+		return ring[k]
+	return ring[2] if k == 4 else 0.0
 
 
 ## A loft along Z instead of Y. Rings are [z, half width, half height].
@@ -209,27 +274,32 @@ func tube(points: Array, radii: Array, sides: int = 8, flat: float = 1.0, up: Ve
 	surface(grid, true, true, true)
 
 
-## One pointed lock of hair through `points`, lying flat against direction `out`.
-func lock(points: Array, width: float, thickness: float = 0.45, out: Vector3 = Vector3.FORWARD, blunt: float = 0.0) -> void:
-	var path := smooth_path(points, 7)
+## One pointed blade of hair through `points`, lying flat against direction `out`. The outside has
+## a raised ridge, so every blade catches its own line of light.
+func lock(points: Array, width: float, thickness: float = 0.45, out: Vector3 = Vector3.FORWARD, blunt: float = 0.0, steps: int = 8) -> void:
+	var path := smooth_path(points, steps)
 	var grid: Array[PackedVector3Array] = []
 	var last := path.size() - 1
 	for i in path.size():
 		var t := float(i) / last
-		var along := (path[mini(last, i + 1)] - path[maxi(0, i - 1)]).normalized()
-		var side := along.cross(out)
+		var along_path := (path[mini(last, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var side := along_path.cross(out)
 		if side.length_squared() < 0.001:
-			side = along.cross(Vector3.RIGHT)
+			side = along_path.cross(Vector3.RIGHT)
 		side = side.normalized()
-		var top := side.cross(along).normalized()
-		# Swells a little below the root, then tapers to a point.
-		var swell := width * (0.62 + 0.38 * sin(minf(t * 2.2, 1.0) * PI * 0.5)) * pow(1.0 - t * (1.0 - blunt), 0.72)
+		var top := side.cross(along_path).normalized()
+		if top.dot(out) < 0.0:
+			top = -top
+		# Swells below the root, stays full, then narrows quickly to a point.
+		var swell := width * (0.58 + 0.42 * sin(minf(t * 2.0, 1.0) * PI * 0.5)) * pow(1.0 - pow(t, 1.35) * (1.0 - blunt), 0.80)
 		var row := PackedVector3Array()
-		for s in 6:
-			var angle := TAU * s / 6.0
-			row.append(path[i] + side * sin(angle) * swell + top * cos(angle) * swell * thickness)
+		for corner: Vector2 in _BLADE:
+			row.append(path[i] + side * corner.x * swell + top * corner.y * swell * thickness)
 		grid.append(row)
 	surface(grid, true, true, blunt > 0.0)
+
+
+const _BLADE: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.52, 0.72), Vector2(0.0, 1.10), Vector2(-0.52, 0.72), Vector2(-1.0, 0.0), Vector2(0.0, -0.45)]
 
 
 ## Ellipsoid.
@@ -264,6 +334,12 @@ func surface(grid: Array[PackedVector3Array], wrap: bool, cap_start: bool, cap_e
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var shades := PackedFloat32Array()
+	var spots := PackedVector2Array()
+	var pattern := _pattern()
+	var climb := _climb(grid)
+	var around := _around(grid, wrap)
+	# A closed shape needs its first column twice: the weave starts and ends there.
+	var stride := columns + 1 if wrap else columns
 	for r in rows:
 		var above := grid[mini(rows - 1, r + 1)]
 		var below := grid[maxi(0, r - 1)]
@@ -273,7 +349,8 @@ func surface(grid: Array[PackedVector3Array], wrap: bool, cap_start: bool, cap_e
 			for point in row:
 				middle += point
 			middle /= columns
-		for c in columns:
+		for k in stride:
+			var c := k % columns
 			var right: Vector3 = row[(c + 1) % columns] if wrap else row[mini(columns - 1, c + 1)]
 			var left: Vector3 = row[posmod(c - 1, columns)] if wrap else row[maxi(0, c - 1)]
 			var normal := (above[c] - below[c]).cross(right - left)
@@ -288,6 +365,7 @@ func surface(grid: Array[PackedVector3Array], wrap: bool, cap_start: bool, cap_e
 			points.append(row[c] + normal * lift)
 			normals.append(normal)
 			shades.append(float(r) / maxi(1, rows - 1))
+			spots.append(Vector2(around * k / maxf(1.0, stride - 1.0) * hand, climb[r]))
 	# Closed shapes always face outwards, whichever way their path runs.
 	var inside_out := false
 	if wrap:
@@ -298,7 +376,7 @@ func surface(grid: Array[PackedVector3Array], wrap: bool, cap_start: bool, cap_e
 				middle += point
 			middle /= columns
 			for c in columns:
-				facing += (grid[r][c] - middle).dot(normals[r * columns + c])
+				facing += (grid[r][c] - middle).dot(normals[r * stride + c])
 		inside_out = facing < 0.0
 	if inside_out:
 		for i in normals.size():
@@ -307,17 +385,61 @@ func surface(grid: Array[PackedVector3Array], wrap: bool, cap_start: bool, cap_e
 	var spans := columns if wrap else columns - 1
 	for r in rows - 1:
 		for c in spans:
-			var a := r * columns + c
-			var b := r * columns + (c + 1) % columns
+			var a := r * stride + c
+			var b := a + 1
 			if inside_out:
-				triangles.append_array([a, a + columns, b, b, a + columns, b + columns])
+				triangles.append_array([a, a + stride, b, b, a + stride, b + stride])
 			else:
-				triangles.append_array([a, b, a + columns, b, b + columns, a + columns])
-	_add(points, normals, normals, triangles, shades)
+				triangles.append_array([a, b, a + stride, b, b + stride, a + stride])
+	_add(points, normals, normals, triangles, shades, spots, pattern)
 	if cap_start:
 		_cap(grid[0], grid[mini(1, rows - 1)], not inside_out, 0.0)
 	if cap_end:
 		_cap(grid[rows - 1], grid[maxi(0, rows - 2)], inside_out, 1.0)
+
+
+func _pattern() -> int:
+	if weave != Weave.AUTO:
+		return weave
+	if finish == METAL:
+		return Weave.PLAIN
+	if finish == HAIR:
+		return Weave.STRANDS
+	return Weave.WOVEN if finish == CLOTH and glow <= 0.0 else Weave.PLAIN
+
+
+## How far up the weave each row lies, measured from the lower end of the shape.
+func _climb(grid: Array[PackedVector3Array]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var far := 0.0
+	var probe := grid[0].size() / 3
+	for r in grid.size():
+		if r > 0:
+			far += (grid[r][0].distance_to(grid[r - 1][0]) + grid[r][probe].distance_to(grid[r - 1][probe])) * 0.5
+		out.append(far)
+	var scale := 1.0 / maxf(far, 0.0001) if _pattern() in FITTED else 1.0 / tile
+	var hangs := (place * grid[0][0]).y > (place * grid[-1][0]).y
+	for r in out.size():
+		out[r] = (far - out[r] if hangs else out[r]) * scale
+	return out
+
+
+## Whole repeats round the widest row.
+func _around(grid: Array[PackedVector3Array], wrap: bool) -> float:
+	var pattern := _pattern()
+	if pattern == Weave.PLAIN:
+		return 0.0
+	var longest := 0.0
+	for r in range(0, grid.size(), maxi(1, grid.size() / 4)):
+		var row := grid[r]
+		var length := 0.0
+		for c in range(1, row.size()):
+			length += row[c].distance_to(row[c - 1])
+		longest = maxf(longest, length)
+	if pattern == Weave.STRANDS:
+		return maxf(0.35, longest / 0.45)
+	var repeats := longest / (tile if not pattern in FITTED else 0.28)
+	return maxf(1.0, roundf(repeats)) if wrap else repeats
 
 
 func _cap(ring: PackedVector3Array, inner: PackedVector3Array, clockwise: bool, shade: float) -> void:
@@ -476,33 +598,67 @@ func patch(center: Vector3, rim: PackedVector3Array, normal: Vector3, top: Color
 
 # --- Assembly ----------------------------------------------------------------
 
-func _add(points: PackedVector3Array, normals: PackedVector3Array, outward: PackedVector3Array, triangles: PackedInt32Array, shades: PackedFloat32Array) -> void:
+func _add(points: PackedVector3Array, normals: PackedVector3Array, outward: PackedVector3Array, triangles: PackedInt32Array, shades: PackedFloat32Array, spots: PackedVector2Array = PackedVector2Array(), pattern: int = 0) -> void:
 	var first := _vertices.size()
-	var placed := place * points
-	var turn := place.basis.inverse().transposed()
+	var count := points.size()
+	var placed := place * points if place != Transform3D.IDENTITY else points
 	_vertices.append_array(placed)
 	var a := color
 	var b := end_color
 	a.a = clampf(outline, 0.0, 1.0)
 	b.a = a.a
-	var plain := shades.is_empty() or color == end_color
-	var uv := Vector2(finish, glow)
-	for i in placed.size():
-		_normals.append((turn * normals[i]).normalized())
-		var o := (turn * outward[i]).normalized()
-		_tangents.append(o.x)
-		_tangents.append(o.y)
-		_tangents.append(o.z)
-		_tangents.append(1.0)
-		_colors.append(a if plain else a.lerp(b, shades[i]))
-		_uvs.append(uv)
+	if place == Transform3D.IDENTITY:
+		_normals.append_array(normals)
+	else:
+		var turn := place.basis.inverse().transposed()
+		for normal in normals:
+			_normals.append((turn * normal).normalized())
+	var same := outward == normals
+	var turned := place.basis.inverse().transposed()
+	_tangents.resize((first + count) * 4)
+	var at := first * 4
+	for i in count:
+		var o := _normals[first + i] if same else (turned * outward[i]).normalized()
+		_tangents[at] = o.x
+		_tangents[at + 1] = o.y
+		_tangents[at + 2] = o.z
+		_tangents[at + 3] = 1.0
+		at += 4
+	if shades.is_empty() or color == end_color:
+		var tones := PackedColorArray()
+		tones.resize(count)
+		tones.fill(a)
+		_colors.append_array(tones)
+	else:
+		for shade in shades:
+			_colors.append(a.lerp(b, shade))
+	var flat := PackedVector2Array()
+	flat.resize(count)
+	flat.fill(Vector2(finish, glow))
+	_uvs.append_array(flat)
+	var once := 255 if pattern in ONCE or pattern >= EMBLEM else 0
+	var notes := PackedInt32Array()
+	notes.resize(count)
+	notes.fill(pattern | (once << 8))
+	_notes.append_array(notes.to_byte_array())
+	if spots.is_empty():
+		spots.resize(placed.size())
+	_weave_uvs.append_array(spots)
 	for index in triangles:
 		_indices.append(first + index)
 	if _skinned:
-		_weigh(placed)
+		_weigh(placed, shades)
 
 
-func _weigh(placed: PackedVector3Array) -> void:
+func _weigh(placed: PackedVector3Array, shades: PackedFloat32Array) -> void:
+	if not _chain.is_empty():
+		var links := _chain.size() - 1
+		for i in placed.size():
+			var at := smoothstep(0.08, 1.0, shades[i] if i < shades.size() else 0.0) * links
+			var one := mini(int(at), links - 1)
+			_bones.append_array([_chain[one], _chain[one + 1], 0, 0])
+			_weights.append_array([1.0 - (at - one), at - one, 0.0, 0.0])
+		return
 	if not _skirt_bones.is_empty():
 		for point in placed:
 			var swing := clampf(inverse_lerp(_blend_from, _blend_to, point.y), 0.0, 1.0)
@@ -531,6 +687,22 @@ func vertex_count() -> int:
 	return _vertices.size()
 
 
+## Changes the proportions of everything added so far. Legs between the ankle and the hip grow by
+## `legs`, and whatever hangs from `head_bones` shrinks towards `pivot` and moves up by `neck`.
+func reshape(ankle: float, hip: float, legs: float, head_bones: PackedInt32Array, pivot: Vector3, head: float, neck: float) -> void:
+	var lift := (hip - ankle) * (legs - 1.0)
+	for i in _vertices.size():
+		var p := _vertices[i]
+		var body := Vector3(p.x, p.y + clampf(p.y - ankle, 0.0, hip - ankle) * (legs - 1.0), p.z)
+		var share := 0.0
+		for k in 3:
+			if _weights[i * 4 + k] > 0.0 and head_bones.has(_bones[i * 4 + k]):
+				share += _weights[i * 4 + k]
+		if share > 0.0:
+			body = body.lerp(pivot + (p - pivot) * head + Vector3(0, lift + neck, 0), share)
+		_vertices[i] = body
+
+
 func bake() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if _vertices.is_empty():
@@ -542,11 +714,13 @@ func bake() -> ArrayMesh:
 	arrays[Mesh.ARRAY_TANGENT] = _tangents
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = _weave_uvs
+	arrays[Mesh.ARRAY_CUSTOM0] = _notes
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	if _skinned:
 		arrays[Mesh.ARRAY_BONES] = _bones
 		arrays[Mesh.ARRAY_WEIGHTS] = _weights
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh.surface_set_material(0, toon())
 	return mesh
 

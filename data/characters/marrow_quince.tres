@@ -14,15 +14,17 @@ second = Color(0.1412, 0.1882, 0.149, 1)
 accent = Color(0.9176, 0.9608, 0.7569, 1)
 metal = Color(0.7882, 0.4824, 0.2275, 1)
 hair = PackedStringArray("cap", "sweep", "short")
-outfit = PackedStringArray("vest", "trousers", "belt", "boots", "gloves", "straw_hat")
+outfit = PackedStringArray("vest", "trousers", "utility_belt", "boots", "gloves", "straw_hat")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"marrow_quince"
 display_name = "Marrow Quince"
-title = "Orchard Runaway"
-bio = "Grew up pruning iron trees. Knows exactly where to cut."
+title = "Runaway of the Iron Orchard"
+bio = "Raised among iron trees to cut living things into useful shapes. She ran the day the Grafters asked for her hands. Now she prunes them, branch by branch, and leaves the roots for last."
+art = "Pruning Season"
+ultimate_title = "Windfall"
 chapter = 2
 faction = "The Wickfolk"
 role = 0

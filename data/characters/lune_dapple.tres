@@ -14,15 +14,17 @@ second = Color(0.2039, 0.1647, 0.2667, 1)
 accent = Color(0.9608, 0.9373, 1, 1)
 metal = Color(0.9686, 0.8431, 0.6902, 1)
 hair = PackedStringArray("cap", "bangs", "braid")
-outfit = PackedStringArray("tunic", "sleeves", "skirt", "sash", "boots", "gloves", "flower")
+outfit = PackedStringArray("tunic", "sleeves", "skirt", "sash", "cuffed_boots", "gloves", "flower", "thigh_straps")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"lune_dapple"
 display_name = "Lune Dapple"
-title = "Choir Defector"
-bio = "Sang alto until she realised what the hymn was for."
+title = "The Choir's Lost Voice"
+bio = "She sang alto for the Moth Choir until she understood what the hymn was for. She left with a bow and one captured lamp. Every arrow she looses is a note they can never sing again."
+art = "Silver Descant"
+ultimate_title = "Come, Little Lights"
 chapter = 6
 faction = "The Wickfolk"
 role = 0

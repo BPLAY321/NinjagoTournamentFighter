@@ -325,17 +325,20 @@ func make_claws(_side: float) -> void:
 
 func make_gauntlets(side: float) -> void:
 	s.paint(main, Sculpt.METAL)
-	s.loft_z([[-0.20, 0.085, 0.080], [-0.05, 0.072, 0.068], [0.02, 0.088, 0.082], [0.14, 0.094, 0.086]], 8)
+	s.cloth(Sculpt.Weave.PLATE)
+	s.loft_z([[-0.128, 0.066, 0.050], [-0.115, 0.082, 0.066], [-0.05, 0.074, 0.068], [0.02, 0.088, 0.082], [0.14, 0.094, 0.086]], 18)
 	_gold()
-	s.loft_z([[-0.215, 0.094, 0.088], [-0.18, 0.094, 0.088]], 8)
+	s.loft_z([[-0.118, 0.086, 0.068], [-0.102, 0.092, 0.076], [-0.086, 0.082, 0.070]], 18)
+	s.loft_z([[0.10, 0.094, 0.087], [0.12, 0.101, 0.093], [0.14, 0.095, 0.087]], 18)
 	# Armoured fingers curled into a fist, a stud on every knuckle and the thumb across the front.
 	s.paint(DARK, Sculpt.METAL)
 	for i in 4:
-		s.box(Vector3(0.040, 0.112, 0.056), Vector3((i - 1.5) * 0.045, -0.008, -0.162), Vector3.ZERO, 0.82)
-	s.box(Vector3(0.108, 0.036, 0.040), Vector3(-0.022 * side, -0.050, -0.196), Vector3(0, 0, 12 * side), 0.8)
+		s.ball(Vector3((i - 1.5) * 0.041, 0.022, -0.158), Vector3(0.023, 0.036, 0.040), 10, 7)
+		s.ball(Vector3((i - 1.5) * 0.040, -0.026, -0.166), Vector3(0.022, 0.034, 0.030), 10, 7)
+	s.tube([Vector3(-0.082 * side, -0.020, -0.120), Vector3(-0.066 * side, -0.046, -0.176), Vector3(0.006 * side, -0.052, -0.194)], [0.020, 0.022, 0.016], 8)
 	_gold()
 	for i in 4:
-		s.box(Vector3(0.032, 0.034, 0.040), Vector3((i - 1.5) * 0.045, 0.046, -0.180), Vector3.ZERO, 0.6)
+		s.ball(Vector3((i - 1.5) * 0.041, 0.040, -0.184), Vector3(0.017, 0.017, 0.017), 8, 5)
 	_lit(1.0)
 	s.box(Vector3(0.090, 0.018, 0.075), Vector3(0, 0.084, -0.035))
 	_steel()
@@ -344,8 +347,8 @@ func make_gauntlets(side: float) -> void:
 
 ## Fur-cuffed vambraces with three hooked talons that burn along their edges.
 func make_beast_claws(side: float) -> void:
-	s.paint(main.darkened(0.15), Sculpt.METAL)
-	s.loft_z([[-0.22, 0.078, 0.074], [-0.10, 0.070, 0.066], [0.00, 0.086, 0.080], [0.13, 0.102, 0.094]], 12)
+	s.paint(main.darkened(0.15), Sculpt.METAL).cloth(Sculpt.Weave.PLATE)
+	s.loft_z([[-0.140, 0.062, 0.046], [-0.125, 0.076, 0.062], [-0.08, 0.070, 0.066], [0.00, 0.086, 0.080], [0.13, 0.102, 0.094]], 18)
 	_gold()
 	s.loft_z([[-0.10, 0.076, 0.072], [-0.085, 0.082, 0.078], [-0.07, 0.076, 0.072]], 12)
 	s.loft_z([[0.02, 0.092, 0.086], [0.035, 0.098, 0.092], [0.05, 0.093, 0.087]], 12)
@@ -364,13 +367,14 @@ func make_beast_claws(side: float) -> void:
 	s.ball(Vector3(0, 0.082, -0.03), Vector3(0.024, 0.016, 0.030), 8, 5)
 	s.paint(DARK, Sculpt.METAL)
 	for i in 4:
-		s.ball(Vector3((i - 1.5) * 0.036, -0.020, -0.185), Vector3(0.020, 0.036, 0.030), 8, 5)
-	s.ball(Vector3(-0.056 * side, -0.036, -0.150), Vector3(0.020, 0.020, 0.040), 8, 5)
+		s.ball(Vector3((i - 1.5) * 0.037, 0.016, -0.166), Vector3(0.021, 0.034, 0.036), 10, 7)
+		s.ball(Vector3((i - 1.5) * 0.036, -0.028, -0.172), Vector3(0.020, 0.032, 0.028), 10, 7)
+	s.tube([Vector3(-0.076 * side, -0.020, -0.125), Vector3(-0.060 * side, -0.046, -0.180), Vector3(0.004 * side, -0.050, -0.196)], [0.018, 0.020, 0.015], 8)
 
 
 ## Brass cylinders with a ram that stands ready to fire, gears turning at the wrist.
 func make_piledrivers(side: float) -> void:
-	s.paint(main, Sculpt.METAL)
+	s.paint(main, Sculpt.METAL).cloth(Sculpt.Weave.CLOCKWORK, 0.24)
 	s.loft_z([[-0.12, 0.112, 0.112], [-0.10, 0.122, 0.122], [0.08, 0.122, 0.122], [0.13, 0.100, 0.100], [0.21, 0.084, 0.084]], 16)
 	_gold()
 	for z: float in [-0.10, 0.07]:

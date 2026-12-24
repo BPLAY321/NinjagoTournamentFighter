@@ -5,12 +5,15 @@ extends Fighter
 
 signal flare_changed(current: float, maximum: float)
 signal combo_changed(count: int)
+signal heavy_changed(ready: float)
 
 const FLARE_MAX := 100.0
 const BUFFER_TIME := 0.22
 const COMBO_WINDOW := 0.45
 const HIT_CHAIN_TIME := 2.2
 const LOCK_ON_RANGE := 4.6
+## Rest between two heavy attacks (s). A heavy is the finisher without the combo in front of it.
+const HEAVY_REST := 2.4
 ## How long a finisher freezes the action, per weapon type (s).
 const HITSTOP: Array[float] = [0.045, 0.060, 0.040, 0.035, 0.040, 0.055, 0.045, 0.050]
 
@@ -25,6 +28,7 @@ var _block_held: bool = false
 var _combo_left: float = 0.0
 var _chain_left: float = 0.0
 var _flare_multiplier: float = 1.0
+var _heavy_left: float = 0.0
 var _ultimate: UltimateMove
 var _marker: MeshInstance3D
 
@@ -77,7 +81,7 @@ func release(action: StringName) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	for action: StringName in [&"attack", &"jump", &"guard", &"flare"]:
+	for action: StringName in [&"attack", &"heavy", &"jump", &"guard", &"flare"]:
 		if event.is_action_pressed(action):
 			press(action)
 		elif event.is_action_released(action):
@@ -98,6 +102,9 @@ func _think(delta: float) -> void:
 		if _buffer[action] <= 0.0:
 			_buffer.erase(action)
 	_tick_chains(delta)
+	if _heavy_left > 0.0:
+		_heavy_left = maxf(0.0, _heavy_left - delta)
+		heavy_changed.emit(1.0 - _heavy_left / HEAVY_REST)
 	var stick := _touch_move + Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	wish_direction = Vector3(stick.x, 0, stick.y).limit_length(1.0)
 
@@ -109,8 +116,9 @@ func _think(delta: float) -> void:
 		State.IDLE:
 			_think_on_ground()
 		State.AIR:
-			if _wants(&"attack"):
+			if _wants(&"attack") or _wants(&"heavy"):
 				_use(&"attack")
+				_use(&"heavy")
 				start_slam()
 		State.ATTACK:
 			_think_in_attack()
@@ -120,6 +128,8 @@ func _think(delta: float) -> void:
 				rig.play(&"idle")
 			elif wish_direction.length() > 0.6 and can_dodge() and state_time > 0.15:
 				start_dodge(wish_direction)
+			elif _wants_heavy():
+				_begin_heavy()
 			elif _wants(&"attack"):
 				_begin_attack()
 
@@ -138,6 +148,8 @@ func _think_on_ground() -> void:
 	elif _wants(&"jump"):
 		_use(&"jump")
 		start_jump()
+	elif _wants_heavy():
+		_begin_heavy()
 	elif _wants(&"attack"):
 		_begin_attack()
 
@@ -152,6 +164,8 @@ func _think_in_attack() -> void:
 	elif _wants(&"jump"):
 		_use(&"jump")
 		start_jump()
+	elif _wants_heavy() and not is_finisher():
+		_begin_heavy()
 	elif _wants(&"attack") and state_time > _attack_length * 0.78:
 		_begin_attack()
 
@@ -163,6 +177,19 @@ func _begin_attack() -> void:
 	_aim_assist()
 	start_attack(step)
 	_combo_left = _attack_length + COMBO_WINDOW
+
+
+func _wants_heavy() -> bool:
+	return _heavy_left <= 0.0 and _wants(&"heavy")
+
+
+func _begin_heavy() -> void:
+	_use(&"heavy")
+	_heavy_left = HEAVY_REST
+	heavy_changed.emit(0.0)
+	_aim_assist()
+	start_attack(last_step())
+	_combo_left = 0.0
 
 
 func _attack_finished() -> void:

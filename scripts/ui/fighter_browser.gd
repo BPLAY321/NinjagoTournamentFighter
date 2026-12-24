@@ -4,6 +4,8 @@ extends TabContainer
 ## built the first time it is opened.
 
 signal picked(id: String)
+## The cards were laid out anew, so their focus neighbours have to be linked again.
+signal arranged
 
 const ICONS: Array[Texture2D] = [
 	preload("res://assets/ui/weapon_all.svg"), preload("res://assets/ui/weapon_blades.svg"),
@@ -96,3 +98,24 @@ func _fit_columns() -> void:
 	var columns := maxi(2, int((size.x - 44.0) / (FighterCard.SIZE.x + 10.0)))
 	for card in _cards:
 		(card.get_parent() as GridContainer).columns = columns
+	arranged.emit()
+
+
+## The cards of the open tab, in order.
+func open_cards() -> Array:
+	var page := get_current_tab_control()
+	return _cards.filter(func(card: FighterCard) -> bool: return page.is_ancestor_of(card))
+
+
+func open_columns() -> int:
+	var cards := open_cards()
+	return 1 if cards.is_empty() else ((cards[0] as FighterCard).get_parent() as GridContainer).columns
+
+
+## The card of the chosen fighter on the open tab, or the first one.
+func current_card() -> Control:
+	var cards := open_cards()
+	for card: FighterCard in cards:
+		if String(card.data.id) == chosen:
+			return card
+	return null if cards.is_empty() else cards[0]

@@ -71,13 +71,28 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Tournament"
 
-[node name="Endless" type="Button" parent="Safe/Columns/Menu"]
+[node name="Modes" type="HBoxContainer" parent="Safe/Columns/Menu"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Endless" type="Button" parent="Safe/Columns/Menu/Modes"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 text = "Endless Dojo"
+
+[node name="Swarm" type="Button" parent="Safe/Columns/Menu/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"QuietButton"
+theme_override_font_sizes/font_size = 24
+text = "Abyssal Swarm"
 
 [node name="Row" type="HBoxContainer" parent="Safe/Columns/Menu"]
 layout_mode = 2

@@ -13,6 +13,10 @@ static func wire(root: Node) -> void:
 			button.set_meta(_WIRED, true)
 			button.mouse_entered.connect(_hover.bind(button))
 			button.mouse_exited.connect(_scale.bind(button, 1.0, 0.16))
+			button.focus_entered.connect(func() -> void:
+				if GamepadManager.wants_focus():
+					_scale(button, 1.02, 0.12))
+			button.focus_exited.connect(_scale.bind(button, 1.0, 0.16))
 			button.button_down.connect(_scale.bind(button, 0.955, 0.06))
 			button.button_up.connect(_scale.bind(button, 1.0, 0.22))
 
@@ -28,7 +32,8 @@ static func _scale(button: BaseButton, amount: float, seconds: float) -> void:
 	if not button.is_inside_tree():
 		return
 	button.pivot_offset = button.size * 0.5
-	var running: Variant = button.get_meta(&"ui_tween", null)
+	# get_meta() reports an error for a missing key when the fallback is null.
+	var running: Variant = button.get_meta(&"ui_tween") if button.has_meta(&"ui_tween") else null
 	if running is Tween and (running as Tween).is_valid():
 		(running as Tween).kill()
 	var tween := button.create_tween()

@@ -9,6 +9,7 @@ extends Control
 @onready var _reset: Button = %Reset
 
 var _sure: bool = false
+var _swap: CheckButton
 
 
 func _ready() -> void:
@@ -19,6 +20,18 @@ func _ready() -> void:
 	_vibration.toggled.connect(func(on: bool) -> void: Save.set_setting("vibration", on))
 	_quality.toggled.connect(_on_quality)
 	_reset.pressed.connect(_on_reset)
+	_swap = CheckButton.new()
+	_swap.name = "SwapConfirm"
+	_swap.text = "Swap confirm and cancel"
+	_swap.custom_minimum_size = _quality.custom_minimum_size
+	_swap.toggled.connect(func(on: bool) -> void:
+		Save.set_setting("swap_confirm", on)
+		GamepadManager.apply_confirm()
+		GamepadManager.device_changed.emit(GamepadManager.device))
+	_quality.add_sibling(_swap)
+	_reset.get_parent().add_sibling(PromptBar.make([[&"ui_accept", "Select"], [&"ui_cancel", "Back"]]))
+	# Only a pad has two buttons that could be swapped.
+	GamepadManager.device_changed.connect(func(_device: int) -> void: _link_focus())
 	%Close.pressed.connect(close)
 
 
@@ -29,7 +42,10 @@ func open() -> void:
 	_sfx.set_value_no_signal(Save.settings["sfx"])
 	_vibration.set_pressed_no_signal(Save.settings["vibration"])
 	_quality.set_pressed_no_signal(Save.settings["high_quality"])
+	_swap.set_pressed_no_signal(Save.settings["swap_confirm"])
 	show()
+	_link_focus()
+	GamepadManager.open_scope(self, func() -> Control: return _music, true)
 	AudioManager.play(&"open")
 	UiMotion.wire(self)
 	modulate.a = 0.0
@@ -40,6 +56,12 @@ func close() -> void:
 	Save.save_game()
 	AudioManager.play(&"back")
 	hide()
+	GamepadManager.close_scope(self)
+
+
+func _link_focus() -> void:
+	_swap.visible = GamepadManager.is_pad()
+	UiFocus.rows([find_child("Languages").get_children(), [_music], [_sfx], [_vibration], [_quality], [_swap], [_reset, %Close]])
 
 
 func _on_volume(value: float, key: String) -> void:

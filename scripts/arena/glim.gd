@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 		_velocity.x *= 0.6
 		_velocity.z *= 0.6
 	var flat := Vector2(global_position.x, global_position.z)
-	if flat.length() > Arena.RADIUS - 0.8:
-		flat = flat.normalized() * (Arena.RADIUS - 0.8)
+	if flat.length() > arena.radius - 0.8:
+		flat = flat.normalized() * (arena.radius - 0.8)
 		global_position.x = flat.x
 		global_position.z = flat.y

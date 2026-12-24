@@ -56,17 +56,13 @@ const MODELS: Dictionary = {
 	&"lance": [WeaponType.SPEAR, "Dragon Lance"],
 	&"spear": [WeaponType.SPEAR, "Winged Spear"],
 }
-const ULTIMATE_NAMES: Array[String] = [
-	"Wisp Carousel", "Kettledrum", "Threadneedle", "Lighthouse",
-	"Falling Festival", "Paper Wyrm", "Bright Out", "Moth to Flame",
-]
 const ULTIMATE_TEXT: Array[String] = [
-	"Six wisps orbit you, scorching everything they touch.",
-	"Leap, then hammer the ground for three shockwaves.",
+	"Six wisps orbit you and scorch everything they touch.",
+	"Leap, then strike the ground for three shockwaves.",
 	"Blink from foe to foe, striking each in turn.",
-	"Pour your flame into one long, steerable beam.",
-	"Burning lanterns fall on every foe in the arena.",
-	"A festival wyrm uncoils and sweeps the whole ring.",
+	"One long beam of power that you can steer.",
+	"Ruin falls from the sky on every foe in the arena.",
+	"A serpent of light uncoils and sweeps the whole ring.",
 	"Hold your breath, then let everything go at once.",
 	"Drag every foe towards you, then burst.",
 ]
@@ -92,6 +88,9 @@ const SHOT_RANGE := 9.0
 ## The tournament night this fighter first appears on. Story only: menus group by weapon type.
 @export_range(1, 16) var chapter: int = 1
 @export var faction: String = ""
+## What this fighter calls their weapon art and their Flare. Minions have neither.
+@export var art: String = ""
+@export var ultimate_title: String = ""
 @export var role: Role = Role.HERO
 @export var behaviour: Behaviour = Behaviour.BRAWLER
 @export var element: ElementLibrary.Element = ElementLibrary.Element.FLAME
@@ -152,7 +151,7 @@ func role_name() -> String:
 
 
 func ultimate_name() -> String:
-	return ULTIMATE_NAMES[ultimate]
+	return ultimate_title
 
 
 func ultimate_text() -> String:

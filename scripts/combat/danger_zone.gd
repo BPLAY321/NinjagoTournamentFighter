@@ -25,7 +25,7 @@ static func place(p_source: Fighter, at: Vector3, p_radius: float, p_delay: floa
 
 
 static func place_neutral(arena: Arena, at: Vector3, p_radius: float, p_delay: float, p_damage: float, p_element: int) -> DangerZone:
-	if Vector2(at.x, at.z).length() > Arena.RADIUS:
+	if Vector2(at.x, at.z).length() > arena.radius:
 		return null
 	var zone := DangerZone.new()
 	zone._arena = arena

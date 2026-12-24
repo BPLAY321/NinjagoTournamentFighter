@@ -14,15 +14,17 @@ second = Color(0.1765, 0.1451, 0.1294, 1)
 accent = Color(0.8627, 0.9255, 0.6627, 1)
 metal = Color(0.5608, 0.749, 0.2471, 1)
 hair = PackedStringArray("cap", "sweep", "ponytail")
-outfit = PackedStringArray("armor", "trousers", "pauldrons", "bracers", "greaves", "cape")
+outfit = PackedStringArray("armor", "trousers", "crest_pauldron", "bracers", "greaves", "cape")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"nettle_pike"
 display_name = "Nettle Pike"
-title = "Hedge Knight"
-bio = "Swore an oath to the hedge. The hedge did not ask for this."
+title = "Knight of the Hollow Hedge"
+bio = "He swore an oath to a hedge, and the blight answered in its place. The Grafters gave him armour that grows. He still salutes Scarlet when they meet, out of habit, just before he charges."
+art = "Thorn Oath"
+ultimate_title = "Overgrowth"
 chapter = 2
 faction = "The Grafters"
 role = 1

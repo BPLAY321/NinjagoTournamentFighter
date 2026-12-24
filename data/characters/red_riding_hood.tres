@@ -14,15 +14,18 @@ second = Color(0.149, 0.2196, 0.1843, 1)
 accent = Color(0.9373, 0.8902, 0.8, 1)
 metal = Color(0.7255, 0.5922, 0.3529, 1)
 hair = PackedStringArray("cap", "sweep", "braid")
-outfit = PackedStringArray("corset", "shirt_sleeves", "skirt", "gloves", "belt", "boots", "cape", "hood", "fur")
+outfit = PackedStringArray("corset", "shirt_sleeves", "skirt", "gloves", "utility_belt", "thigh_straps", "cuffed_boots", "cape", "hood", "fur")
 mood = &"fierce"
 
 [resource]
 script = ExtResource("1")
 id = &"red_riding_hood"
-display_name = "Red Riding Hood"
-title = "Reaper of the Lantern Wood"
-bio = "She still brings Grandmother her basket. These days the wolves cross the road when they see it."
+display_name = "Scarlet"
+title = "Crimson Reaper"
+bio = "The woods once knew her as Little Red Riding Hood. Now she hunts the beasts the Blighted Mirror has infected, and spares only Adam, who still fights the curse. Snow White's coven has a price on her hood."
+art = "Harvest Moon Waltz"
+ultimate_title = "Last Howl"
+faction = "The Crimson Woods"
 chapter = 2
 role = 0
 behaviour = 0

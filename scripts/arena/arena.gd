@@ -23,6 +23,8 @@ const ENEMY_SCENE := preload("res://scenes/fighters/enemy.tscn")
 @onready var environment: WorldEnvironment = $Environment
 @onready var sun: DirectionalLight3D = $Sun
 
+## How far from the middle anyone may go.
+var radius: float = RADIUS
 var chapter: ChapterData
 var player: PlayerFighter
 var enemies: Array[EnemyFighter] = []

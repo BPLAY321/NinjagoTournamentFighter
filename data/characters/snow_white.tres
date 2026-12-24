@@ -13,16 +13,19 @@ main = Color(0.2902, 0.1373, 0.2824, 1)
 second = Color(0.0784, 0.0627, 0.098, 1)
 accent = Color(0.7255, 0.6627, 0.7686, 1)
 metal = Color(0.5608, 0.5882, 0.651, 1)
-hair = PackedStringArray("cap", "sweep", "long")
-outfit = PackedStringArray("corset", "sleeves", "gown", "gloves", "ribbon")
+hair = PackedStringArray("cap", "blunt", "long")
+outfit = PackedStringArray("corset", "sleeves", "gown", "gloves", "shoulder_cape", "high_collar", "tiara")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"snow_white"
 display_name = "Snow White"
-title = "The Mirror Witch"
-bio = "She ate the apple, kept the mirror, and now asks it much better questions."
+title = "Heiress of the Black Mirror"
+bio = "She bit the apple, woke up angry and took the mirror for herself. Now it whispers to her coven, the Unreflected, and its blight creeps into the Crimson Woods, where Scarlet is waiting for her."
+art = "Poisoned Reflection"
+ultimate_title = "Fairest of All"
+faction = "The Unreflected"
 chapter = 13
 role = 0
 behaviour = 0

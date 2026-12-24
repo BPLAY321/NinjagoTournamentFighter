@@ -6,7 +6,7 @@
 script = ExtResource("1")
 number = 10
 title = "The Ink Archive"
-blurb = "Silence, please. Violence is in aisle nine."
+blurb = "Here they erase what is left of the tales. Silence, please."
 saga = 0
 backdrop = 9
 floor_sides = 4

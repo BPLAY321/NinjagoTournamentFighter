@@ -14,15 +14,17 @@ second = Color(0.102, 0.1529, 0.2431, 1)
 accent = Color(1, 0.9608, 0.8196, 1)
 metal = Color(1, 0.6039, 0.4157, 1)
 hair = PackedStringArray("cap", "sweep", "braid")
-outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves")
+outfit = PackedStringArray("coat", "vest", "trousers", "utility_belt", "cuffed_boots", "gloves")
 mood = &"calm"
 
 [resource]
 script = ExtResource("1")
 id = &"halley_marlin"
 display_name = "Halley Marlin"
-title = "Star Fisher"
-bio = "One harpoon, one line, one very large comet that got away."
+title = "Fisher of Fallen Stars"
+bio = "One harpoon, one line, and one enormous comet that got away. She has sworn it was carrying a piece of the sun. Nobody believes her except Tamsin, who has already packed."
+art = "Cast into the Dark"
+ultimate_title = "The One That Got Away"
 chapter = 14
 faction = "The Wickfolk"
 role = 0

@@ -14,15 +14,17 @@ second = Color(0.3765, 0.3569, 0.3725, 1)
 accent = Color(0.9725, 0.9804, 1, 1)
 metal = Color(0.5412, 0.3529, 0.7529, 1)
 hair = PackedStringArray("cap", "bangs", "short")
-outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "cape")
+outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "cape", "scabbard")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"page_paraffin"
 display_name = "Page Paraffin"
-title = "Royal Duellist"
-bio = "Immaculate manners. Terrible person."
+title = "Blade of the Wax Court"
+bio = "He has immaculate manners and is a terrible person. He was the squire of Sir Candelabro until the King made a better offer. He still polishes the old man's shield. He says it is to gloat."
+art = "After You"
+ultimate_title = "Pardon My Reach"
 chapter = 15
 faction = "The Wax Court"
 role = 1

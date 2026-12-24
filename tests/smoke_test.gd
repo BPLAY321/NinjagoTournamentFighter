@@ -34,6 +34,9 @@ func _run() -> void:
 	await _test_screens()
 	await _test_layouts()
 	await _test_touch_controls()
+	await _test_pads()
+	await _test_pad_menus()
+	await _test_heavy()
 	await _test_combat_rules()
 	await _test_combos()
 	await _test_affixes()
@@ -41,6 +44,8 @@ func _run() -> void:
 	await _test_boss_patterns()
 	await _test_tournaments()
 	await _test_endless()
+	await _test_swarm_parts()
+	await _test_swarm()
 
 
 func _check(condition: bool, what: String) -> void:
@@ -198,12 +203,21 @@ func _test_languages() -> void:
 	for pair: Array in [["ru_RU", "ru"], ["zh_Hans_CN", "zh_CN"], ["zh-TW", "zh_CN"], ["ja_JP", "ja"], ["ko", "ko"], ["en_GB", "en"], ["fr_FR", "en"], ["", "en"]]:
 		_check(LocalizationManager.match_locale(pair[0]) == pair[1], "phone language '%s' picks %s" % pair)
 	var texts: Array[String] = ["Tournament", "Settings", "Resume", "Nights won: %d of %d", "PARRY", "Endless Dojo", "Dojo bonus", "Boss wave", "Two bosses at once", "A challenger cuts in"]
+	texts.append_array(["Abyssal Swarm", "Swarm bonus", "Time survived", "Level reached", "Choose your first skill", "Relic chest", "New skill", "New relic", "Awakening", "Gift", "Take it", "Lv %d", "Wave %d of %d", "%d defeated", "Swarm: %s"])
+	texts.append_array(["Select", "Back", "Resume", "Move", "Attack", "Heavy", "Jump", "Dash", "Dodge / Block", "Ultimate", "Look", "Choose", "Start", "Weapon type", "Page", "Swap confirm and cancel"])
+	for table: Dictionary in [SwarmRelics.SKILLS, SwarmRelics.RELICS, SwarmRelics.GIFTS]:
+		for id: StringName in table:
+			for key: String in ["name", "text", "awakened", "awakened_text"]:
+				if table[id].has(key):
+					texts.append(table[id][key])
+	for key: String in SwarmRelics.STEP_TEXT:
+		texts.append(SwarmRelics.STEP_TEXT[key])
 	for kind in BossAffix.ALL:
 		texts.append_array([BossAffix.title(kind), BossAffix.detail(kind)])
 	for squad: int in EndlessWaves.TITLES:
 		texts.append(EndlessWaves.TITLES[squad])
 	for character in Roster.characters:
-		for text: String in [character.display_name, character.title, character.bio, character.faction, character.weapon_name(), character.ultimate_name()]:
+		for text: String in [character.display_name, character.title, character.bio, character.faction, character.weapon_name(), character.art, character.ultimate_name()]:
 			if text != "" and not texts.has(text):
 				texts.append(text)
 	for chapter in Roster.chapters:
@@ -319,6 +333,8 @@ func _test_layouts() -> void:
 		LocalizationManager.choose(code)
 		for id: String in ["the_beast", "rapunzel"]:
 			Save.selected = id
+			# With a pad there is a footer to fit in as well.
+			GamepadManager.use(GamepadManager.Device.TOUCH if id == "the_beast" else GamepadManager.Device.NINTENDO)
 			for path in SCREENS:
 				var screen := (load(path) as PackedScene).instantiate()
 				phone.add_child(screen)
@@ -327,10 +343,40 @@ func _test_layouts() -> void:
 				_check(Rect2(-1, -1, 1282, 722).encloses(safe.get_global_rect()), "%s fits the screen in %s as %s (%s)" % [path.get_file(), code, id, safe.get_global_rect()])
 				screen.queue_free()
 				await get_tree().process_frame
+		await _test_draft_layout(phone, code)
+	GamepadManager.use(GamepadManager.Device.TOUCH)
 	LocalizationManager.choose(picked)
 	phone.queue_free()
 	root.content_scale_mode = scaling
 	Save.reset()
+
+
+## Every card of the draft, in groups of three: no text may leave its card or the picture.
+func _test_draft_layout(phone: SubViewport, code: String) -> void:
+	var draft := DraftPanel.new()
+	phone.add_child(draft)
+	var offers: Array[Dictionary] = []
+	for id: StringName in SwarmRelics.SKILLS:
+		for level in range(1, SwarmRelics.SKILL_LEVELS + 1):
+			offers.append({"kind": &"skill", "id": id, "level": level})
+		offers.append({"kind": &"awaken", "id": id, "level": 0})
+	for id: StringName in SwarmRelics.RELICS:
+		offers.append({"kind": &"relic", "id": id, "level": 5})
+	for id: StringName in SwarmRelics.GIFTS:
+		offers.append({"kind": &"gift", "id": id, "level": 0})
+	for from in range(0, offers.size() - 2, 3):
+		var hand: Array[Dictionary] = []
+		hand.assign(offers.slice(from, from + 3))
+		draft.open(hand, tr("Choose your first skill"), Roster.character(&"the_beast"))
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for card: DraftCard in draft._cards.get_children():
+			var rows := card.get_child(0) as Control
+			_check(rows.get_combined_minimum_size().y <= DraftCard.SIZE.y - 30.0, "the card '%s' has room for its text in %s (%d)" % [card.offer["id"], code, rows.get_combined_minimum_size().y])
+		_check(Rect2(0, 0, 1280, 720).encloses((draft._cards.get_parent() as Control).get_global_rect()), "the draft fits the screen in %s" % code)
+		get_tree().paused = false
+	GamepadManager.close_scope(draft)
+	draft.queue_free()
 
 
 # --- Fighting ----------------------------------------------------------------
@@ -339,7 +385,7 @@ func _open_arena(mode: Game.Mode, chapter: int) -> Arena:
 	Game.mode = mode
 	Game.chapter = chapter
 	_result = {}
-	var arena := (load(Game.ARENA) as PackedScene).instantiate() as Arena
+	var arena := (load(Game.SWARM if mode == Game.Mode.SWARM else Game.ARENA) as PackedScene).instantiate() as Arena
 	add_child(arena)
 	arena.match_ended.connect(func(result: Dictionary) -> void: _result = result)
 	await _frames(3)
@@ -414,13 +460,196 @@ func _test_touch_controls() -> void:
 	_check(not get_tree().paused, "resume resumes")
 	for expected: bool in [true, false]:
 		var escape := InputEventAction.new()
-		escape.action = &"ui_cancel"
+		escape.action = &"pause"
 		escape.pressed = true
 		Input.parse_input_event(escape)
 		await _frames(2)
 		_check(get_tree().paused == expected, "Escape %s" % ("pauses" if expected else "resumes"))
 	get_tree().paused = false
 	await _close_arena(arena)
+
+
+# --- Pads --------------------------------------------------------------------
+
+func _pad_button(button: JoyButton, pad: int = 0) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.device = pad
+		event.button_index = button
+		event.pressed = down
+		event.pressure = 1.0 if down else 0.0
+		Input.parse_input_event(event)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+func _pad_stick(axis: JoyAxis, amount: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = 0
+	event.axis = axis
+	event.axis_value = amount
+	Input.parse_input_event(event)
+
+
+func _test_pads() -> void:
+	print("Gamepads")
+	var kinds := {
+		"Xbox Series X Controller": GamepadManager.Device.XBOX, "XInput Gamepad (STANDARD GAMEPAD)": GamepadManager.Device.XBOX,
+		"DualSense Wireless Controller": GamepadManager.Device.PLAYSTATION, "Sony Interactive Entertainment Wireless Controller": GamepadManager.Device.PLAYSTATION,
+		"PS4 Controller": GamepadManager.Device.PLAYSTATION, "Wireless Controller": GamepadManager.Device.PLAYSTATION,
+		"Nintendo Switch Pro Controller": GamepadManager.Device.NINTENDO, "Joy-Con (L)": GamepadManager.Device.NINTENDO,
+		"Pro Controller": GamepadManager.Device.NINTENDO, "Generic USB Joystick": GamepadManager.Device.XBOX,
+	}
+	for pad_name: String in kinds:
+		_check(GamepadManager.classify(pad_name) == kinds[pad_name], "'%s' is recognised" % pad_name)
+	for action in GamepadManager.GAME_ACTIONS:
+		_check(InputMap.has_action(action), "the action '%s' exists" % action)
+		_check(is_equal_approx(InputMap.action_get_deadzone(action), 0.2), "'%s' has a deadzone of 0.2" % action)
+		var on_pad := InputMap.action_get_events(action).any(func(event: InputEvent) -> bool: return event is InputEventJoypadButton or event is InputEventJoypadMotion)
+		_check(on_pad, "'%s' can be done with a pad" % action)
+	var labels := {
+		GamepadManager.Device.XBOX: ["A", "B", "X", "RT", "A", "B"],
+		GamepadManager.Device.PLAYSTATION: ["✕", "○", "□", "R2", "✕", "○"],
+		GamepadManager.Device.NINTENDO: ["B", "A", "Y", "ZR", "A", "B"],
+	}
+	for kind: int in labels:
+		GamepadManager.use(kind, 0)
+		var shown: Array = [&"jump", &"guard", &"attack", &"flare", &"ui_accept", &"ui_cancel"].map(func(action: StringName) -> String: return GamepadManager.prompt(action))
+		_check(shown == labels[kind], "buttons are called what is printed on them (%s)" % [shown])
+	Save.settings["swap_confirm"] = true
+	GamepadManager.apply_confirm()
+	_check(GamepadManager.prompt(&"ui_accept") == "B", "the setting swaps confirm and cancel")
+	Save.settings["swap_confirm"] = false
+	GamepadManager.use(GamepadManager.Device.TOUCH)
+
+	var arena := await _open_sandbox("tamsin_wick")
+	var player := arena.player
+	var controls := arena.hud.find_child("Controls", true, false) as Control
+	var skills := arena.hud.find_child("SkillBar", true, false) as Control
+	_check(controls.modulate.a == 1.0 and not skills.visible, "touch players see touch controls")
+	var start := player.global_position
+	_pad_stick(JOY_AXIS_LEFT_X, 0.12)
+	await _frames(10)
+	_check(player.global_position.distance_to(start) < 0.1, "a stick at rest does not drift")
+	_check(GamepadManager.device == GamepadManager.Device.TOUCH, "a resting pad does not take over")
+	_pad_stick(JOY_AXIS_LEFT_X, 1.0)
+	await _frames(25)
+	_check(player.global_position.x > start.x + 1.0, "the left stick walks")
+	_check(GamepadManager.is_pad(), "moving a stick switches to the pad")
+	_check(controls.modulate.a < 0.05 and skills.visible, "touch controls fade out for a pad")
+	_pad_stick(JOY_AXIS_LEFT_X, 0.0)
+	await _frames(30)
+	await _pad_button(JOY_BUTTON_X)
+	_check(player.state == Fighter.State.ATTACK, "X attacks")
+	await _frames(60)
+	await _pad_button(JOY_BUTTON_A)
+	await _frames(2)
+	_check(player.state == Fighter.State.AIR, "A jumps")
+	await _frames(70)
+	_pad_stick(JOY_AXIS_LEFT_X, -1.0)
+	await _frames(3)
+	await _pad_button(JOY_BUTTON_B)
+	_check(player.state == Fighter.State.DODGE, "B dodges on the move")
+	_pad_stick(JOY_AXIS_LEFT_X, 0.0)
+	await _frames(40)
+	player.gain_flare(1000.0)
+	_pad_stick(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _frames(4)
+	_check(player.state == Fighter.State.FLARE, "the right trigger lets the ultimate loose")
+	_pad_stick(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await _frames(200)
+	await _pad_button(JOY_BUTTON_START)
+	_check(get_tree().paused, "Start pauses")
+	await _frames(2)
+	var focus := get_viewport().gui_get_focus_owner()
+	_check(focus != null and focus.name == "Resume", "the pause menu starts on Resume")
+	await _pad_button(JOY_BUTTON_DPAD_DOWN)
+	focus = get_viewport().gui_get_focus_owner()
+	_check(focus != null and focus.name == "Restart", "the D-pad walks through the pause menu")
+	await _pad_button(JOY_BUTTON_B)
+	_check(not get_tree().paused, "B closes the pause menu")
+	await _frames(3)
+	_check(player.state != Fighter.State.DODGE, "and does not dodge as well")
+	_touch(Vector2(640, 200), 0, true)
+	await _frames(1)
+	_check(GamepadManager.device == GamepadManager.Device.TOUCH and controls.modulate.a == 1.0, "touch controls are back with the first touch")
+	_touch(Vector2(640, 200), 0, false)
+	await _close_arena(arena)
+
+
+## Walks every menu with the D-pad alone: from its first control all others must be reachable.
+func _test_pad_menus() -> void:
+	print("Menus with a pad")
+	GamepadManager.use(GamepadManager.Device.XBOX, 0)
+	Save.unlocked.append("the_beast")
+	for path in SCREENS:
+		var screen := (load(path) as PackedScene).instantiate() as Screen
+		add_child(screen)
+		await get_tree().create_timer(0.7).timeout
+		var tabs := screen._tab_box()
+		for tab in tabs.get_tab_count() if tabs != null else 1:
+			if tab > 0:
+				await _pad_button(JOY_BUTTON_RIGHT_SHOULDER)
+				_check(tabs.current_tab == tab, "%s: RB turns to page %d" % [path.get_file(), tab + 1])
+			await _frames(3)
+			_check_reach(screen, "%s, page %d" % [path.get_file(), tab + 1])
+			await _frames(20)
+			var focus := get_viewport().gui_get_focus_owner()
+			var list := focus.get_parent()
+			while list != screen and not list is ScrollContainer:
+				list = list.get_parent()
+			if list is ScrollContainer:
+				_check((list as Control).get_global_rect().grow(8.0).encloses(focus.get_global_rect()), "%s, page %d: the list scrolls to the focus" % [path.get_file(), tab + 1])
+		if path == Game.MENU:
+			(screen.find_child("SettingsButton", true, false) as Button).pressed.emit()
+			await _frames(4)
+			_check_reach(screen._settings, "settings")
+			await _pad_button(JOY_BUTTON_B)
+			_check(not screen._settings.visible, "B closes the settings")
+		screen.queue_free()
+		await _frames(2)
+	GamepadManager.use(GamepadManager.Device.TOUCH)
+	Save.reset()
+
+
+func _check_reach(root: Control, what: String) -> void:
+	var from := get_viewport().gui_get_focus_owner()
+	_check(from != null and root.is_ancestor_of(from), "%s: something has the focus" % what)
+	if from == null:
+		return
+	var seen: Array[Control] = [from]
+	var open: Array[Control] = [from]
+	while not open.is_empty():
+		var here: Control = open.pop_back()
+		for side in 4:
+			var next := here.find_valid_focus_neighbor(side)
+			if next != null and not next in seen:
+				seen.append(next)
+				open.append(next)
+	for control: Control in root.find_children("*", "Control", true, false):
+		if control.is_visible_in_tree() and control.focus_mode == Control.FOCUS_ALL and (control is BaseButton or control is Slider) and not (control is BaseButton and (control as BaseButton).disabled):
+			_check(control in seen, "%s: the D-pad reaches %s" % [what, control.name])
+	for control in seen:
+		_check(root.is_ancestor_of(control), "%s: the focus stays in the menu (%s)" % [what, control.name])
+
+
+func _test_heavy() -> void:
+	print("Heavy attack")
+	for id: String in ["tamsin_wick", "red_riding_hood"]:
+		var arena := await _open_sandbox(id)
+		var player := arena.player
+		var foe := arena.spawn_enemy(&"drip", 30.0, 0.0, player.global_position + player.facing * 1.6)
+		foe.set_physics_process(false)
+		await _frames(30)
+		var before := foe.health
+		player.face(foe.global_position - player.global_position)
+		player.press(&"heavy")
+		await _frames(80)
+		_check(foe.health < before, "%s's heavy attack hurts" % id)
+		player.press(&"heavy")
+		await _frames(3)
+		_check(player.state != Fighter.State.ATTACK, "and needs a rest afterwards")
+		await _close_arena(arena)
 
 
 func _test_combat_rules() -> void:
@@ -683,6 +912,147 @@ func _test_endless() -> void:
 	_check(arena.director.wave >= 5, "the bot gets past the first few waves")
 	if not _result.is_empty():
 		_check(Save.best_wave == _result["wave"], "the best wave is recorded")
+	await _close_arena(arena)
+
+
+# --- Abyssal Swarm -----------------------------------------------------------
+
+func _test_swarm_parts() -> void:
+	print("Abyssal Swarm")
+	for id: StringName in SwarmRelics.SKILLS:
+		var skill: Dictionary = SwarmRelics.SKILLS[id]
+		_check(SwarmRelics.RELICS.has(skill["pair"]), "the relic of '%s' exists" % id)
+		_check((skill["steps"] as Array).size() == SwarmRelics.SKILL_LEVELS, "'%s' has a step for every level" % id)
+	Save.reset()
+	var arena := await _open_arena(Game.Mode.SWARM, 1) as SwarmArena
+	var arsenal := arena.arsenal
+	var pool := arena.crowd.foes.size() + arena.crowd._spare.size()
+	_check(pool == SwarmCrowd.MAX, "every foe comes from the pool")
+	arena.director.stop()
+	arena._first_draft = false
+	arena.player.invulnerable = 1e6
+
+	# Offers: always different, never beyond the last level, and an awakening comes first.
+	for id: StringName in [&"blades", &"totem", &"frost", &"cards", &"meteor", &"bullets"]:
+		for round in 40:
+			var offers := arsenal.draw_offers(3)
+			_check(offers.size() == 3, "a draft has three cards")
+			var ids := offers.map(func(offer: Dictionary) -> StringName: return offer["id"])
+			_check(ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "three different ones")
+		if arsenal.skills.size() <= SwarmRelics.MAX_SKILLS:
+			arsenal.take({"kind": &"skill", "id": id, "level": 1})
+		while int(arsenal.skills.get(id, 9)) < SwarmRelics.SKILL_LEVELS:
+			arsenal.take({"kind": &"skill", "id": id, "level": arsenal.skills[id] + 1})
+	_check(not arsenal.can_awaken(&"blades"), "a skill does not awaken without its relic")
+	arsenal.take({"kind": &"relic", "id": &"lens", "level": 1})
+	_check(arsenal.can_awaken(&"blades"), "a full skill with its relic can awaken")
+	_check(arsenal.draw_offers(3)[0] == {"kind": &"awaken", "id": &"blades", "level": 0}, "and is offered first")
+	for id: StringName in arsenal.skills.keys():
+		arsenal.take({"kind": &"awaken", "id": id, "level": 0})
+	var health := arena.player.max_health
+	arsenal.take({"kind": &"relic", "id": &"rose", "level": 1})
+	_check(arena.player.max_health > health, "the rose gives health")
+	for id: StringName in SwarmRelics.RELICS:
+		for level in SwarmRelics.RELIC_LEVELS:
+			if arsenal.relics.has(id) and arsenal.relics[id] < SwarmRelics.RELIC_LEVELS:
+				arsenal.take({"kind": &"relic", "id": id, "level": arsenal.relics[id] + 1})
+
+	# A full field with everything awakened: the pools must hold, and every part must do its work.
+	for i in SwarmCrowd.MAX + 20:
+		arena.crowd.spawn(i % SwarmModel.Kind.size() as SwarmModel.Kind, Vector3(sin(i * 0.7), 0, cos(i * 0.7)) * (4.0 + i * 0.12), i % 40 == 0)
+	_check(arena.crowd.foes.size() <= SwarmCrowd.MAX, "the crowd never outgrows its pool")
+	arena.shots.fire_at_player(Vector3(5, 0.8, 0), Vector3.LEFT, 5.0, null)
+	arena.player.gain_flare(1000.0)
+	arena.player.press(&"flare")
+	var began := Time.get_ticks_usec()
+	for i in 900:
+		await get_tree().physics_frame
+		arena.player.set_move(Vector2.from_angle(i * 0.02))
+		if get_tree().paused:
+			_choose_card(arena)
+	print("  a full field costs %.1f ms per frame here" % ((Time.get_ticks_usec() - began) / 900000.0))
+	_check(arena.knockouts > 60, "the skills clear a full field (%d)" % arena.knockouts)
+	_check(arena.arsenal.level > 1 or arsenal.experience > 0, "shards are gathered")
+	_check(arena.crowd.foes.size() + arena.crowd._spare.size() == pool, "every foe goes back to the pool")
+	_check(arena.shots.flying.size() + arena.shots._spare.size() == SwarmShots.MAX, "and every shot")
+	await _close_arena(arena)
+
+
+func _choose_card(arena: SwarmArena) -> void:
+	var draft := arena.hud.find_child("Draft", true, false) as DraftPanel
+	if draft == null or not draft.visible:
+		return
+	draft._open_for = 1.0
+	(draft._cards.get_child(randi() % draft._cards.get_child_count()) as Button).pressed.emit()
+
+
+## Walks like somebody who wants to win: to the last champion, to chests and shards, to the foes.
+func _steer_in_swarm(arena: SwarmArena) -> void:
+	var here := arena.player.global_position
+	var goal := Vector3.INF
+	for enemy in arena.enemies:
+		if is_instance_valid(enemy) and not enemy.is_out() and arena.director_of_swarm().last_stand:
+			goal = enemy.global_position
+	if goal == Vector3.INF:
+		for thing in arena.world.get_children():
+			if thing is SwarmChest and not thing.is_queued_for_deletion():
+				goal = (thing as SwarmChest).global_position
+	if goal == Vector3.INF:
+		var best := 12.0
+		for i in SwarmGems.MAX:
+			if arena.gems._pull[i] == 0.0 and here.distance_to(arena.gems._at[i]) < best:
+				best = here.distance_to(arena.gems._at[i])
+				goal = arena.gems._at[i]
+	if goal == Vector3.INF:
+		var foe := arena.closest_foe(here, 25.0)
+		goal = foe.global_position if foe != null else Vector3.ZERO
+	var way := Vector2(goal.x - here.x, goal.z - here.z)
+	arena.player.set_move(way.normalized() if way.length() > 0.8 else Vector2.ZERO)
+
+
+## A whole run with a sturdy bot: ten waves, champions, chests, drafts, the last stand, the prize.
+func _test_swarm() -> void:
+	Save.reset()
+	Save.selected = "tamsin_wick"
+	_train_everything("tamsin_wick", 6)
+	var arena := await _open_arena(Game.Mode.SWARM, 1) as SwarmArena
+	arena.player.max_health *= 12.0
+	arena.player.heal(INF)
+	var before := Save.glims
+	var drafts := 0
+	var most := 0
+	var by_pad := false
+	var director := arena.director_of_swarm()
+	while _result.is_empty() and director.time < 900.0:
+		await get_tree().physics_frame
+		if get_tree().paused:
+			drafts += 1
+			# The first draft is chosen with a pad alone.
+			if not by_pad:
+				by_pad = true
+				await get_tree().create_timer(0.6).timeout
+				GamepadManager.use(GamepadManager.Device.XBOX, 0)
+				await _frames(2)
+				await _pad_button(JOY_BUTTON_DPAD_RIGHT)
+				await _pad_button(JOY_BUTTON_A)
+				_check(not get_tree().paused and arena.arsenal.skills.size() == 2, "a pad alone can choose a card")
+				GamepadManager.use(GamepadManager.Device.TOUCH)
+			else:
+				_choose_card(arena)
+			continue
+		most = maxi(most, arena.crowd.foes.size())
+		_steer_in_swarm(arena)
+		if arena.player.flare >= PlayerFighter.FLARE_MAX:
+			arena.player.press(&"flare")
+	print("  %s after %ds: %d defeated, level %d, %d drafts, up to %d foes at once" % ["won" if _result.get("won", false) else "lost", director.time, arena.knockouts, arena.arsenal.level, drafts, most])
+	_check(_result.get("won", false), "the swarm can be beaten")
+	_check(director.wave == SwarmDirector.WAVES, "all ten waves came")
+	_check(most >= 60, "at least 60 foes were on the field at once (%d)" % most)
+	_check(drafts > 15, "level-ups open drafts")
+	_check(Save.glims > before, "the run pays Glims")
+	_check(Save.swarm_wins == 1 and Save.swarm_time == int(_result.get("time", -1)), "the run is recorded")
+	Save.load_game()
+	_check(Save.swarm_wins == 1 and Save.swarm_time > 0, "and is still there after a reload")
 	await _close_arena(arena)
 
 

@@ -22,3 +22,19 @@ extends Resource
 @export var floating: StringName = &""
 ## 0.8 slender to 1.4 hulking.
 @export_range(0.8, 1.5, 0.05) var build: float = 1.0
+## 0 broad-chested to 1 curvy. Below zero it is guessed from the clothes and hair.
+@export_range(-1.0, 1.0, 0.1) var curve: float = -1.0
+
+
+func figure() -> float:
+	if curve >= 0.0:
+		return curve
+	if hair.has("beard"):
+		return 0.0
+	for piece: String in ["corset", "gown", "skirt", "apron", "tiara"]:
+		if outfit.has(piece):
+			return 1.0
+	for piece: String in ["twin_tails", "wavy", "long", "bun"]:
+		if hair.has(piece):
+			return 0.8 if build < 1.1 else 0.3
+	return 0.0

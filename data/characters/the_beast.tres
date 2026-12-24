@@ -14,16 +14,19 @@ second = Color(0.09804, 0.08627, 0.1294, 1)
 accent = Color(0.5608, 0.5294, 0.5804, 1)
 metal = Color(0.6039, 0.5412, 0.4157, 1)
 hair = PackedStringArray("cap", "mane")
-outfit = PackedStringArray("trousers", "tunic", "tattered_coat", "mane", "pauldrons", "greaves", "boots", "wolf_ears", "wolf_tail", "fangs")
+outfit = PackedStringArray("trousers", "tunic", "tattered_coat", "belt", "mane", "crest_pauldron", "greaves", "wolf_ears", "wolf_tail", "fangs")
 mood = &"fierce"
 build = 1.3
 
 [resource]
 script = ExtResource("1")
 id = &"the_beast"
-display_name = "The Beast"
-title = "Knight of the Withered Rose"
-bio = "The castle forgot his name a hundred winters ago. He keeps the last rose pinned to a coat that no longer fits."
+display_name = "Adam"
+title = "The Thornbound Beast"
+bio = "A prince sealed in a beast by a splinter of the Blighted Mirror. He resists the curse one rose petal at a time, and guards the edge of the Crimson Woods for Scarlet, the hunter who let him live."
+art = "Briar Rend"
+ultimate_title = "Castle of Thorns"
+faction = "The Crimson Woods"
 chapter = 6
 role = 0
 behaviour = 0

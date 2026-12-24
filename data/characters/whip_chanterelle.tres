@@ -14,15 +14,17 @@ second = Color(0.2392, 0.1451, 0.2431, 1)
 accent = Color(1, 0.8588, 0.7176, 1)
 metal = Color(1, 0.8784, 0.6275, 1)
 hair = PackedStringArray("cap", "bangs", "twin_tails")
-outfit = PackedStringArray("corset", "sleeves", "skirt", "gloves", "boots", "ribbon")
+outfit = PackedStringArray("corset", "sleeves", "skirt", "gloves", "cuffed_boots", "ribbon", "thigh_straps")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"whip_chanterelle"
 display_name = "Whip Chanterelle"
-title = "Party Enforcer"
-bio = "Makes sure everybody votes. Makes sure everybody votes correctly."
+title = "Whip of the Rotten House"
+bio = "She makes sure that everybody votes, and then that everybody votes correctly. The last member to abstain is now a very fine table. The House adjourns there for tea."
+art = "Party Line"
+ultimate_title = "Unanimous"
 chapter = 11
 faction = "The Fungal Parliament"
 role = 1

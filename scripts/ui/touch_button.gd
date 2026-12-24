@@ -7,7 +7,7 @@ extends Control
 signal pressed
 signal released
 
-enum Icon { ATTACK, JUMP, GUARD, FLARE }
+enum Icon { ATTACK, JUMP, GUARD, FLARE, HEAVY, DASH }
 
 @export var icon: Icon = Icon.ATTACK:
 	set(value):
@@ -18,7 +18,10 @@ enum Icon { ATTACK, JUMP, GUARD, FLARE }
 		tint = value
 		queue_redraw()
 
-## 0 to 1. Only the Flare button shows it, as a ring that fills up.
+## A picture on the skill bar instead of something to touch.
+@export var passive: bool = false
+
+## 0 to 1. Flare and Heavy show it as a ring that fills up.
 var charge: float = 1.0:
 	set(value):
 		if not is_equal_approx(charge, value):
@@ -49,7 +52,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or not event is InputEventScreenTouch:
+	if Engine.is_editor_hint() or passive or not is_visible_in_tree() or not event is InputEventScreenTouch:
 		return
 	var touch := event as InputEventScreenTouch
 	if touch.pressed and _finger == -1:
@@ -85,6 +88,8 @@ func _draw() -> void:
 			var swell := 0.5 + 0.5 * sin(_pulse * 6.0)
 			draw_arc(center, radius + 5.0 + swell * 5.0, 0, TAU, 48, Color(1.0, 0.83, 0.35, 0.75 - swell * 0.4), 4.0, true)
 	var ink := Color("f3f6fb") if ready else Color("8d99ae")
+	if icon == Icon.HEAVY and not ready:
+		draw_arc(center, radius - 3.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(charge, 0.0, 1.0), 40, Color(tint, 0.9), 5.0, true)
 	_draw_icon(center, radius / 74.0, ink)
 
 
@@ -108,6 +113,16 @@ func _draw_icon(center: Vector2, unit: float, ink: Color) -> void:
 			var u := unit
 			_polygon(center, [Vector2(4, -46) * u, Vector2(14, -22) * u, Vector2(28, -8) * u, Vector2(31, 14) * u, Vector2(20, 34) * u, Vector2(0, 41) * u, Vector2(-20, 34) * u, Vector2(-31, 14) * u, Vector2(-27, -6) * u, Vector2(-15, -12) * u, Vector2(-8, -26) * u], ink)
 			_polygon(center, [Vector2(3, -8) * u, Vector2(14, 12) * u, Vector2(11, 27) * u, Vector2(0, 32) * u, Vector2(-11, 27) * u, Vector2(-14, 13) * u], tint)
+		Icon.DASH:
+			for shift: float in [-20.0, 6.0]:
+				var u := unit
+				_polygon(center + Vector2(shift, 0) * u, [Vector2(-8, -30) * u, Vector2(6, -30) * u, Vector2(28, 0) * u, Vector2(6, 30) * u, Vector2(-8, 30) * u, Vector2(12, 0) * u], ink)
+		Icon.HEAVY:
+			# A blade coming down on cracked ground.
+			var u := unit
+			_polygon(center, [Vector2(-9, -44) * u, Vector2(9, -44) * u, Vector2(12, 4) * u, Vector2(0, 22) * u, Vector2(-12, 4) * u], ink)
+			for side: float in [-1.0, 1.0]:
+				_polygon(center, [Vector2(6 * side, 30) * u, Vector2(26 * side, 12) * u, Vector2(22 * side, 26) * u, Vector2(42 * side, 24) * u, Vector2(20 * side, 40) * u], ink)
 
 
 func _polygon(at: Vector2, points: Array, color: Color) -> void:

@@ -14,15 +14,17 @@ second = Color(0.3647, 0.349, 0.3686, 1)
 accent = Color(0.8941, 0.9569, 1, 1)
 metal = Color(0.4275, 0.5608, 0.6902, 1)
 hair = PackedStringArray("cap", "sweep", "ponytail")
-outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves")
+outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "scabbard")
 mood = &"smug"
 
 [resource]
 script = ExtResource("1")
 id = &"deckle_brandt"
 display_name = "Deckle Brandt"
-title = "Torn-Edge Duellist"
-bio = "Every duel leaves him a little more ragged and a great deal more pleased."
+title = "Duellist of the Torn Edge"
+bio = "Every duel leaves him a little more ragged and a great deal more pleased. He challenged Puss in Boots once and lost an ear, a hat and an argument. He speaks of it often, and fondly."
+art = "Paper Cut"
+ultimate_title = "Shredded Honour"
 chapter = 4
 faction = "The Folded Court"
 role = 1

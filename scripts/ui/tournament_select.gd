@@ -51,8 +51,45 @@ func _add_night(chapter: ChapterData) -> void:
 	button.name = "Night%d" % chapter.number
 	button.pressed.connect(func() -> void:
 		AudioManager.play(&"tap")
-		_show_night(chapter.number))
+		_show_night(chapter.number)
+		if GamepadManager.wants_focus():
+			_start.grab_focus())
+	button.focus_entered.connect(func() -> void:
+		if GamepadManager.wants_focus() and not button.disabled and _night != chapter.number:
+			button.set_pressed_no_signal(true)
+			_show_night(chapter.number))
 	_list.add_child(button)
+
+
+func _hints() -> Array:
+	return [[&"ui_accept", "Select"], [&"attack", "Start"], [&"ui_cancel", "Back"]]
+
+
+func _first_focus() -> Control:
+	return _night_button()
+
+
+func _night_button() -> Control:
+	return _list.get_node_or_null("Night%d" % _night) as Control
+
+
+func _link_focus() -> void:
+	var nights := UiFocus.all_in(_list)
+	for i in nights.size():
+		UiFocus.link(nights[i], SIDE_TOP, nights[i - 1] if i > 0 else %Back)
+		UiFocus.link(nights[i], SIDE_BOTTOM, nights[mini(i + 1, nights.size() - 1)])
+		UiFocus.link(nights[i], SIDE_LEFT, nights[i])
+		UiFocus.link(nights[i], SIDE_RIGHT, _start)
+	UiFocus.link(%Back, SIDE_BOTTOM, nights[0])
+	UiFocus.link(_start, SIDE_TOP, %Back)
+	_start.focus_entered.connect(func() -> void: UiFocus.link(_start, SIDE_LEFT, _night_button()))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	super(event)
+	if event.is_action_pressed(&"attack"):
+		get_viewport().set_input_as_handled()
+		_on_start()
 
 
 func _scroll_to_current() -> void:

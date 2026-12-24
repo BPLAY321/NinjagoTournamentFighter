@@ -2,7 +2,7 @@
 
 A 3D arena beat-'em-up for Android, made with Godot 4.3.
 
-The sun has gone out. At the night festival, fighters and fairy-tale heroes compete for the flame that could relight it.
+The sun has gone out, and the Shattered Grimoire has spilled its fairy tales into one endless night. Fighters and storybook heroes compete for the flame that could relight it, while the Blighted Mirror sends out its swarm.
 
 The names, designs, story, art, music and sound are original. Some fighters are new takes on public-domain figures from fairy tales and folklore, such as Red Riding Hood, the Snow Queen, Sun Wukong and Mulan. Fighters, weapons, arenas and effects are built in code and drawn with a cel shader. All music and sound effects were synthesised by `tools/compose_audio.py`. The only outside assets are five open-licence fonts.
 
@@ -18,18 +18,22 @@ The build runs on every push to `main`, or by hand with **Run workflow**. It is 
 
 ## Play
 
-| Action | Touch | Keyboard |
-| --- | --- | --- |
-| Move | Drag on the left side | WASD |
-| Attack (three- or four-hit combo) | Attack | J |
-| Jump, then attack in the air to slam | Jump | Space |
-| Block standing still, dodge while moving | Guard | K |
-| Flare, once the meter is full | Flare | L |
+| Action | Touch | Keyboard | Xbox | PlayStation | Switch |
+| --- | --- | --- | --- | --- | --- |
+| Move | Drag on the left side | WASD | Left stick, D-pad | Left stick, D-pad | Left stick, D-pad |
+| Attack (three- or four-hit combo) | Attack | J | X | □ | Y |
+| Heavy attack | Heavy | U | Y | △ | X |
+| Jump, then attack in the air to slam | Jump | Space | A | ✕ | B |
+| Block standing still, dodge while moving | Guard | K | B | ○ | A |
+| Flare, once the meter is full | Flare | L | RT or LT | R2 or L2 | ZR or ZL |
+| Pause | Pause | Esc | Menu | Options | + |
+| Switch pages in menus | Tap | Q, E | LB, RB | L1, R1 | L, R |
 
-Guarding just before a hit lands parries it.
+Guarding just before a hit lands parries it. The game can be played with a controller alone. Touch controls hide while you use one and come back when you touch the screen.
 
 - **Tournament:** 16 Nights, each with two minion waves, a rival and a champion.
 - **Endless Dojo:** random squads that keep getting harder. A random boss arrives every 3 to 5 waves, and from wave 10 sometimes two at once. Bosses can be Frenzied, Ironclad or Storm-Charged.
+- **Abyssal Swarm:** ten waves with up to 118 foes at once. You steer, dash and use the Flare; your weapon and skills strike by themselves. Shards fill a bar, and each level lets you choose one of three cards. A skill at its last level awakens once you hold its relic. Elites and champions leave chests, and the last champion ends the night.
 - **Glims** drop from beaten fighters and broken props. Spend them on fighters, suits and training.
 
 There are 74 playable fighters, 32 kinds of minion, 7 suits, 14 elements and 8 Flares.
@@ -61,13 +65,15 @@ godot --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn
 | `data/` | Fighters, Nights, suits and the UI theme, as editable resources |
 | `data/locale/` | One JSON file per language, with the English text as the key |
 | `scripts/core/` | Resource types such as `CharacterData` |
-| `scripts/autoload/` | Roster lookup, saving, languages, game flow and sound |
+| `scripts/autoload/` | Roster lookup, saving, languages, game flow, sound and gamepads |
 | `scripts/combat/`, `scripts/arena/` | Fighting, enemy AI, waves, props and arenas |
+| `scripts/swarm/`, `shaders/swarm/` | The Abyssal Swarm: pooled crowd, shots and shards, skills, relics and waves |
 | `scripts/visual/`, `shaders/` | Anime bodies, weapons, animation, ruins, trails, particles and cel shading |
 | `assets/audio/` | Music and sound effects |
+| `assets/fabrics/`, `assets/faces/` | Cloth, trim, emblem and face textures, made by `tools/` |
 | `scripts/ui/`, `scenes/` | Screens, touch controls and scenes |
 | `tests/` | Headless play-through, also run before each APK build |
-| `tools/` | Scripts that rebuild the audio, face textures, portraits and fonts |
+| `tools/` | Scripts that rebuild the audio, face and cloth textures, portraits and fonts |
 
 To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add it to `data/roster.tres`. Then run `tools/render_portraits.tscn` in the editor and add the new texts to every file in `data/locale/`.
 

@@ -11,8 +11,10 @@ const STRIKE_FROM := 0.28
 const STRIKE_TO := 0.6
 const UPPER_ARM := 0.255
 const FOREARM := 0.250
-const THIGH := 0.39
-const SHIN := 0.37
+const THIGH := 0.39 * AnimeFigure.LEGS
+const SHIN := 0.37 * AnimeFigure.LEGS
+## Poses are written for the figure's plain measurements; this is how much higher its shoulders are.
+const RAISE := Vector3(0, AnimeFigure.LIFT, 0)
 
 ## The animation of each blow, per weapon model. As long as the combo in MoveSet.
 const COMBOS: Dictionary = {
@@ -121,6 +123,18 @@ var _stiffness: float = 14.0
 var _last_at := Vector3.ZERO
 var _drag := Vector3.ZERO
 var _sway := Vector3.ZERO
+## The same, a moment later: what the tips of hair and coat-tails still follow.
+var _late := Vector3.ZERO
+var _hands: Array[MeshInstance3D] = []
+
+
+## Sculpts a fighter ahead of time, so that nothing stutters when they walk in later. Takes a
+## moment: only call it while nothing moves. (Not from another thread: that crashes in 4.3.)
+static func prepare(character: CharacterData) -> void:
+	if character == null:
+		return
+	var look := character.look if character.look != null else FighterLook.new()
+	AnimeBody.body("%s:everyday" % character.id, look, ElementLibrary.color(character.element), Factions.emblem(character.faction))
 
 
 func build(character: CharacterData, suit: SuitData = null) -> void:
@@ -132,6 +146,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_sparks.clear()
 	_orbiters.clear()
 	_chains.clear()
+	_hands.clear()
 	_ghosts_left = 0.0
 	glow = ElementLibrary.color(character.element)
 	_model = character.weapon_model
@@ -151,7 +166,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_spinner.add_child(_bones)
 	var body := MeshInstance3D.new()
 	body.name = "Body"
-	body.mesh = AnimeBody.body(key, look, glow)
+	body.mesh = AnimeBody.body(key, look, glow, Factions.emblem(character.faction))
 	body.skin = AnimeBody.skin()
 	_bones.add_child(body)
 	body.skeleton = NodePath("..")
@@ -165,8 +180,10 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 
 	_right = _make_hand("RightHand", look, 1.0)
 	_left = _make_hand("LeftHand", look, -1.0)
-	_right.position = REST_RIGHT
-	_left.position = REST_LEFT
+	_right.position = REST_RIGHT + RAISE
+	_left.position = REST_LEFT + RAISE
+	for part in _parts:
+		part.set_instance_shader_parameter(&"trim_color", look.metal)
 	if look.floating != &"":
 		for i in 5:
 			var prop := MeshInstance3D.new()
@@ -184,7 +201,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_rush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rush.visible = false
 	_spinner.add_child(_rush)
-	_telegraph = MeshKit.halo(_spinner, Color(1.0, 0.25, 0.15, 0.9), 1.9, AnimeBody.HEAD_AT)
+	_telegraph = MeshKit.halo(_spinner, Color(1.0, 0.25, 0.15, 0.9), 1.9, AnimeFigure.head_center())
 	_telegraph.visible = false
 	_last_at = global_position if is_inside_tree() else Vector3.ZERO
 	_anim = &"idle"
@@ -194,12 +211,24 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 
 func _make_hand(node_name: String, look: FighterLook, side: float) -> Node3D:
 	var hand := MeshKit.pivot(_spinner, node_name)
-	var gloved := look.outfit.has("gloves") or look.outfit.has("bracers") or look.outfit.has("coat")
-	var tone := look.second if gloved else look.skin
-	var fist := MeshInstance3D.new()
-	fist.mesh = _fist(tone, side)
-	hand.add_child(fist)
-	_parts.append(fist)
+	var kind := &"bare"
+	for piece: String in ["gloves", "coat", "tattered_coat"]:
+		if look.outfit.has(piece):
+			kind = &"glove"
+	for piece: String in ["bracers", "armor", "lamellar", "crest_pauldron"]:
+		if look.outfit.has(piece):
+			kind = &"steel"
+	var gripping := WeaponForge.in_hand(_model, side) or _model in FISTS
+	var key := "%s:%s:%d:%s:%s:%s" % [kind, gripping, int(side), look.skin.to_html(), look.second.to_html(), look.metal.to_html()]
+	if not _hand_meshes.has(key):
+		_hand_meshes[key] = AnimeFigure.hand_mesh(kind, gripping, side, look.skin, look.second.lerp(Color("5a3524"), 0.18), look.metal)
+	var fingers := MeshInstance3D.new()
+	fingers.name = "Fingers"
+	fingers.mesh = _hand_meshes[key]
+	fingers.set_meta(&"gripping", gripping)
+	hand.add_child(fingers)
+	_hands.append(fingers)
+	_parts.append(fingers)
 	if WeaponForge.in_hand(_model, side):
 		var info := WeaponForge.info(_model)
 		var size: float = info.get("size", 1.0)
@@ -223,29 +252,16 @@ func _make_hand(node_name: String, look: FighterLook, side: float) -> Node3D:
 		trail.set_meta(&"hand", hand)
 		_trails.append(trail)
 		# Minions come in crowds, so only named fighters shed sparks.
-		if data.title != "":
+		if data.role != CharacterData.Role.MINION:
 			_sparks.append(Vfx.weapon_sparks(hand, data.element, Vector3(0, 0, -_span.y * 0.85)))
 	return hand
 
 
-static var _fists: Dictionary = {}
+static var _hand_meshes: Dictionary = {}
 
 
 static func clear() -> void:
-	_fists.clear()
-
-
-static func _fist(tone: Color, side: float) -> ArrayMesh:
-	var key := "%s:%d" % [tone.to_html(), int(side)]
-	if not _fists.has(key):
-		var s := Sculpt.new()
-		s.paint(tone)
-		s.ball(Vector3(0, 0, 0), Vector3(0.040, 0.044, 0.046), 9, 6)
-		s.ball(Vector3(-0.030 * side, 0.020, -0.018), Vector3(0.015, 0.017, 0.030), 6, 4)
-		for i in 4:
-			s.ball(Vector3(0.026 * side, 0.026 - i * 0.017, -0.026), Vector3(0.016, 0.010, 0.018), 6, 4)
-		_fists[key] = s.bake()
-	return _fists[key]
+	_hand_meshes.clear()
 
 
 func play(anim: StringName, length: float = 1.0) -> void:
@@ -372,9 +388,9 @@ func _apply(blend: float) -> void:
 	_head_rot = _head_rot.lerp(_t_head_rot - _t_body_rot * 0.75, blend)
 	_foot_right = _foot_right.lerp(_t_foot_right, blend)
 	_foot_left = _foot_left.lerp(_t_foot_left, blend)
-	_right.position = _right.position.lerp(_t_right, blend)
+	_right.position = _right.position.lerp(_t_right + RAISE, blend)
 	_right.rotation = _mix_angles(_right.rotation, _t_right_rot, blend)
-	_left.position = _left.position.lerp(_t_left, blend)
+	_left.position = _left.position.lerp(_t_left + RAISE, blend)
 	_left.rotation = _mix_angles(_left.rotation, _t_left_rot, blend)
 	_pose_bones()
 
@@ -384,7 +400,7 @@ func _mix_angles(from: Vector3, to: Vector3, weight: float) -> Vector3:
 
 
 func _rest(bone: int) -> Vector3:
-	return AnimeBody.REST[bone][1]
+	return AnimeFigure.rest(bone)
 
 
 func _pose_bones() -> void:
@@ -396,7 +412,7 @@ func _pose_bones() -> void:
 	_put(AnimeBody.Bone.CHEST, hips, chest)
 	var head := chest * Transform3D(Basis.from_euler(_head_rot), _rest(AnimeBody.Bone.HEAD) - _rest(AnimeBody.Bone.CHEST))
 	_put(AnimeBody.Bone.HEAD, chest, head)
-	_face.transform = head * Transform3D(Basis.IDENTITY, AnimeBody.HEAD_AT - _rest(AnimeBody.Bone.HEAD))
+	_face.transform = head * Transform3D(Basis.from_scale(Vector3.ONE * AnimeFigure.HEAD_SIZE), AnimeFigure.head_center() - _rest(AnimeBody.Bone.HEAD))
 	_face.set_instance_shader_parameter(&"shut", 1.0 if _eyes_shut() else 0.0)
 	_telegraph.position = head.origin + Vector3(0, 0.2, 0)
 	for side: float in [1.0, -1.0]:
@@ -446,7 +462,28 @@ func _pose_arm(side: float, chest: Transform3D) -> void:
 	var hinge := chest.basis.x
 	var top := _aim(shoulder, elbow, hinge)
 	_put(upper, chest, top)
+	# The forearm stops at the wrist; the hand itself fills the last few centimetres.
 	_put(fore, top, _aim(elbow, hand.position, hinge))
+	_pose_fingers(hand, side, elbow)
+
+
+## Turns the hand round its weapon until the wrist meets the forearm.
+func _pose_fingers(hand: Node3D, side: float, elbow: Vector3) -> void:
+	var fingers := hand.get_node(^"Fingers") as MeshInstance3D
+	var back := hand.basis.inverse() * (elbow - hand.position).normalized()
+	if not fingers.get_meta(&"gripping"):
+		# An empty hand simply carries on from the forearm, its back turned outwards.
+		var out := hand.basis.inverse() * Vector3(side, 0.15, -0.25)
+		var knuckles := (out - back * out.dot(back)).normalized()
+		fingers.transform = Transform3D(Basis(knuckles * side, back, (knuckles * side).cross(back)), back * 0.036)
+		return
+	# Some of the bend along the weapon is taken by the wrist, the rest is turned away.
+	var wrist := Vector3(back.x, back.y, back.z * 0.55)
+	if Vector2(back.x, back.y).length() < 0.30:
+		wrist += Vector3(0, 0.30, 0)
+	wrist = wrist.normalized()
+	var across := wrist.cross(Vector3.BACK).normalized()
+	fingers.transform = Transform3D(Basis(across, wrist, across.cross(wrist)), Vector3.ZERO)
 
 
 func _pose_leg(side: float, hips: Transform3D) -> void:
@@ -454,7 +491,7 @@ func _pose_leg(side: float, hips: Transform3D) -> void:
 	var shin := AnimeBody.Bone.SHIN_R if side > 0.0 else AnimeBody.Bone.SHIN_L
 	var foot := AnimeBody.Bone.FOOT_R if side > 0.0 else AnimeBody.Bone.FOOT_L
 	var root := hips * (_rest(thigh) - _rest(AnimeBody.Bone.HIPS))
-	var goal := (_foot_right if side > 0.0 else _foot_left) + Vector3(0, 0.08, 0)
+	var goal := (_foot_right if side > 0.0 else _foot_left) + Vector3(0, AnimeFigure.ANKLE, 0)
 	var offset := goal - root
 	if offset.length() > THIGH + SHIN - 0.004:
 		goal = root + offset.normalized() * (THIGH + SHIN - 0.004)
@@ -490,11 +527,35 @@ func _pose_cloth(hips: Transform3D, chest: Transform3D, head: Transform3D) -> vo
 	}
 	for bone: int in turns:
 		_put(bone, hips, hips * Transform3D(Basis.from_euler(turns[bone]), _rest(bone) - _rest(AnimeBody.Bone.HIPS)))
+	# Tips follow what the body did a moment ago, so every strand whips.
+	var whip := _drag - _late
+	var breeze := sin(_time * 1.7) * 0.030 + sin(_time * 2.9 + 1.0) * 0.016
 	for side: float in [1.0, -1.0]:
-		var bone := AnimeBody.Bone.TAIL_R if side > 0.0 else AnimeBody.Bone.TAIL_L
-		_put(bone, head, head * Transform3D(
-			Basis.from_euler(Vector3(-back * 0.7 - _head_rot.x + wind + flutter, 0, 0.06 * side + _drag.x * 0.4 - _drag.y * 0.25 * side)),
-			_rest(bone) - _rest(AnimeBody.Bone.HEAD)))
+		var tail := AnimeBody.Bone.TAIL_R if side > 0.0 else AnimeBody.Bone.TAIL_L
+		var tail_tip := AnimeBody.Bone.TAIL_TIP_R if side > 0.0 else AnimeBody.Bone.TAIL_TIP_L
+		_hang(tail, head, AnimeBody.Bone.HEAD, Vector3(-back * 0.7 - _head_rot.x + wind + flutter, 0, 0.06 * side + _drag.x * 0.4 - _drag.y * 0.25 * side))
+		_hang(tail_tip, _global(tail), tail, Vector3(-_late.z * 0.45 + whip.z * 0.5 + breeze * 2.0, 0, _late.x * 0.35 - whip.y * 0.3 * side + breeze * side))
+		# Temple locks brush against the cheek and swing out when the head turns.
+		var lock := AnimeBody.Bone.LOCK_R if side > 0.0 else AnimeBody.Bone.LOCK_L
+		_hang(lock, head, AnimeBody.Bone.HEAD, Vector3(clampf(-back * 0.45 - _head_rot.x * 0.8 + breeze, -0.55, 0.12), 0, clampf(_drag.x * 0.30 - _drag.y * 0.14 * side + breeze * 0.7 * side, -0.30 if side > 0.0 else -0.45, 0.45 if side > 0.0 else 0.30)))
+		var coat := AnimeBody.Bone.COAT_R if side > 0.0 else AnimeBody.Bone.COAT_L
+		var coat_tip := AnimeBody.Bone.COAT_TIP_R if side > 0.0 else AnimeBody.Bone.COAT_TIP_L
+		var step := maxf(0.0, _foot_right.z if side > 0.0 else _foot_left.z)
+		_hang(coat, hips, AnimeBody.Bone.HIPS, Vector3(-0.03 - step * 0.75 - maxf(back, 0.0) * 0.72 - lift + wind * 0.4 - _hips_rot.x, 0, 0.04 * side + _drag.x * 0.30 + lift * 0.3 * side))
+		_hang(coat_tip, _global(coat), coat, Vector3(-_late.z * 0.42 + whip.z * 0.55 + breeze * 1.6 + flutter, 0, _late.x * 0.30 + breeze * side))
+	_hang(AnimeBody.Bone.FRINGE, head, AnimeBody.Bone.HEAD, Vector3(clampf(back * 0.10 + breeze * 0.8 - _drag.y * 0.10, -0.10, 0.16), 0, clampf(_drag.x * 0.14 + breeze * 0.6, -0.14, 0.14)))
+	var hair := AnimeBody.Bone.HAIR
+	_hang(hair, head, AnimeBody.Bone.HEAD, Vector3(clampf(-maxf(back, 0.0) * 0.62 - _drag.y * 0.30 - _head_rot.x * 0.9 - _chest_rot.x * 0.8 + wind * 0.5, -1.2, 0.10), 0, _drag.x * 0.32 - _head_rot.z * 0.7))
+	_hang(AnimeBody.Bone.HAIR_TIP, _global(hair), hair, Vector3(clampf(-_late.z * 0.40 + whip.z * 0.55 + breeze * 1.8 + flutter, -0.9, 0.16), 0, _late.x * 0.30 + breeze * 0.8))
+
+
+func _global(bone: int) -> Transform3D:
+	return _bones.get_bone_global_pose(bone)
+
+
+## Turns a hanging bone round its own root.
+func _hang(bone: int, parent: Transform3D, parent_bone: int, turn: Vector3) -> void:
+	_put(bone, parent, parent * Transform3D(Basis.from_euler(turn), _rest(bone) - _rest(parent_bone)))
 
 
 func _tick_cloth(delta: float) -> void:
@@ -513,6 +574,7 @@ func _tick_cloth(delta: float) -> void:
 	_sway += (target.limit_length(1.4) - _drag) * delta * 70.0
 	_sway *= exp(-9.0 * delta)
 	_drag = (_drag + _sway * delta).limit_length(1.6)
+	_late = _late.lerp(_drag, 1.0 - exp(-7.0 * delta))
 
 
 func _eyes_shut() -> bool:
@@ -539,7 +601,7 @@ func _tick_orbit() -> void:
 	var active := 1.0 if _anim in SWINGS or _anim in [&"conjure", &"raise", &"cast", &"channel"] else 0.0
 	for i in _orbiters.size():
 		var turn := (i - 2) * 0.62 + sin(_time * 0.8) * 0.12
-		var at := Vector3(sin(turn) * 0.62, 1.28 + cos(turn) * 0.34 + sin(_time * 2.0 + i * 1.3) * 0.035, 0.34)
+		var at := Vector3(sin(turn) * 0.62, 1.36 + cos(turn) * 0.34 + sin(_time * 2.0 + i * 1.3) * 0.035, 0.34)
 		var spin := _time * 5.0 + TAU * i / 5.0
 		var ring := Vector3(sin(spin) * 0.85, 1.05 + sin(spin * 2.0) * 0.12, -cos(spin) * 0.85)
 		var prop := _orbiters[i]

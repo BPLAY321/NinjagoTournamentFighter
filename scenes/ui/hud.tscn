@@ -104,6 +104,25 @@ script = ExtResource("5_button")
 icon = 2
 tint = Color(0.40, 0.78, 0.95, 1)
 
+[node name="Heavy" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -218.0
+offset_right = -306.0
+offset_bottom = -124.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 4
+tint = Color(0.78, 0.45, 0.96, 1)
+
 [node name="Flare" type="Control" parent="Safe/Frame/Controls"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -288,6 +307,7 @@ theme_type_variation = &"PanelHeading"
 text = "Paused"
 
 [node name="Moves" type="Label" parent="PauseMenu/Center/Panel/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PanelSmall"
 text = "Keep attacking for a finisher.
