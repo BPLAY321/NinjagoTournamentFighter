@@ -15,7 +15,7 @@ func _ready() -> void:
 	hide()
 	_music.value_changed.connect(_on_volume.bind("music"))
 	_sfx.value_changed.connect(_on_volume.bind("sfx"))
-	_sfx.drag_ended.connect(func(_changed: bool) -> void: Sound.play(&"glim"))
+	_sfx.drag_ended.connect(func(_changed: bool) -> void: AudioManager.play(&"glim"))
 	_vibration.toggled.connect(func(on: bool) -> void: Save.set_setting("vibration", on))
 	_quality.toggled.connect(_on_quality)
 	_reset.pressed.connect(_on_reset)
@@ -30,22 +30,29 @@ func open() -> void:
 	_vibration.set_pressed_no_signal(Save.settings["vibration"])
 	_quality.set_pressed_no_signal(Save.settings["high_quality"])
 	show()
+	AudioManager.play(&"open")
+	UiMotion.wire(self)
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.18)
 
 
 func close() -> void:
 	Save.save_game()
-	Sound.play(&"tap")
+	AudioManager.play(&"back")
 	hide()
 
 
 func _on_volume(value: float, key: String) -> void:
 	Save.settings[key] = value
-	Sound.apply_volume()
+	AudioManager.apply_volume()
 
 
 func _on_quality(on: bool) -> void:
 	Save.set_setting("high_quality", on)
 	Game.apply_quality()
+	Backstage.leave()
+	Backstage.enter(&"menu")
+	Backstage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
 
 
 ## Needs two taps, and says so.
@@ -53,12 +60,12 @@ func _on_reset() -> void:
 	if not _sure:
 		_sure = true
 		_reset.text = "Tap again to erase everything"
-		Sound.play(&"warn")
+		AudioManager.play(&"warn")
 		return
 	var language: String = Save.settings["language"]
 	Save.reset()
 	Save.settings["language"] = language
 	Save.save_game()
-	Sound.apply_volume()
+	AudioManager.apply_volume()
 	Game.apply_quality()
 	Game.go_to(Game.MENU)

@@ -62,7 +62,7 @@ func _burst() -> void:
 	Vfx.pillar(_arena.world, global_position, color, radius * 0.55, 0.35)
 	Vfx.ring(_arena.world, global_position, color, radius, 0.3)
 	Vfx.burst(_arena.world, global_position + Vector3.UP * 0.3, element, 14, 1.1)
-	Sound.play(&"slam", 0.2)
+	AudioManager.play(&"slam")
 	var player := _arena.player
 	if is_instance_valid(player) and player.global_position.y < JUMP_CLEARANCE and player.flat_distance_to(global_position) < radius + 0.25:
 		var away := -player.direction_to_flat(global_position)

@@ -36,6 +36,7 @@ var _hazard_left: float = 0.0
 
 
 func _ready() -> void:
+	Backstage.leave()
 	chapter = Roster.chapter(Game.chapter)
 	ArenaBuilder.build(self)
 	_fill_props(PROP_COUNT)
@@ -44,7 +45,8 @@ func _ready() -> void:
 	camera.target = player
 	camera.snap_to_target()
 	_hazard_left = chapter.hazard_interval + 4.0
-	Sound.play_music(&"battle")
+	AudioManager.set_arena(true)
+	AudioManager.play_music(&"battle")
 	var elements: Array[int] = [player.data.element, chapter.hazard, ElementLibrary.Element.BRASS]
 	Vfx.prewarm(world, Vector3(0, 0.2, -3), elements)
 	director.setup(self)
@@ -87,17 +89,20 @@ func _spawn_player() -> void:
 	player.knocked_out.connect(_on_player_out)
 
 
-func spawn_enemy(id: StringName, health_scale: float, power_scale: float, at: Vector3 = Vector3.INF) -> EnemyFighter:
+func spawn_enemy(id: StringName, health_scale: float, power_scale: float, at: Vector3 = Vector3.INF, rank: int = -1, affixes: Array = []) -> EnemyFighter:
 	var data := Roster.character(id)
 	if data == null:
 		push_error("Unknown fighter '%s' in a wave." % id)
 		return null
 	var enemy := ENEMY_SCENE.instantiate() as EnemyFighter
 	enemy.setup(self, data)
+	enemy.cast_as(rank, affixes)
+	enemy.speed_scale = director.speed_scale
+	enemy.aggression = director.aggression
 	enemy.health_scale = health_scale
 	enemy.power_scale = power_scale
 	enemy.position = at if at != Vector3.INF else _spawn_point()
-	match data.role:
+	match enemy.rank:
 		CharacterData.Role.RIVAL: enemy.glim_value = 14
 		CharacterData.Role.BOSS: enemy.glim_value = 28
 		_: enemy.glim_value = 6 if data.behaviour == CharacterData.Behaviour.BRUTE else 4
@@ -105,9 +110,14 @@ func spawn_enemy(id: StringName, health_scale: float, power_scale: float, at: Ve
 	enemies.append(enemy)
 	enemy.knocked_out.connect(_on_enemy_out)
 	enemy.face(player.global_position - enemy.global_position)
-	if data.role == CharacterData.Role.BOSS or data.role == CharacterData.Role.RIVAL:
+	if enemy.rank != CharacterData.Role.MINION:
 		champion_arrived.emit(enemy)
 		camera.focus = enemy
+	if enemy.rank == CharacterData.Role.BOSS:
+		AudioManager.play_music(&"boss")
+		AudioManager.play(&"boss_arrive")
+		camera.shake(0.45)
+		Vfx.shockwave(world, enemy.global_position, ElementLibrary.color(data.element), 5.0)
 	foes_changed.emit(enemies.size() + director.waiting())
 	return enemy
 
@@ -200,7 +210,10 @@ func may_attack(candidate: EnemyFighter) -> bool:
 	for enemy in enemies:
 		if enemy != candidate and is_instance_valid(enemy) and enemy.plan in [EnemyFighter.Plan.ATTACK, EnemyFighter.Plan.PATTERN]:
 			busy += 1
-	return busy < (2 if chapter.number < 6 else 3)
+	var most := 2 if chapter.number < 6 else 3
+	if Game.mode == Game.Mode.ENDLESS:
+		most = 2 + roundi(director.aggression * 2.0)
+	return busy < most
 
 
 func _on_enemy_out(fighter: Fighter) -> void:
@@ -208,18 +221,38 @@ func _on_enemy_out(fighter: Fighter) -> void:
 	enemies.erase(enemy)
 	knockouts += 1
 	drop_glims(enemy.global_position, enemy.glim_value)
-	if enemy.data.role != CharacterData.Role.MINION:
+	if enemy.rank != CharacterData.Role.MINION:
 		drop_oil(enemy.global_position)
 		Game.hitstop(0.16)
 		camera.shake(0.7)
 		Vfx.pillar(world, enemy.global_position, enemy.rig.glow, 1.4, 0.8)
 	if camera.focus == enemy:
-		camera.focus = null
+		camera.focus = _champion_left()
+	if enemy.rank == CharacterData.Role.BOSS and not _boss_left():
+		AudioManager.play_music(&"battle")
 	Vfx.burst(world, enemy.global_position + Vector3.UP, enemy.data.element, 26, 1.4)
 	var tween := enemy.create_tween()
 	tween.tween_interval(1.05)
 	tween.tween_callback(enemy.queue_free)
 	foes_changed.emit(enemies.size() + director.waiting())
+
+
+func _champion_left() -> EnemyFighter:
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.rank != CharacterData.Role.MINION:
+			return enemy
+	return null
+
+
+func _boss_left() -> bool:
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.rank == CharacterData.Role.BOSS:
+			return true
+	return false
+
+
+func _exit_tree() -> void:
+	AudioManager.set_arena(false)
 
 
 # --- Glims -------------------------------------------------------------------
@@ -255,12 +288,12 @@ func collect(glim: Glim) -> void:
 	_glims.erase(glim)
 	if glim.is_oil:
 		player.heal(player.max_health * 0.14)
-		Sound.play(&"heal")
+		AudioManager.play(&"heal")
 		Vfx.burst(world, glim.global_position, ElementLibrary.Element.THORN, 12)
 	else:
 		_bank(glim.value)
 		player.gain_flare(0.5)
-		Sound.play(&"glim", 0.15)
+		AudioManager.play(&"glim")
 	glim.queue_free()
 
 
@@ -296,7 +329,7 @@ func announce_flare(data: CharacterData) -> void:
 
 
 func _on_player_out(_fighter: Fighter) -> void:
-	Sound.play(&"lose", 0.0)
+	AudioManager.play(&"lose")
 	finish(false)
 
 
@@ -317,7 +350,7 @@ func finish(won: bool) -> void:
 		bonus = director.wave * 12
 	if won:
 		player.rig.play(&"cheer")
-		Sound.play(&"win", 0.0)
+		AudioManager.play(&"win")
 	Save.add_glims(glims_earned + bonus)
 	if won and Game.mode == Game.Mode.TOURNAMENT:
 		Save.clear_night(chapter.number)

@@ -39,4 +39,4 @@ flare = 1.0
 price = 0
 portrait = 41
 look = SubResource("look")
-weapon_model = &"halberd"
+weapon_model = &"spear"

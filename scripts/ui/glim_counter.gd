@@ -31,6 +31,6 @@ func _draw() -> void:
 	var text := Screen.grouped(_value)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 	var left := size.x - width - 44.0
-	draw_rect(Rect2(left - 10, 2, width + 54, 40), Color(0.07, 0.06, 0.13, 0.7))
+	draw_rect(Rect2(left - 10, 2, width + 54, 40), Color(0.04, 0.05, 0.08, 0.72))
 	FighterCard.draw_glim(self, Vector2(left + 12, 22), 14.0)
 	draw_string(font, Vector2(left + 34, 33), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffd45a"))

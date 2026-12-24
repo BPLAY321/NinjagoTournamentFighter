@@ -66,15 +66,12 @@ static func body(key: String, p_look: FighterLook, p_glow: Color) -> ArrayMesh:
 	return _bodies[key]
 
 
-## Eyes and brows, centred on eye level so the rig can blink by squashing them.
-static func face(key: String, p_look: FighterLook, p_glow: Color) -> ArrayMesh:
+## The painted face, relative to HEAD_AT.
+static func face(key: String, p_look: FighterLook) -> ArrayMesh:
 	if not _faces.has(key):
 		var maker := AnimeBody.new()
 		maker.look = p_look
-		maker.glow = p_glow
-		maker.s = Sculpt.new()
-		maker._build_face()
-		_faces[key] = maker.s.bake()
+		_faces[key] = maker._build_face()
 	return _faces[key]
 
 
@@ -125,34 +122,14 @@ func _build() -> void:
 # --- Naked puppet ------------------------------------------------------------
 
 func _head() -> void:
-	s.bind(Bone.HEAD).move(HEAD_AT).paint(look.skin)
+	s.bind(Bone.HEAD).move(HEAD_AT).paint(look.skin, Sculpt.SKIN)
 	s.loft(SKULL, 20)
 	for side: float in [1.0, -1.0]:
 		s.ball(Vector3(0.168 * side, -0.035, 0.012), Vector3(0.018, 0.042, 0.028), 6, 4)
-	# A nose that only shows as a tiny shadow, and a thin mouth.
+	# A nose that only shows in profile. Everything else on the face is painted (see face()).
 	s.outline = 0.0
 	s.tube([Vector3(0, -0.055, _front(0, -0.055) + 0.012), Vector3(0, -0.088, _front(0, -0.088) - 0.012), Vector3(0, -0.098, _front(0, -0.098) + 0.006)], [0.003, 0.011, 0.003], 5)
-	var lip := look.skin.lerp(Color("8a2f3c"), 0.62)
-	var width := 0.026 if look.mood != &"smug" else 0.034
-	var rim := PackedVector3Array()
-	for i in 9:
-		var t := i / 8.0 * 2.0 - 1.0
-		var curve := t * t * 0.008
-		if look.mood == &"fierce":
-			curve = -t * t * 0.007
-		elif look.mood == &"smug":
-			curve = t * 0.010
-		rim.append(_on_face(t * width, -0.139 + curve + 0.0028 * (1.0 - t * t), 0.0025))
-	for i in range(8, -1, -1):
-		var t := i / 8.0 * 2.0 - 1.0
-		var curve := t * t * 0.008
-		if look.mood == &"fierce":
-			curve = -t * t * 0.007
-		elif look.mood == &"smug":
-			curve = t * 0.010
-		rim.append(_on_face(t * width, -0.139 + curve - 0.0028 * (1.0 - t * t), 0.0025))
-	s.patch(_on_face(0, -0.139, 0.0025), rim, Vector3.FORWARD, lip, lip)
-	s.home().paint(look.skin.lerp(look.skin * Color(0.86, 0.72, 0.78), 0.35)).bend(Bone.CHEST, Bone.HEAD, 1.33, 1.41)
+	s.home().paint(look.skin.lerp(look.skin * Color(0.86, 0.72, 0.78), 0.35), Sculpt.SKIN).bend(Bone.CHEST, Bone.HEAD, 1.33, 1.41)
 	s.loft([[1.27, 0.062, 0.058, 0.012], [1.34, 0.05, 0.05, 0.012], [1.43, 0.048, 0.05, 0.006]], 10)
 
 
@@ -173,100 +150,65 @@ func _on_face(x: float, y: float, lift: float) -> Vector3:
 	return Vector3(x, y, _front(x, y) - lift)
 
 
-const EYE_Y := -0.038
+## The patch of face the painted masks cover: x and y range around HEAD_AT.
+## Keep in step with AREA in tools/bake_faces.py.
+const FACE_AREA := Rect2(-0.150, -0.180, 0.300, 0.280)
+const FACES: Dictionary = {
+	&"calm": preload("res://assets/faces/calm.png"),
+	&"fierce": preload("res://assets/faces/fierce.png"),
+	&"sleepy": preload("res://assets/faces/sleepy.png"),
+	&"smug": preload("res://assets/faces/smug.png"),
+}
 
 
-func _build_face() -> void:
-	s.outline = 0.0
-	s.finish = Sculpt.CLOTH
-	for side: float in [1.0, -1.0]:
-		_eye(side)
-
-
-func _eye_shape(side: float, center: Vector2, size: Vector2, lift: float, top: Color, bottom: Color, slant: float = 0.0, cut: float = 1.0) -> void:
-	var rim := PackedVector3Array()
-	for i in 14:
-		var angle := TAU * i / 14.0
-		var x := sin(angle) * size.x
-		var y := minf(cos(angle), cut) * size.y + x * slant
-		var at := Vector2(center.x + x, center.y + y)
-		var on := _on_face(at.x * side, at.y, lift)
-		rim.append(on - Vector3(0, EYE_Y, 0))
-	var middle := _on_face(center.x * side, center.y, lift) - Vector3(0, EYE_Y, 0)
-	s.patch(middle, rim, Vector3(0.25 * side, 0, -1).normalized(), top, bottom)
-
-
-func _eye(side: float) -> void:
-	var ink := Color("22141f")
-	var slant := 0.0
-	var cut := 1.0
-	var tall := 0.050
-	match look.mood:
-		&"fierce":
-			slant = 0.26
-			cut = 0.62
-		&"sleepy":
-			slant = -0.10
-			cut = 0.36
-		&"smug":
-			slant = 0.18
-			cut = 0.55
-	var c := Vector2(0.074, EYE_Y)
-	s.glow = 0.16
-	_eye_shape(side, c, Vector2(0.041, tall), 0.003, Color("d9d3e6"), Color("fffdfb"), slant, cut)
-	s.glow = 0.30
-	var iris := c + Vector2(-0.004, -0.002)
-	_eye_shape(side, iris, Vector2(0.030, tall * 0.94), 0.0045, look.eyes.darkened(0.62), look.eyes.lightened(0.28), slant, cut)
-	_eye_shape(side, iris + Vector2(0, 0.004), Vector2(0.013, 0.024), 0.006, ink, look.eyes.darkened(0.6), slant, cut)
-	s.glow = 0.55
-	# Highlights sit on the same side of both eyes, as if lit by one lamp.
-	_eye_shape(side, iris + Vector2(0.010 * side, 0.017 * minf(cut + 0.2, 1.0)), Vector2(0.0095, 0.011), 0.0075, Color.WHITE, Color.WHITE)
-	_eye_shape(side, iris + Vector2(-0.010 * side, -0.026), Vector2(0.0055, 0.006), 0.0075, Color.WHITE, Color.WHITE)
-	s.glow = 0.0
-	# Upper lash: a thick tapering stroke with a flick at the outer corner.
-	var top := PackedVector2Array()
-	var under := PackedVector2Array()
-	for i in 9:
-		var t := i / 8.0
-		var x := lerpf(-0.043, 0.050, t)
-		var arch := minf(sqrt(maxf(0.0, 1.0 - pow(x / 0.052, 2.0))), cut) * tall
-		var y := arch + x * slant
-		var thick := lerpf(0.004, 0.0135, sin(t * PI * 0.72))
-		top.append(Vector2(c.x + x, c.y + y + thick * 0.75))
-		under.append(Vector2(c.x + x, c.y + y - thick * 0.45))
-	_stroke(side, top, under, 0.0085, ink)
-	# Brow.
-	top = PackedVector2Array()
-	under = PackedVector2Array()
-	var tilt := {&"fierce": 0.42, &"smug": 0.22, &"sleepy": -0.16}.get(look.mood, -0.02) as float
-	for i in 7:
-		var t := i / 6.0
-		var x := lerpf(-0.036, 0.042, t)
-		var y := 0.078 + x * tilt - pow(t - 0.45, 2.0) * 0.03
-		var thick := 0.0055 * sin((0.15 + t * 0.8) * PI)
-		top.append(Vector2(c.x + x, c.y + y + thick))
-		under.append(Vector2(c.x + x, c.y + y - thick))
-	_stroke(side, top, under, 0.007, look.hair_color.darkened(0.35))
-
-
-func _stroke(side: float, top: PackedVector2Array, under: PackedVector2Array, lift: float, tone: Color) -> void:
-	var normal := Vector3(0.25 * side, 0, -1).normalized()
-	for i in top.size() - 1:
-		var rim := PackedVector3Array()
-		var middle := Vector3.ZERO
-		for point: Vector2 in [top[i], top[i + 1], under[i + 1], under[i]]:
-			var on := _on_face(point.x * side, point.y, lift) - Vector3(0, EYE_Y, 0)
-			rim.append(on)
-			middle += on * 0.25
-		s.patch(middle, rim, normal, tone, tone)
+## A sheet moulded to the front of the skull that carries the painted face.
+func _build_face() -> ArrayMesh:
+	var columns := 25
+	var rows := 21
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for r in rows:
+		var v := float(r) / (rows - 1)
+		var y := lerpf(FACE_AREA.end.y, FACE_AREA.position.y, v)
+		for c in columns:
+			var u := float(c) / (columns - 1)
+			# Seen from the front the fighter's right is on the left of the picture.
+			var x := lerpf(FACE_AREA.end.x, FACE_AREA.position.x, u)
+			points.append(_on_face(x, y, 0.004))
+			var across := _on_face(x + 0.004, y, 0.0) - _on_face(x - 0.004, y, 0.0)
+			var along := _on_face(x, y + 0.004, 0.0) - _on_face(x, y - 0.004, 0.0)
+			normals.append((along.cross(across)).normalized() * (-1.0 if along.cross(across).z > 0.0 else 1.0))
+			uvs.append(Vector2(u, v))
+	for r in rows - 1:
+		for c in columns - 1:
+			var a := r * columns + c
+			indices.append_array([a, a + 1, a + columns, a + 1, a + columns + 1, a + columns])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/anime_face.gdshader")
+	paint.set_shader_parameter("masks", FACES.get(look.mood, FACES[&"calm"]))
+	paint.set_shader_parameter("eye_color", look.eyes)
+	paint.set_shader_parameter("brow_color", look.hair_color)
+	paint.set_shader_parameter("skin_color", look.skin)
+	mesh.surface_set_material(0, paint)
+	return mesh
 
 
 func _torso() -> void:
 	s.home().paint(look.second).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
 	s.loft([
 		[0.78, 0.075 * _w, 0.07], [0.83, 0.135 * _w, 0.105, 0.008], [0.92, 0.132 * _w, 0.098, 0.004],
-		[1.02, 0.108 * _w, 0.083], [1.14, 0.140 * _w, 0.108, -0.006], [1.23, 0.158 * _w, 0.100, 0.002],
-		[1.285, 0.120 * _w, 0.078, 0.010], [1.31, 0.062, 0.058, 0.012],
+		[1.02, 0.104 * _w, 0.080], [1.14, 0.134 * _w, 0.102, -0.006], [1.23, 0.148 * _w, 0.092, 0.002],
+		[1.275, 0.096 * _w, 0.066, 0.010], [1.295, 0.056, 0.052, 0.012],
 	], 16, 2.3)
 
 
@@ -275,7 +217,7 @@ func _arm(side: float) -> void:
 	var fore := Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L
 	var x := 0.175 * side
 	var g := lerpf(1.0, _w, 0.8)
-	s.paint(look.skin).move(Vector3(x, 0, 0)).bend(upper, fore, 1.045, 0.955)
+	s.paint(look.skin, Sculpt.SKIN).move(Vector3(x, 0, 0)).bend(upper, fore, 1.045, 0.955)
 	s.loft([
 		[0.765, 0.028 * g, 0.026 * g], [0.86, 0.036 * g, 0.036 * g], [0.955, 0.040 * g, 0.041 * g], [1.0, 0.037 * g, 0.038 * g],
 		[1.09, 0.044 * g, 0.045 * g], [1.20, 0.052 * g, 0.054 * g], [1.265, 0.044 * g, 0.048 * g], [1.29, 0.016, 0.018],
@@ -693,7 +635,8 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> Array[PackedVector
 
 
 ## Rings with a gap at the front: [y, half width, half depth, half gap in radians].
-func _open_shell(rings: Array) -> void:
+## `ragged` tears the lowest ring into strips that hang up to that much longer or shorter.
+func _open_shell(rings: Array, ragged: float = 0.0) -> void:
 	var tone := s.color
 	for layer in 2:
 		s.color = tone if layer == 0 else tone.darkened(0.45)
@@ -703,7 +646,10 @@ func _open_shell(rings: Array) -> void:
 			var row := PackedVector3Array()
 			for c in 21:
 				var angle := lerpf(ring[3], TAU - ring[3], c / 20.0)
-				row.append(Vector3(sin(angle) * (ring[1] - layer * 0.010), ring[0], -cos(angle) * (ring[2] - layer * 0.010)))
+				var y: float = ring[0]
+				if ragged > 0.0 and ring == rings[0]:
+					y += ragged * (sin(c * 2.6) * 0.6 + (0.6 if c % 2 == 0 else -0.6))
+				row.append(Vector3(sin(angle) * (ring[1] - layer * 0.010), y, -cos(angle) * (ring[2] - layer * 0.010)))
 			if layer == 1:
 				row.reverse()
 			grid.append(row)
@@ -1054,7 +1000,7 @@ func wear_visor() -> void:
 func wear_headband() -> void:
 	_crown_at()
 	s.paint(look.accent)
-	s.loft([[0.062, 0.186, 0.196, 0.006], [0.096, 0.183, 0.193, 0.007]], 20, 2.0, 0, 0.0, false)
+	s.loft([[0.058, 0.205, 0.214, 0.006], [0.078, 0.207, 0.216, 0.006], [0.100, 0.203, 0.212, 0.007]], 26, 2.0, 0, 0.0, false)
 	for side in _sides():
 		s.lock([Vector3(0.012 * side, 0.080, 0.198), Vector3(0.05 * side, 0.06, 0.30), Vector3(0.07 * side, -0.08, 0.40 + 0.03 * side)], 0.030, 0.3, Vector3.BACK, 0.4)
 
@@ -1111,3 +1057,327 @@ func wear_wings() -> void:
 			var tip := root + Vector3(sin(lean) * side, cos(lean), 0.32) * reach
 			s.bind(Bone.CAPE).blend(look.main, look.metal, Sculpt.METAL)
 			s.lock([root, root.lerp(tip, 0.5) + Vector3(0.03 * side, 0.05, 0.02), tip], 0.082, 0.16, Vector3.BACK, 0.12)
+
+
+# --- Pieces for the six from the old tales ---------------------------------------
+
+## A nobleman's coat after a hundred winters: torn tails, tarnished frogging, turned-up cuffs.
+func wear_tattered_coat() -> void:
+	s.paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
+	_open_shell([[0.94, 0.152 * _w, 0.124, 0.70], [1.03, 0.136 * _w, 0.110, 0.62], [1.14, 0.166 * _w, 0.130, 0.58], [1.235, 0.190 * _w, 0.124, 0.56], [1.305, 0.122 * _w, 0.096, 0.60]])
+	s.drape(Bone.HIPS, _skirt_bones(), 0.92, 0.45)
+	_open_shell([[0.34, 0.350, 0.360, 1.00], [0.52, 0.290, 0.290, 0.92], [0.74, 0.212 * _w, 0.196, 0.80], [0.955, 0.152 * _w, 0.124, 0.70]], 0.075)
+	s.paint(look.metal, Sculpt.METAL)
+	_open_shell([[0.930, 0.157 * _w, 0.129, 0.69], [0.965, 0.156 * _w, 0.128, 0.68]])
+	for side in _sides():
+		s.move(Vector3(0.175 * side, 0, 0)).paint(look.main)
+		_arm_bones(side)
+		s.loft([[0.84, 0.064 * _w, 0.062 * _w], [0.95, 0.058 * _w, 0.058 * _w], [1.09, 0.064 * _w, 0.066 * _w], [1.21, 0.074 * _w, 0.076 * _w], [1.285, 0.054 * _w, 0.058 * _w], [1.31, 0.014, 0.016]], 14)
+		s.paint(look.accent)
+		s.loft([[0.825, 0.082 * _w, 0.080 * _w], [0.895, 0.074 * _w, 0.072 * _w]], 14, 2.0, 0, 0.0, false)
+		s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
+		for i in 3:
+			var y := 1.10 + i * 0.055
+			s.tube([Vector3(0.078 * side * _w, y, -0.118), Vector3(0.140 * side * _w, y + 0.012, -0.092)], [0.007, 0.004], 5)
+	# A cravat, and a dried rose pinned beside it.
+	s.home().bind(Bone.CHEST).paint(look.accent)
+	for i in 3:
+		s.lock([Vector3(0, 1.330 - i * 0.030, -0.080 - i * 0.012), Vector3(0.014 * (i - 1), 1.270 - i * 0.030, -0.128), Vector3(0.022 * (i - 1), 1.190 - i * 0.020, -0.134)], 0.052 - i * 0.006, 0.35, Vector3.FORWARD, 0.6)
+	s.paint(glow, Sculpt.CLOTH, 0.7)
+	for i in 6:
+		var turn := TAU * i / 6.0
+		s.ball(Vector3(-0.095 * _w + sin(turn) * 0.015, 1.225 + cos(turn) * 0.015, -0.128), Vector3(0.016, 0.016, 0.010), 7, 4)
+	s.ball(Vector3(-0.095 * _w, 1.225, -0.136), Vector3(0.014, 0.014, 0.010), 7, 4)
+
+
+## Long hair torn back from the brow, thick as a mane.
+func hair_mane() -> void:
+	_hair()
+	for row in 3:
+		for i in 9:
+			var turn := 78.0 + i * 204.0 / 8.0 + row * 9.0
+			var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
+			var root := _scalp(turn, 70.0 - row * 26.0, 0.96)
+			var length := 0.30 + row * 0.10 + 0.05 * ((i + row) % 3)
+			s.lock([root, root + out * 0.085 + Vector3(0, 0.030, 0.01), root + out * 0.125 + Vector3(0, -length * 0.45, 0.02), root + out * (0.150 + 0.03 * (i % 2)) + Vector3(0, -length, 0.05)], 0.066, 0.55, out)
+	for i in 7:
+		var turn := -60.0 + i * 20.0
+		var root := _scalp(turn, 58.0, 0.98)
+		var out := Vector3(sin(deg_to_rad(turn)), 0, -cos(deg_to_rad(turn)))
+		s.lock([root, _scalp(turn, 62.0, 1.26), _scalp(turn * 1.35, 40.0, 1.26), _scalp(turn * 1.7, 4.0 + 10.0 * (i % 2), 1.18)], 0.050, 0.5, out)
+
+
+## Tall tufted wolf ears.
+func wear_wolf_ears() -> void:
+	for side in _sides():
+		_crown_at()
+		s.blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
+		s.tube([Vector3(0.100 * side, 0.120, 0.015), Vector3(0.140 * side, 0.235, 0.020), Vector3(0.158 * side, 0.360, 0.045)], [0.076, 0.052, 0.002], 8, 0.45)
+		s.paint(look.hair_color.darkened(0.45))
+		s.tube([Vector3(0.106 * side, 0.145, -0.012), Vector3(0.140 * side, 0.230, -0.006), Vector3(0.155 * side, 0.325, 0.028)], [0.044, 0.032, 0.002], 6, 0.4)
+		s.blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
+		for i in 3:
+			s.lock([Vector3((0.075 + i * 0.022) * side, 0.150, -0.020), Vector3((0.085 + i * 0.026) * side, 0.205, -0.045), Vector3((0.100 + i * 0.022) * side, 0.270, -0.030)], 0.020, 0.5, Vector3.FORWARD)
+
+
+func wear_wolf_tail() -> void:
+	s.home().bind(Bone.SKIRT_B)
+	for i in 9:
+		var turn := TAU * i / 9.0
+		var out := Vector3(sin(turn), cos(turn), 0) * 0.070
+		s.blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
+		s.lock([Vector3(0, 0.90, 0.10) + out * 0.3, Vector3(0.03, 0.78, 0.30) + out, Vector3(0.07, 0.62, 0.48) + out * 1.2, Vector3(0.10, 0.52 + 0.04 * (i % 3), 0.72)], 0.070, 0.7, out.normalized())
+
+
+## A thick collar of the wearer's own fur.
+func wear_mane() -> void:
+	s.bind(Bone.CHEST)
+	for ring in 3:
+		s.blend(look.hair_color.darkened(0.12 * (2 - ring)), look.hair_tip, Sculpt.HAIR)
+		for i in 18:
+			var turn := TAU * (i + ring * 0.5) / 18.0
+			var out := Vector3(sin(turn), 0, -cos(turn))
+			var root := Vector3(out.x * 0.110 * _w, 1.345 - ring * 0.028, out.z * 0.092 + 0.012)
+			var length := 0.055 + 0.018 * ((i * 7 + ring) % 3)
+			s.lock([root, root + out * 0.070 + Vector3(0, 0.012, 0), root + out * (0.115 + ring * 0.022) + Vector3(0, -length - ring * 0.018, 0)], 0.036, 0.6, Vector3.UP)
+
+
+func wear_fangs() -> void:
+	_crown_at()
+	s.paint(Color("fff8ea"), Sculpt.CLOTH, 0.25, 0.3)
+	for side in _sides():
+		s.tube([_on_face(0.024 * side, -0.137, 0.004), _on_face(0.025 * side, -0.153, 0.008)], [0.0055, 0.0008], 5)
+
+
+## The gold band that tightens when he misbehaves: two curls meet over the brow.
+func wear_circlet() -> void:
+	_crown_at()
+	s.paint(look.metal, Sculpt.METAL, 0.15)
+	s.move(HEAD_AT + Vector3(0, 0.075, 0.004), Vector3(-7, 0, 0))
+	s.loft([[0.000, 0.187, 0.197], [0.012, 0.193, 0.203], [0.026, 0.187, 0.196]], 24, 2.0, 0, 0.0, false)
+	for side in _sides():
+		var points: Array = []
+		var radii: Array = []
+		for i in 12:
+			var turn := i / 11.0 * 4.4
+			var size := lerpf(0.042, 0.010, i / 11.0)
+			points.append(Vector3((0.004 + 0.040 - cos(turn) * size) * side, 0.018 + sin(turn) * size, -0.206))
+			radii.append(lerpf(0.011, 0.006, i / 11.0))
+		s.tube(points, radii, 6)
+
+
+## A kilt of tiger skin, worn open over the thigh.
+func wear_pelt() -> void:
+	s.drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
+	s.paint(Color("d98a34"))
+	_open_shell([[0.56, 0.262, 0.250, 0.55], [0.72, 0.206, 0.194, 0.45], [0.88, 0.160 * _w, 0.140, 0.36], [0.965, 0.136 * _w, 0.110, 0.32]], 0.030)
+	s.paint(Color("33211c"))
+	for i in 11:
+		var turn := deg_to_rad(46.0 + i * 27.0)
+		for row in 3:
+			var y := 0.64 + row * 0.095 + 0.03 * (i % 2)
+			var wide := lerpf(0.246, 0.166, clampf((y - 0.60) / 0.30, 0.0, 1.0))
+			var points: Array = []
+			for k in 4:
+				var at := turn + (k - 1.5) * 0.085
+				points.append(Vector3(sin(at) * wide, y + 0.012 * absf(k - 1.5), -cos(at) * wide * 0.95))
+			s.lock(points, 0.017, 0.3, Vector3(sin(turn), 0, -cos(turn)), 0.5)
+
+
+func wear_monkey_tail() -> void:
+	s.home().bind(Bone.SKIRT_B).blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
+	var path := Sculpt.smooth_path([Vector3(0, 0.88, 0.10), Vector3(-0.06, 0.70, 0.30), Vector3(-0.16, 0.74, 0.54), Vector3(-0.20, 1.02, 0.64), Vector3(-0.12, 1.24, 0.56), Vector3(-0.03, 1.22, 0.44), Vector3(-0.06, 1.12, 0.42)], 22)
+	var radii: Array = []
+	for i in path.size():
+		radii.append(lerpf(0.026, 0.021, i / 22.0))
+	s.tube(Array(path), radii, 8)
+
+
+## Soft fur along the jaw and a painted mask of gold round the eyes.
+func wear_cheek_fur() -> void:
+	_crown_at()
+	s.blend(look.hair_color, look.hair_tip, Sculpt.HAIR)
+	for side in _sides():
+		for i in 4:
+			var y := 0.000 - i * 0.034
+			s.lock([Vector3(0.160 * side, y + 0.02, -0.030), Vector3((0.186 - i * 0.012) * side, y - 0.030, -0.050), Vector3((0.196 - i * 0.022) * side, y - 0.092, -0.035)], 0.030, 0.5, Vector3(side, 0, -0.5))
+
+
+## Two plaited cords, thick as rope, that swing behind the wearer from golden clasps.
+func wear_plaits() -> void:
+	for side in _sides():
+		s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60)
+		s.blend(look.metal.lightened(0.10), look.hair_tip, Sculpt.HAIR)
+		for i in 11:
+			var t := i / 10.0
+			var size := lerpf(0.034, 0.018, t)
+			var x := (0.085 + t * 0.085 + 0.012 * (1.0 if i % 2 == 0 else -1.0)) * side
+			s.ball(Vector3(x, 1.22 - t * 0.78, 0.135 + t * 0.170), Vector3(size, 0.046, size), 8, 5)
+		s.lock([Vector3(0.170 * side, 0.46, 0.300), Vector3(0.190 * side, 0.36, 0.320), Vector3(0.185 * side, 0.26, 0.310)], 0.034, 0.8, Vector3.BACK)
+		s.paint(look.main)
+		s.lock([Vector3(0.166 * side, 0.45, 0.30), Vector3(0.230 * side, 0.43, 0.31), Vector3(0.262 * side, 0.34, 0.33)], 0.026, 0.35, Vector3.BACK)
+	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
+	for side in _sides():
+		s.ball(Vector3(0.085 * side, 1.245, 0.112), Vector3(0.032, 0.032, 0.020), 10, 5)
+
+
+## Ball joints, seams and rivets of a jointed automaton.
+func wear_joints() -> void:
+	for side in _sides():
+		var g := lerpf(1.0, _w, 0.8)
+		s.move(Vector3(0.175 * side, 0, 0)).bind(Bone.FOREARM_R if side > 0.0 else Bone.FOREARM_L)
+		s.paint(look.metal, Sculpt.METAL)
+		s.ball(Vector3(0, 1.0, 0), Vector3(0.050, 0.050, 0.050) * g, 12, 8)
+		s.paint(look.second.darkened(0.3), Sculpt.METAL)
+		s.tube([Vector3(-0.058, 1.0, 0), Vector3(0.058, 1.0, 0)], [0.018, 0.018], 8)
+		s.loft([[0.935, 0.045 * g, 0.045 * g], [0.945, 0.047 * g, 0.047 * g], [0.955, 0.045 * g, 0.045 * g]], 12)
+		s.loft([[0.800, 0.038 * g, 0.037 * g], [0.810, 0.040 * g, 0.039 * g], [0.820, 0.038 * g, 0.037 * g]], 12)
+		# Wood grain, two fine strokes along the forearm.
+		s.paint(look.skin.darkened(0.28))
+		for i in 2:
+			s.tube([Vector3((0.012 - i * 0.024), 0.935, -0.043 * g), Vector3((0.010 - i * 0.020), 0.880, -0.041 * g), Vector3((0.014 - i * 0.026), 0.835, -0.037 * g)], [0.0015, 0.003, 0.001], 4)
+		s.move(Vector3(0.09 * side, 0, 0)).bind(Bone.SHIN_R if side > 0.0 else Bone.SHIN_L)
+		s.paint(look.metal, Sculpt.METAL)
+		s.ball(Vector3(0, 0.455, -0.006), Vector3(0.074, 0.066, 0.076), 12, 8)
+		s.paint(look.second.darkened(0.3), Sculpt.METAL)
+		s.tube([Vector3(-0.082, 0.455, 0), Vector3(0.082, 0.455, 0)], [0.022, 0.022], 8)
+	_crown_at()
+	s.paint(look.skin.darkened(0.42))
+	for side in _sides():
+		# The jaw is a separate piece: a fine seam from the corner of the mouth to the chin.
+		s.tube([_on_face(0.056 * side, -0.118, 0.001), _on_face(0.052 * side, -0.150, 0.001), _on_face(0.036 * side, -0.180, 0.001)], [0.0018, 0.0026, 0.0014], 4)
+
+
+## A big brass key between the shoulder blades.
+func wear_key() -> void:
+	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
+	s.tube([Vector3(0, 1.15, 0.09), Vector3(0, 1.15, 0.25)], [0.016, 0.016], 8)
+	for side in _sides():
+		var points: Array = []
+		var radii: Array = []
+		for i in 13:
+			var turn := TAU * i / 12.0
+			points.append(Vector3((0.072 - cos(turn) * 0.056) * side, 1.15 + sin(turn) * 0.052, 0.255))
+			radii.append(0.014)
+		s.tube(points, radii, 7)
+	s.ball(Vector3(0, 1.15, 0.255), Vector3(0.026, 0.026, 0.020), 8, 5)
+
+
+## A short turned peg. It has not grown for years.
+func wear_peg_nose() -> void:
+	_crown_at()
+	s.paint(look.skin.darkened(0.08), Sculpt.SKIN)
+	var from := _on_face(0, -0.082, -0.004)
+	s.tube([from, from + Vector3(0, 0.006, -0.036), from + Vector3(0, 0.011, -0.058)], [0.017, 0.013, 0.008], 8)
+
+
+## Cut marionette strings, still tied to the wrists and shoulders.
+func wear_strings() -> void:
+	s.home().bend(Bone.CAPE, Bone.CAPE_TIP, 1.05, 0.60).paint(glow, Sculpt.CLOTH, 0.9, 0.0)
+	for i in 6:
+		var x := (i - 2.5) * 0.062
+		var end := Vector3(x * 2.2, 0.62 - 0.07 * (i % 3), 0.34 + 0.04 * (i % 2))
+		s.tube([Vector3(x, 1.27, 0.10), Vector3(x * 1.5, 1.02, 0.25), Vector3(x * 1.6 + 0.02, 0.82, 0.27), end], [0.0045, 0.004, 0.004, 0.002], 4)
+		s.ball(end, Vector3(0.012, 0.012, 0.012), 6, 4)
+
+
+func wear_neck_bow() -> void:
+	s.home().bind(Bone.CHEST).paint(look.accent.darkened(0.05) if look.accent.get_luminance() < 0.5 else look.main)
+	for side in _sides():
+		s.lock([Vector3(0, 1.300, -0.098), Vector3(0.050 * side, 1.325, -0.122), Vector3(0.105 * side, 1.302, -0.116)], 0.036, 0.4, Vector3.FORWARD, 0.6)
+		s.lock([Vector3(0.004 * side, 1.292, -0.104), Vector3(0.026 * side, 1.240, -0.136), Vector3(0.042 * side, 1.170, -0.146)], 0.022, 0.3, Vector3.FORWARD, 0.5)
+	s.ball(Vector3(0, 1.300, -0.114), Vector3(0.018, 0.018, 0.014), 8, 5)
+
+
+## Rows of laced plates over the chest and hanging from the hips.
+func wear_lamellar() -> void:
+	s.paint(look.second.darkened(0.2)).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
+	s.loft([[0.95, 0.130 * _w, 0.102], [1.03, 0.116 * _w, 0.092], [1.14, 0.146 * _w, 0.112, -0.006], [1.235, 0.162 * _w, 0.104, 0.002], [1.300, 0.104 * _w, 0.080, 0.010]], 20, 2.3)
+	for row in 5:
+		var y := 0.995 + row * 0.050
+		var wide := lerpf(0.140, 0.186, row / 4.0) * _w
+		var deep := lerpf(0.116, 0.136, row / 4.0)
+		for i in 14:
+			var turn := TAU * (i + (row % 2) * 0.5) / 14.0
+			s.move(Vector3(sin(turn) * wide, y, -cos(turn) * deep - 0.004), Vector3(-7, -rad_to_deg(turn), 0))
+			s.paint(look.main if (i + row) % 2 == 0 else look.main.darkened(0.16), Sculpt.METAL)
+			s.box(Vector3(0.062 * _w, 0.060, 0.012), Vector3.ZERO, Vector3.ZERO, 0.88)
+	s.home().drape(Bone.HIPS, _skirt_bones(), 0.90, 0.55)
+	for row in 4:
+		var y := 0.870 - row * 0.066
+		for i in 16:
+			var turn := TAU * (i + 0.5) / 16.0
+			if absf(wrapf(turn, -PI, PI)) < 0.30:
+				continue
+			var wide := 0.168 * _w + row * 0.022
+			s.move(Vector3(sin(turn) * wide, y, -cos(turn) * (wide - 0.018)), Vector3(17, -rad_to_deg(turn), 0))
+			s.paint(look.main if (i + row) % 2 == 0 else look.main.darkened(0.16), Sculpt.METAL)
+			s.box(Vector3(0.072 + row * 0.007, 0.078, 0.012), Vector3.ZERO, Vector3.ZERO, 0.9)
+			s.paint(look.metal, Sculpt.METAL)
+			s.box(Vector3(0.012, 0.012, 0.008), Vector3(0, 0.018, -0.009))
+	# A round mirror plate over the heart, edged in gold.
+	s.home().bind(Bone.CHEST).paint(look.metal, Sculpt.METAL)
+	s.move(Vector3(0, 1.165, -0.150), Vector3(90, 0, 0))
+	s.tube([Vector3(0, -0.012, 0), Vector3(0, 0.014, 0)], [0.052, 0.046], 14)
+	s.paint(glow, Sculpt.METAL, 0.7)
+	s.tube([Vector3(0, -0.018, 0), Vector3(0, 0.0, 0)], [0.026, 0.036], 12)
+	s.home()
+
+
+## Baggy desert trousers, gathered at the ankle.
+func wear_sirwal() -> void:
+	for side in _sides():
+		s.move(Vector3(0.09 * side, 0, 0)).paint(look.second.lightened(0.06))
+		s.bend(Bone.THIGH_R if side > 0.0 else Bone.THIGH_L, Bone.SHIN_R if side > 0.0 else Bone.SHIN_L, 0.55, 0.36)
+		s.loft([[0.115, 0.052, 0.056], [0.175, 0.112, 0.116, 0.01], [0.34, 0.136, 0.142, 0.008], [0.58, 0.122, 0.128], [0.82, 0.104, 0.110], [0.93, 0.070, 0.086]], 26, 2.0, 7, 0.06, false)
+		s.paint(look.metal, Sculpt.METAL)
+		s.loft([[0.095, 0.054, 0.058], [0.108, 0.060, 0.064], [0.122, 0.054, 0.058]], 14)
+
+
+## Cropped jacket, open over the chest, with a stiff embroidered edge.
+func wear_jacket() -> void:
+	s.home().paint(look.main).bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08)
+	_open_shell([[1.03, 0.140 * _w, 0.116, 0.62], [1.14, 0.168 * _w, 0.130, 0.56], [1.235, 0.188 * _w, 0.122, 0.60], [1.300, 0.122 * _w, 0.096, 0.86]])
+	s.paint(look.metal, Sculpt.METAL)
+	_open_shell([[1.020, 0.145 * _w, 0.121, 0.61], [1.048, 0.144 * _w, 0.120, 0.60]])
+	for side in _sides():
+		s.tube([Vector3(0.082 * side * _w, 1.03, -0.096), Vector3(0.090 * side * _w, 1.14, -0.112), Vector3(0.106 * side * _w, 1.235, -0.104), Vector3(0.092 * side * _w, 1.300, -0.066)], [0.009, 0.009, 0.009, 0.006], 6)
+		s.bind(Bone.ARM_R if side > 0.0 else Bone.ARM_L).move(Vector3(0.182 * side, 0, 0)).paint(look.main)
+		s.loft([[1.175, 0.086, 0.084], [1.235, 0.078, 0.080], [1.290, 0.054, 0.058], [1.315, 0.014, 0.016]], 14, 2.0, 0, 0.0, false)
+		s.home().bend(Bone.HIPS, Bone.CHEST, 0.92, 1.08).paint(look.metal, Sculpt.METAL)
+
+
+## A long cloth wound round the head; one end flies loose behind.
+func wear_head_wrap() -> void:
+	for i in 4:
+		s.bind(Bone.HEAD).move(HEAD_AT + Vector3(0, 0.082 + i * 0.030, 0.012), Vector3(-10.0 + i * 5.0, 0, 9.0 if i % 2 == 0 else -9.0))
+		s.paint(look.accent if i % 2 == 0 else look.accent.darkened(0.10))
+		var wide := 0.226 - i * 0.014
+		s.loft([[-0.026, wide * 0.94, wide * 0.99], [0.0, wide, wide * 1.05], [0.030, wide * 0.93, wide * 0.98]], 22, 2.0, 0, 0.0, false)
+	s.bind(Bone.HEAD).move(HEAD_AT + Vector3(0, 0.150, 0.012))
+	s.ball(Vector3.ZERO, Vector3(0.186, 0.092, 0.194), 20, 10)
+	s.paint(look.metal, Sculpt.METAL)
+	s.ball(Vector3(0, -0.030, -0.226), Vector3(0.032, 0.038, 0.018), 12, 7)
+	s.paint(glow, Sculpt.METAL, 0.9)
+	s.ball(Vector3(0, -0.030, -0.240), Vector3(0.018, 0.023, 0.010), 10, 6)
+	s.home().bend(Bone.HEAD, Bone.CAPE_TIP, 1.45, 0.95).paint(look.accent)
+	var grid: Array[PackedVector3Array] = []
+	for r in 9:
+		var t := r / 8.0
+		var wave := sin(t * 8.0) * 0.026
+		var wide := lerpf(0.030, 0.064, t)
+		grid.append(PackedVector3Array([Vector3(-0.05 - wide, 1.66 - t * 0.82, 0.190 + t * 0.22 + wave), Vector3(-0.05 + wide, 1.66 - t * 0.86, 0.190 + t * 0.22 - wave)]))
+	s.sheet(grid)
+
+
+## A battered little oil lamp hung at the hip. Something in it is awake.
+func wear_lamp() -> void:
+	s.bind(Bone.HIPS).move(Vector3(-0.185 * _w, 0.875, -0.035), Vector3(0, 18, 0)).paint(look.metal, Sculpt.METAL)
+	s.ball(Vector3.ZERO, Vector3(0.046, 0.032, 0.056), 12, 7)
+	s.tube([Vector3(0, 0.0, -0.045), Vector3(0, 0.012, -0.085), Vector3(0, 0.038, -0.115)], [0.024, 0.014, 0.010], 8)
+	s.tube([Vector3(0, 0.014, 0.046), Vector3(0, 0.040, 0.082), Vector3(0, 0.010, 0.098), Vector3(0, -0.018, 0.060)], [0.007, 0.007, 0.007, 0.006], 6)
+	s.loft([[0.024, 0.026, 0.028], [0.040, 0.016, 0.017], [0.058, 0.006, 0.006]], 10)
+	s.loft([[-0.048, 0.030, 0.032], [-0.028, 0.016, 0.017]], 10)
+	s.paint(glow, Sculpt.CLOTH, 1.0, 0.0)
+	s.lock([Vector3(0, 0.040, -0.116), Vector3(0.010, 0.072, -0.124), Vector3(-0.006, 0.112, -0.114)], 0.018, 0.8, Vector3.FORWARD)
+	s.home()

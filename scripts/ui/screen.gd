@@ -10,6 +10,14 @@ func _notification(what: int) -> void:
 		_retranslate()
 
 
+## Panels glide in and buttons get their motion. Screens call this at the end of _ready().
+func arrive() -> void:
+	UiMotion.wire(self)
+	var safe := get_node_or_null("Safe") as Control
+	if safe != null:
+		UiMotion.glide_in(safe, Vector2(0, 26))
+
+
 ## Labels with fixed text follow the language on their own. Screens that build text from numbers
 ## and names, and can be open while the language changes, rebuild it here.
 func _retranslate() -> void:
@@ -23,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _go_back() -> void:
-	Sound.play(&"tap")
+	AudioManager.play(&"back")
 	Game.go_to(Game.MENU)
 
 

@@ -17,7 +17,7 @@ var _viewing: String = ""
 
 
 func _ready() -> void:
-	Sound.play_music(&"menu")
+	AudioManager.play_music(&"menu")
 	%Back.pressed.connect(_go_back)
 	%SuitPrevious.pressed.connect(_cycle_suit.bind(-1))
 	%SuitNext.pressed.connect(_cycle_suit.bind(1))
@@ -25,6 +25,7 @@ func _ready() -> void:
 	_browser.picked.connect(_view)
 	_browser.choose(Save.selected)
 	_view(Save.selected)
+	arrive()
 
 
 func _view(id: String) -> void:
@@ -34,7 +35,8 @@ func _view(id: String) -> void:
 	_stage.show_fighter(data, Save.worn_suit(id))
 	_name.text = data.display_name
 	_title.text = "%s  ·  %s" % [tr(data.title), tr(data.role_name())]
-	_kit.text = "%s  ·  %s  ·  %s" % [tr(ElementLibrary.title(data.element)), tr(data.weapon_name()), tr(data.ultimate_name())]
+	Badge.fill(%Badges, data)
+	_kit.text = "%s  ·  %s" % [tr(data.weapon_name()), tr(data.ultimate_name())]
 	_kit.add_theme_color_override(&"font_color", ElementLibrary.color(data.element).lightened(0.25))
 	_bio.text = data.bio
 	StatBars.fill(_stats, data)
@@ -54,12 +56,12 @@ func _view(id: String) -> void:
 func _on_action() -> void:
 	if Save.is_unlocked(_viewing):
 		Save.select(_viewing)
-		Sound.play(&"tap")
+		AudioManager.play(&"tap")
 	elif Save.unlock(_viewing):
 		Save.select(_viewing)
-		Sound.play(&"buy", 0.0)
+		AudioManager.play(&"buy")
 	else:
-		Sound.play(&"deny")
+		AudioManager.play(&"deny")
 	_browser.refresh()
 	_view(_viewing)
 
@@ -71,9 +73,9 @@ func _cycle_suit(step: int) -> void:
 			owned.append(String(suit.id))
 	if owned.size() < 2:
 		_suit_name.text = "More in the Workshop"
-		Sound.play(&"deny")
+		AudioManager.play(&"deny")
 		return
 	var index := owned.find(String(Save.worn_suit(_viewing).id))
 	Save.wear_suit(_viewing, owned[posmod(index + step, owned.size())])
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	_view(_viewing)

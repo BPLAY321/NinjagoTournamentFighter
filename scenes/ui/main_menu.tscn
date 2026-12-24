@@ -1,10 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/language_picker.gd" id="6_picker"]
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Script" path="res://scripts/ui/lantern_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
-[ext_resource type="PackedScene" path="res://scenes/ui/fighter_stage.tscn" id="4_stage"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_stage.gd" id="4_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="5_settings"]
 
 [node name="MainMenu" type="Control"]
@@ -16,26 +15,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("2_backdrop")
-
-[node name="Stage" parent="." instance=ExtResource("4_stage")]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_bottom = -30.0
-grow_horizontal = 0
-grow_vertical = 2
+script = ExtResource("4_stage")
+view = &"menu"
 
 [node name="Safe" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -53,7 +42,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Menu" type="VBoxContainer" parent="Safe/Columns"]
-custom_minimum_size = Vector2(500, 0)
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
@@ -61,7 +50,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Safe/Columns/Menu"]
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 98
+theme_override_font_sizes/font_size = 84
 text = "Wickborn"
 
 [node name="Tagline" type="Label" parent="Safe/Columns/Menu"]
@@ -88,7 +77,7 @@ custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 theme_override_font_sizes/font_size = 28
-text = "Endless Vigil"
+text = "Endless Dojo"
 
 [node name="Row" type="HBoxContainer" parent="Safe/Columns/Menu"]
 layout_mode = 2
@@ -129,22 +118,46 @@ text = "Nights won: 0 of 16"
 layout_mode = 2
 script = ExtResource("6_picker")
 
-[node name="Fighter" type="Label" parent="."]
+[node name="Plate" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.5
+anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -76.0
-offset_bottom = -24.0
+offset_left = -420.0
+offset_top = -150.0
+offset_right = -48.0
+offset_bottom = -40.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
+
+[node name="Fighter" type="Label" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 36
 text = "Tamsin Wick"
-horizontal_alignment = 1
+horizontal_alignment = 2
+
+[node name="FighterTitle" type="Label" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+theme_override_font_sizes/font_size = 20
+text = "Title"
+horizontal_alignment = 2
+
+[node name="Badges" type="HBoxContainer" parent="Plate"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
 
 [node name="Settings" parent="." instance=ExtResource("5_settings")]
 unique_name_in_owner = true

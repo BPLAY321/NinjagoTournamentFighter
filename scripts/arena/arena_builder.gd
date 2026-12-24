@@ -10,51 +10,58 @@ static func build(arena: Arena) -> void:
 	_light(arena, chapter)
 	_floor_collision(arena)
 	var stage := arena.stage
+	var reach := RIM + 0.55
+	var ground := Ruins.place(stage, Ruins.disc(reach, 72), Ruins.floor_material(_floor_tone(chapter), chapter.inlay_color, reach), Vector3.ZERO)
+	ground.name = "Flagstones"
 	MeshKit.baked(stage, "floor:%d" % chapter.number, _build_floor.bind(chapter))
 	MeshKit.baked(stage, "rim:%d" % chapter.number, _build_rim.bind(chapter))
 	var scenery := MeshKit.baked(stage, "backdrop:%d" % chapter.number, _build_backdrop.bind(chapter))
 	scenery.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_ruins(stage, chapter)
 	for i in 8:
 		var angle := TAU * (i + 0.5) / 8.0
-		MeshKit.halo(stage, Color(chapter.inlay_color.lightened(0.2), 0.42), 4.2, Vector3(sin(angle) * RIM, 3.35, cos(angle) * RIM))
+		if cos(angle) * RIM < 9.0:
+			MeshKit.halo(stage, Color(chapter.inlay_color.lightened(0.2), 0.42), 4.2, Vector3(sin(angle) * RIM, 3.35, cos(angle) * RIM))
+	Ruins.embers(stage, chapter.inlay_color.lerp(ElementLibrary.color(chapter.hazard), 0.35), Vector3(30, 5, 30), 90, Vector3(0, 2.5, -2))
+	Ruins.wind(stage, chapter.sky_horizon.lerp(Color.WHITE, 0.7), Vector3(34, 5, 26), 14, Vector3(-3, 3, -2))
+
+
+## The ground stays dark enough for lanterns, trails and circles of light to stand out.
+static func _floor_tone(chapter: ChapterData) -> Color:
+	var tone := chapter.floor_color
+	tone.v = minf(tone.v, 0.44)
+	return tone.lerp(Color("39364a"), 0.30)
+
+
+## Cracked pillars of black glass round the rim, and monoliths hanging in the air behind them.
+static func _build_ruins(stage: Node3D, chapter: ChapterData) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = chapter.number * 31337
+	var rim := chapter.sky_horizon.lerp(Color("a8c0ff"), 0.6)
+	var glass := Ruins.stone_material(chapter.inlay_color, rim)
+	var hovering := Ruins.stone_material(ElementLibrary.color(chapter.hazard).lerp(chapter.inlay_color, 0.4), rim, true)
+	for i in 13:
+		var angle := TAU * i / 13.0 + rng.randf_range(-0.08, 0.08)
+		var spot := Vector3(sin(angle), 0, cos(angle)) * rng.randf_range(18.2, 19.8)
+		var near := spot.z > 8.0
+		var height := rng.randf_range(1.0, 1.7) if near else rng.randf_range(4.0, 9.5)
+		Ruins.place(stage, Ruins.pillar(chapter.number * 20 + i, height, rng.randf_range(0.7, 1.15)), glass, spot + Vector3(0, -1.0, 0), Vector3(rng.randf_range(-7, 7), rng.randf_range(0, 360), rng.randf_range(-7, 7)))
+		if not near:
+			# Rubble at the foot.
+			for k in 2:
+				var chip := spot + Vector3(rng.randf_range(-1.8, 1.8), -0.7, rng.randf_range(-1.6, 1.6))
+				Ruins.place(stage, Ruins.pillar(chapter.number * 50 + i * 2 + k, rng.randf_range(0.9, 1.5), rng.randf_range(0.35, 0.6), 5), glass, chip, Vector3(rng.randf_range(30, 80), rng.randf_range(0, 360), rng.randf_range(-20, 20)))
+	for i in 7:
+		var angle := deg_to_rad(lerpf(105.0, 255.0, i / 6.0) + rng.randf_range(-6, 6))
+		var spot := Vector3(sin(angle), 0, cos(angle)) * rng.randf_range(21.0, 25.0)
+		spot.y = rng.randf_range(4.5, 9.0)
+		Ruins.place(stage, Ruins.monolith(chapter.number * 9 + i, rng.randf_range(3.6, 6.0), rng.randf_range(0.8, 1.1)), hovering, spot, Vector3(rng.randf_range(-8, 8), rad_to_deg(angle) + rng.randf_range(-20, 20), rng.randf_range(-10, 10)))
 
 
 static func _light(arena: Arena, chapter: ChapterData) -> void:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = chapter.sky_top
-	sky_material.sky_horizon_color = chapter.sky_horizon
-	sky_material.ground_horizon_color = chapter.sky_horizon
-	sky_material.ground_bottom_color = chapter.sky_top.darkened(0.4)
-	sky_material.sky_curve = 0.12
-	sky_material.ground_curve = 0.06
-	sky_material.sun_angle_max = 0.0
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	var settings := Environment.new()
-	settings.background_mode = Environment.BG_SKY
-	settings.sky = sky
-	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = chapter.sky_horizon.lerp(Color.WHITE, 0.45)
-	# Pale floors get less light, so lanterns still stand out against them.
-	var pale := clampf((chapter.floor_color.get_luminance() - 0.2) / 0.25, 0.0, 1.0)
-	settings.ambient_light_energy = lerpf(0.72, 0.42, pale)
-	settings.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	settings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	settings.tonemap_exposure = 1.1
-	settings.tonemap_white = 1.6
-	settings.fog_enabled = true
-	settings.fog_light_color = chapter.sky_horizon
-	settings.fog_density = 0.011
-	settings.fog_sky_affect = 0.0
-	settings.glow_enabled = Game.is_high_quality()
-	settings.glow_intensity = 0.4
-	settings.glow_bloom = 0.0
-	settings.glow_hdr_threshold = 1.15
-	settings.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	arena.environment.environment = settings
+	arena.environment.environment = Ruins.environment(chapter.sky_top, chapter.sky_horizon, chapter.inlay_color)
 	arena.sun.light_color = chapter.key_light
-	arena.sun.light_energy = lerpf(1.2, 0.8, pale)
+	arena.sun.light_energy = 1.25
 	arena.sun.shadow_enabled = Game.is_high_quality()
 
 
@@ -72,29 +79,24 @@ static func _floor_collision(arena: Arena) -> void:
 	arena.stage.add_child(body)
 
 
+## What the flagstones rest on, and the kerb round them.
 static func _build_floor(node: Node3D, chapter: ChapterData) -> void:
-	var stone := MeshKit.lacquer(chapter.floor_color, 0.0, 0.62)
-	var pale := MeshKit.lacquer(chapter.floor_color.lightened(0.1), 0.0, 0.62)
-	var dark := MeshKit.lacquer(chapter.floor_color.darkened(0.35), 0.0, 0.7)
-	var inlay := MeshKit.lacquer(chapter.inlay_color, 0.35, 0.35)
-	var sides := chapter.floor_sides
-	# A flat-sided ring needs a bigger radius for its edges to clear the fighting circle.
-	var reach := RIM / cos(PI / sides) if sides <= 8 else RIM + 0.4
-	MeshKit.add(node, MeshKit.prism(reach + 0.9, reach + 0.2, 1.6, sides), dark, Vector3(0, -0.87, 0))
-	MeshKit.add(node, MeshKit.prism(reach, reach, 0.3, sides), stone, Vector3(0, -0.15, 0))
-	MeshKit.add(node, MeshKit.prism(9.4, 9.4, 0.02, sides), inlay, Vector3(0, 0.002, 0))
-	MeshKit.add(node, MeshKit.prism(9.0, 9.0, 0.02, sides), pale, Vector3(0, 0.008, 0))
-	MeshKit.add(node, MeshKit.prism(3.3, 3.3, 0.02, sides), inlay, Vector3(0, 0.014, 0))
-	MeshKit.add(node, MeshKit.prism(3.0, 3.0, 0.02, sides), stone, Vector3(0, 0.02, 0))
-	# Spokes, and a lantern-shaped mark in the middle.
-	var spokes := sides if sides <= 8 else 12
-	for i in spokes:
-		var angle := TAU * (i + 0.5) / spokes
-		MeshKit.add(node, MeshKit.box(Vector3(0.18, 0.02, 5.6)), inlay, Vector3(sin(angle) * 6.1, 0.016, cos(angle) * 6.1), Vector3(0, rad_to_deg(angle), 0))
-		MeshKit.add(node, MeshKit.box(Vector3(0.1, 0.02, 5.4)), dark, Vector3(sin(angle) * 12.3, 0.006, cos(angle) * 12.3), Vector3(0, rad_to_deg(angle), 0))
-	MeshKit.add(node, MeshKit.prism(1.5, 1.5, 0.02, 6), inlay, Vector3(0, 0.026, 0))
-	MeshKit.add(node, MeshKit.prism(1.15, 1.15, 0.02, 6), pale, Vector3(0, 0.032, 0))
-	MeshKit.add(node, MeshKit.prism(0.5, 0.5, 0.02, 6), inlay, Vector3(0, 0.038, 0))
+	var tone := _floor_tone(chapter)
+	var dark := MeshKit.lacquer(tone.darkened(0.45), 0.0, 0.7)
+	var kerb := MeshKit.lacquer(tone.darkened(0.12), 0.0, 0.6)
+	var inlay := MeshKit.lacquer(chapter.inlay_color.darkened(0.15), 0.55, 0.35)
+	var reach := RIM + 0.55
+	MeshKit.add(node, MeshKit.prism(reach + 0.9, reach + 0.1, 1.6, 36), dark, Vector3(0, -0.85, 0))
+	for i in 36:
+		var angle := TAU * (i + 0.5) / 36.0
+		var spot := Vector3(sin(angle), 0, cos(angle)) * (reach + 0.25)
+		# A few kerb stones are missing.
+		if (i * 7 + chapter.number) % 9 == 0:
+			continue
+		var lift := 0.05 * ((i * 5) % 3)
+		MeshKit.add(node, MeshKit.box(Vector3(2.7, 0.40, 0.75)), kerb, spot + Vector3(0, -0.02 + lift, 0), Vector3(0, rad_to_deg(angle), 0))
+		if i % 3 == 0:
+			MeshKit.add(node, MeshKit.box(Vector3(0.9, 0.06, 0.30)), inlay, spot + Vector3(0, 0.20 + lift, 0), Vector3(0, rad_to_deg(angle), 0))
 
 
 static func _build_rim(node: Node3D, chapter: ChapterData) -> void:

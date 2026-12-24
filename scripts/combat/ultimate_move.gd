@@ -30,7 +30,7 @@ func _ready() -> void:
 	global_position = owner_fighter.global_position
 	owner_fighter.invulnerable = LENGTHS[_kind] + 0.3
 	_aura = Vfx.aura(owner_fighter, owner_fighter.data.element, 40)
-	Sound.play(&"flare", 0.0)
+	AudioManager.play(&"flare")
 	Vfx.ring(_world(), global_position, _color, 4.0, 0.5)
 	match _kind:
 		CharacterData.Ultimate.ORBIT: _build_orbit()
@@ -114,7 +114,7 @@ func _tick_orbit() -> void:
 		_parts[i].position = Vector3(sin(angle) * radius, 0.95 + sin(_time * 8.0 + i) * 0.25, cos(angle) * radius)
 	if _pulse <= 0.0:
 		_pulse = 0.24
-		Sound.play(&"swing")
+		AudioManager.play(&"cast")
 		owner_fighter.hit_around(owner_fighter.global_position, radius + 0.5, 0.75, 4.0, false)
 	if _time > LENGTHS[_kind] - 0.05:
 		owner_fighter.hit_around(owner_fighter.global_position, 4.5, 1.8, 13.0, true)
@@ -137,9 +137,9 @@ func _tick_quake() -> void:
 		_pulse = 0.0
 	if _step <= 3 and _pulse <= 0.0:
 		var radius := 3.5 * _step
-		Sound.play(&"slam")
+		AudioManager.play(&"slam")
 		owner_fighter.arena.camera.shake(0.45)
-		Vfx.ring(_world(), owner_fighter.global_position, _color, radius, 0.35)
+		Vfx.shockwave(_world(), owner_fighter.global_position, _color, radius, 0.5)
 		Vfx.burst(_world(), owner_fighter.global_position + Vector3.UP * 0.3, owner_fighter.data.element, 26, 1.4)
 		owner_fighter.hit_around(owner_fighter.global_position, radius, 2.3, 9.0, true)
 		_step += 1
@@ -168,10 +168,11 @@ func _tick_dash() -> void:
 	spot.y = maxf(0.05, best.global_position.y)
 	owner_fighter.global_position = spot
 	owner_fighter.face(direction)
-	owner_fighter.rig.play_attack(_step % 3, 0.2)
+	owner_fighter.rig.play_attack(_step, 0.2)
+	owner_fighter.rig.leave_afterimages(0.2)
 	_step += 1
 	Vfx.arc(_world(), from + Vector3.UP * 0.9, spot + Vector3.UP * 0.9, _color)
-	Sound.play(&"swing")
+	AudioManager.play(MoveSet.sound(owner_fighter.data, false))
 	_hit(best, 1.5, direction * 3.0, _step % 4 == 0)
 
 
@@ -199,7 +200,7 @@ func _tick_beam() -> void:
 		return
 	_pulse = 0.14
 	owner_fighter.arena.camera.shake(0.12)
-	Sound.play(&"hit")
+	AudioManager.play(&"hit_magic")
 	for target in owner_fighter.arena.targets_for(owner_fighter):
 		var offset := target.global_position - owner_fighter.global_position
 		offset.y = 0.0
@@ -235,7 +236,7 @@ func _lamp_landed(lamp: Node3D, spot: Vector3) -> void:
 		return
 	Vfx.burst(_world(), spot + Vector3.UP * 0.3, owner_fighter.data.element, 18, 1.2)
 	Vfx.ring(_world(), spot, _color, 2.3, 0.25)
-	Sound.play(&"hit_heavy")
+	AudioManager.play(&"hit_magic_heavy")
 	owner_fighter.arena.camera.shake(0.12)
 	owner_fighter.hit_around(spot, 2.1, 1.35, 5.0, true)
 
@@ -283,7 +284,7 @@ func _tick_wyrm(_delta: float) -> void:
 	_pulse = 0.1
 	if int(_time * 10.0) % 4 == 0:
 		owner_fighter.arena.camera.shake(0.12)
-		Sound.play(&"swing_heavy")
+		AudioManager.play(&"swing_great_heavy")
 	for foe in owner_fighter.arena.targets_for(owner_fighter):
 		if _time - float(_struck.get(foe, -1.0)) < 0.35:
 			continue
@@ -311,7 +312,7 @@ func _tick_nova() -> void:
 		_step = 1
 		owner_fighter.rig.play(&"cast")
 		owner_fighter.arena.camera.shake(0.7)
-		Sound.play(&"slam")
+		AudioManager.play(&"slam")
 		for i in 3:
 			Vfx.ring(_world(), owner_fighter.global_position, _color.lightened(i * 0.25), 10.0 - i * 2.0, 0.4 + i * 0.12)
 		Vfx.burst(_world(), owner_fighter.global_position + Vector3.UP, owner_fighter.data.element, 48, 2.2)
@@ -328,11 +329,11 @@ func _tick_tether(delta: float) -> void:
 			var offset := center - foe.global_position
 			offset.y = 0.0
 			if offset.length() > 0.6 and offset.length() < 13.0:
-				var strength := 0.35 if (foe as EnemyFighter).data.role == CharacterData.Role.BOSS else 1.0
+				var strength := 0.35 if (foe as EnemyFighter).rank == CharacterData.Role.BOSS else 1.0
 				foe.global_position += offset.normalized() * minf(offset.length(), 15.0 * strength * delta)
 		if _pulse <= 0.0:
 			_pulse = 0.16
-			Sound.play(&"swing")
+			AudioManager.play(&"cast")
 			for foe in _foes():
 				if foe.flat_distance_to(center) < 13.0:
 					Vfx.arc(_world(), owner_fighter.global_position + Vector3.UP * 1.4, foe.global_position + Vector3.UP, _color)
@@ -341,7 +342,7 @@ func _tick_tether(delta: float) -> void:
 		_step = 1
 		owner_fighter.rig.play(&"channel")
 		owner_fighter.arena.camera.shake(0.6)
-		Sound.play(&"slam")
+		AudioManager.play(&"slam")
 		Vfx.ring(_world(), center, _color, 5.5, 0.4)
 		Vfx.burst(_world(), center + Vector3.UP * 0.8, owner_fighter.data.element, 44, 1.9)
 		owner_fighter.hit_around(center, 5.0, 4.6, 14.0, true)

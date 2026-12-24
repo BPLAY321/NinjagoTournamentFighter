@@ -9,6 +9,14 @@ var plan: Plan = Plan.ARRIVE
 var health_scale: float = 1.0
 var power_scale: float = 1.0
 var glim_value: int = 6
+## What this fighter counts as here. The Endless Dojo turns heroes and rivals into bosses.
+var rank: int = CharacterData.Role.MINION
+var behaviour: int = CharacterData.Behaviour.BRAWLER
+var patterns: PackedStringArray = PackedStringArray()
+var affixes: Array[int] = []
+var speed_scale: float = 1.0
+## 0 to 1: shorter wind-ups and rests, and more enemies attacking at once.
+var aggression: float = 0.0
 
 var _plan_time: float = 0.0
 var _plan_length: float = 0.6
@@ -21,23 +29,54 @@ var _enraged: bool = false
 var _stuck_time: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _poise: float = 0.0
+var _storm_left: float = 0.0
+var _flanker: bool = false
+
+const STORM_INTERVAL := 5.0
+## Patterns a borrowed boss may use, by what its weapon is good at.
+## Plain arrays on purpose: Godot 4.3 does not convert literals nested in a constant.
+const _BORROWED: Array[Array] = [
+	["charge", "slam", "cross"], ["slam", "ring", "charge"], ["charge", "hunt", "cross"], ["volley", "hunt", "cross"],
+	["volley", "ring", "hunt"], ["slam", "charge", "ring"], ["ring", "cross", "charge"], ["charge", "cross", "slam"],
+]
+
+
+## Call after setup() and before the fighter enters the tree.
+func cast_as(new_rank: int, traits: Array) -> void:
+	rank = data.role if new_rank < 0 else new_rank
+	behaviour = data.behaviour
+	patterns = data.patterns
+	affixes.assign(traits)
+	if rank == CharacterData.Role.BOSS:
+		behaviour = CharacterData.Behaviour.BOSS
+		if patterns.is_empty():
+			patterns = PackedStringArray(_BORROWED[data.weapon_type()])
+	elif rank == CharacterData.Role.RIVAL:
+		behaviour = CharacterData.Behaviour.DUELIST
+	_flanker = rank == CharacterData.Role.MINION and EndlessWaves.squad_of(data) == EndlessWaves.Squad.FLANKERS
 
 
 func _ready() -> void:
 	super()
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_plan_length = randf_range(0.45, 0.8)
-	if data.role == CharacterData.Role.MINION:
+	if rank == CharacterData.Role.MINION:
 		tempo_scale = 1.25
-	elif data.role == CharacterData.Role.RIVAL:
+	elif rank == CharacterData.Role.RIVAL:
 		tempo_scale = 1.1
 	else:
 		tempo_scale = 1.15
+	tempo_scale *= 1.0 - 0.14 * aggression
+	if affixes.has(BossAffix.Kind.FRENZIED):
+		tempo_scale *= 0.76
+	for kind in affixes:
+		Vfx.aura(self, BossAffix.element(kind), 14)
+	_storm_left = STORM_INTERVAL * 0.7
 	Vfx.pillar(arena.world, global_position, rig.glow, 0.7 * data.scale)
 
 
 func _apply_bonuses() -> void:
-	match data.role:
+	match rank:
 		CharacterData.Role.RIVAL:
 			max_health *= 2.4
 			power *= 0.62
@@ -46,22 +85,34 @@ func _apply_bonuses() -> void:
 			max_health *= 3.9
 			power *= 0.62
 			move_speed *= 0.72
+			# Heroes and rivals are built lighter than the champions.
+			if data.role != CharacterData.Role.BOSS:
+				max_health *= 1.35
+				defense += 6.0
 	max_health *= health_scale
 	power *= power_scale
+	move_speed *= speed_scale * (1.0 + 0.18 * float(_flanker))
+	if affixes.has(BossAffix.Kind.IRONCLAD):
+		max_health *= 1.4
+		defense += 10.0
+	if affixes.has(BossAffix.Kind.FRENZIED):
+		move_speed *= 1.15
 
 
 func is_heavyweight() -> bool:
-	return data.role == CharacterData.Role.BOSS or data.behaviour == CharacterData.Behaviour.BRUTE
+	return rank == CharacterData.Role.BOSS or behaviour == CharacterData.Behaviour.BRUTE
 
 
 ## Big enemies shrug off light blows; anyone can be interrupted once their poise is gone.
 func should_flinch(info: HitInfo) -> bool:
 	if state == State.FLARE:
 		return false
-	if not is_heavyweight() and data.role != CharacterData.Role.RIVAL:
+	if not is_heavyweight() and rank != CharacterData.Role.RIVAL:
 		return true
 	_poise += info.damage * (1.6 if info.heavy else 1.0)
-	var limit := max_health * (0.16 if data.role == CharacterData.Role.BOSS else 0.2)
+	var limit := max_health * (0.16 if rank == CharacterData.Role.BOSS else 0.2)
+	if affixes.has(BossAffix.Kind.IRONCLAD):
+		limit *= 1.9
 	if _poise < limit:
 		return false
 	_poise = 0.0
@@ -70,14 +121,14 @@ func should_flinch(info: HitInfo) -> bool:
 
 
 func knock_factor() -> float:
-	return super() * (0.25 if data.role == CharacterData.Role.BOSS else (0.5 if is_heavyweight() else 1.0))
+	return super() * (0.25 if rank == CharacterData.Role.BOSS else (0.5 if is_heavyweight() else 1.0))
 
 
 func receive_hit(info: HitInfo) -> bool:
 	var landed := super(info)
 	if landed and state == State.HURT:
 		_set_plan(Plan.RECOVER, 0.25)
-	if landed and data.role == CharacterData.Role.BOSS and not _enraged and health < max_health * 0.5 and state != State.OUT:
+	if landed and rank == CharacterData.Role.BOSS and not _enraged and health < max_health * 0.5 and state != State.OUT:
 		_enrage()
 	return landed
 
@@ -89,7 +140,7 @@ func _enrage() -> void:
 	_strings_since_pattern = 99
 	Vfx.ring(arena.world, global_position, rig.glow, 6.0, 0.6)
 	Vfx.aura(self, data.element, 30)
-	Sound.play(&"warn")
+	AudioManager.play(&"warn")
 	arena.announce(tr("%s burns brighter!") % tr(data.display_name))
 
 
@@ -110,6 +161,8 @@ func _think(delta: float) -> void:
 			rig.play(&"cheer")
 		return
 	var distance := flat_distance_to(target.global_position)
+	if affixes.has(BossAffix.Kind.STORM_CHARGED):
+		_tick_storm(target, delta)
 	match plan:
 		Plan.ARRIVE:
 			if _plan_time > _plan_length:
@@ -130,7 +183,7 @@ func _think(delta: float) -> void:
 		Plan.RECOVER:
 			if state == State.IDLE:
 				face(direction_to_flat(target.global_position))
-				if distance < 3.0 and data.role != CharacterData.Role.BOSS:
+				if distance < 3.0 and rank != CharacterData.Role.BOSS:
 					wish_direction = -direction_to_flat(target.global_position) * 0.55
 			if _plan_time > _plan_length and state == State.IDLE:
 				_set_plan(Plan.CIRCLE if randf() < 0.5 else Plan.APPROACH, randf_range(0.6, 1.6))
@@ -138,20 +191,22 @@ func _think(delta: float) -> void:
 
 func _recover_time() -> float:
 	var base := randf_range(0.7, 1.3)
-	if data.role == CharacterData.Role.RIVAL:
+	if rank == CharacterData.Role.RIVAL:
 		base *= 0.75
-	elif data.role == CharacterData.Role.BOSS:
+	elif rank == CharacterData.Role.BOSS:
 		base *= 0.8
-	return base * (0.7 if _enraged else 1.0)
+	if affixes.has(BossAffix.Kind.FRENZIED):
+		base *= 0.55
+	return base * (0.7 if _enraged else 1.0) * (1.0 - 0.4 * aggression)
 
 
 func _think_approach(target: Fighter, distance: float, delta: float) -> void:
 	if state != State.IDLE:
 		return
-	if data.role == CharacterData.Role.BOSS and _strings_since_pattern >= 2 and not data.patterns.is_empty():
+	if rank == CharacterData.Role.BOSS and _strings_since_pattern >= 2 and not patterns.is_empty():
 		_start_pattern()
 		return
-	var slinger := data.behaviour == CharacterData.Behaviour.SLINGER
+	var slinger := behaviour == CharacterData.Behaviour.SLINGER
 	var strike_range := 9.0 if slinger else (6.5 if data.shoots() else attack_reach() * 0.85 + 0.5)
 	if distance <= strike_range:
 		if not arena.may_attack(self):
@@ -163,7 +218,13 @@ func _think_approach(target: Fighter, distance: float, delta: float) -> void:
 		else:
 			_start_string()
 		return
-	wish_direction = (direction_to_flat(target.global_position) + _separation()).normalized()
+	var inward := direction_to_flat(target.global_position)
+	if _flanker and distance < 7.0:
+		# Swing wide towards the player's back instead of running into the blade.
+		var exposed := target.facing.dot(-inward)
+		if exposed > 0.1:
+			inward = (inward + inward.cross(Vector3.UP) * _side * 1.5 * exposed).normalized()
+	wish_direction = (inward + _separation()).normalized()
 	_break_through(delta)
 
 
@@ -171,7 +232,7 @@ func _think_circle(target: Fighter, distance: float) -> void:
 	if state != State.IDLE:
 		return
 	var inward := direction_to_flat(target.global_position)
-	var keep := 8.0 if data.behaviour == CharacterData.Behaviour.SLINGER else (5.6 if data.shoots() else 4.2)
+	var keep := 8.0 if behaviour == CharacterData.Behaviour.SLINGER else (5.6 if data.shoots() else 4.2)
 	var sideways := inward.cross(Vector3.UP) * _side
 	wish_direction = (sideways + inward * clampf((distance - keep) * 0.5, -1.0, 1.0) + _separation()).limit_length(1.0) * 0.6
 	if _plan_time > _plan_length:
@@ -190,7 +251,7 @@ func _break_through(delta: float) -> void:
 	if _stuck_time > 0.4:
 		_stuck_time = 0.0
 		face(wish_direction)
-		start_attack(2, 0.2)
+		start_attack(last_step(), 0.2)
 		_set_plan(Plan.ATTACK, 1.0)
 
 
@@ -207,28 +268,47 @@ func _separation() -> Vector3:
 	return push
 
 
+func _haste() -> float:
+	return (1.0 - 0.22 * aggression) * (0.85 if affixes.has(BossAffix.Kind.FRENZIED) else 1.0)
+
+
+## Lightning on the player and around the boss, always marked in advance.
+func _tick_storm(target: Fighter, delta: float) -> void:
+	_storm_left -= delta
+	if _storm_left > 0.0:
+		return
+	_storm_left = STORM_INTERVAL * randf_range(0.85, 1.2)
+	AudioManager.play(&"thunder")
+	var hurt := power * 1.1
+	DangerZone.place_neutral(arena, target.global_position, 1.9, 1.0, hurt, ElementLibrary.Element.STORM)
+	var turn := randf() * TAU
+	for i in 4:
+		var angle := turn + TAU * i / 4.0
+		DangerZone.place_neutral(arena, global_position + Vector3(sin(angle), 0, cos(angle)) * randf_range(2.6, 4.2), 1.6, 1.15, hurt, ElementLibrary.Element.STORM)
+
+
 # --- Melee strings and throws ------------------------------------------------
 
 func _start_string() -> void:
 	_set_plan(Plan.ATTACK, 3.0)
 	_strings_since_pattern += 1
-	match data.behaviour:
+	match behaviour:
 		CharacterData.Behaviour.BRUTE:
 			_combo_goal = 1
-			start_attack(2, 0.85)
+			start_attack(last_step(), 0.85 * _haste())
 		CharacterData.Behaviour.DUELIST:
-			_combo_goal = 3
-			start_attack(0, 0.42)
+			_combo_goal = _moves.size()
+			start_attack(0, 0.42 * _haste())
 		CharacterData.Behaviour.BOSS:
-			_combo_goal = 3 if randf() < 0.65 else 2
-			start_attack(0, 0.5 if _enraged else 0.62)
+			_combo_goal = _moves.size() if randf() < 0.65 else 2
+			start_attack(0, (0.5 if _enraged else 0.62) * _haste())
 		_:
 			_combo_goal = 1 if randf() < 0.6 else 2
-			start_attack(0, 0.55)
+			start_attack(0, 0.55 * _haste())
 
 
 func _attack_finished() -> void:
-	if data.behaviour != CharacterData.Behaviour.BRUTE and combo_step + 1 < _combo_goal:
+	if behaviour != CharacterData.Behaviour.BRUTE and combo_step + 1 < _combo_goal:
 		face(direction_to_flat(arena.player.global_position))
 		start_attack(combo_step + 1, 0.12)
 		return
@@ -249,7 +329,7 @@ func _run_throw() -> void:
 		return
 	face(direction_to_flat(arena.player.global_position))
 	rig.play_attack(0, 0.4)
-	Sound.play(&"swing")
+	AudioManager.play(MoveSet.sound(data, false))
 	Projectile.launch(self, facing, 9.5, 1.1)
 	if not await _pause(0.4):
 		return
@@ -263,11 +343,11 @@ func _run_throw() -> void:
 func _start_pattern() -> void:
 	_strings_since_pattern = 0
 	_pattern_serial += 1
-	var pattern := data.patterns[_pattern_index % data.patterns.size()]
+	var pattern := patterns[_pattern_index % patterns.size()]
 	_pattern_index += 1
 	_set_plan(Plan.PATTERN, 8.0)
 	_enter(State.FLARE)
-	Sound.play(&"warn")
+	AudioManager.play(&"warn")
 	match pattern:
 		"slam": _pattern_slam()
 		"volley": _pattern_volley()
@@ -321,7 +401,7 @@ func _pattern_volley() -> void:
 			return
 		face(direction_to_flat(arena.player.global_position))
 		rig.play_attack(1, 0.4)
-		Sound.play(&"swing_heavy")
+		AudioManager.play(MoveSet.sound(data, true))
 		var spread := 5 + wave
 		for i in spread:
 			var angle := deg_to_rad((i - (spread - 1) * 0.5) * 16.0)
@@ -368,7 +448,7 @@ func _pattern_charge() -> void:
 			return
 		_already_hit.clear()
 		rig.play(&"channel")
-		Sound.play(&"dodge")
+		AudioManager.play(&"dodge")
 		_push = facing * 34.0
 		for tick in 8:
 			if flat_distance_to(arena.player.global_position) < 1.5 * data.scale and not _already_hit.has(arena.player):

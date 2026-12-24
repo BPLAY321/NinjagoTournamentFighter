@@ -14,19 +14,17 @@ const FOREARM := 0.250
 const THIGH := 0.39
 const SHIN := 0.37
 
-## Swing styles for each hit of the three-hit combo, per weapon model.
+## The animation of each blow, per weapon model. As long as the combo in MoveSet.
 const COMBOS: Dictionary = {
 	&"katana": [&"slash_right", &"slash_left", &"overhead"],
 	&"vorpal": [&"slash_right", &"thrust", &"whirl"],
 	&"sabre": [&"slash_left", &"slash_right", &"thrust"],
 	&"scythe": [&"slash_right", &"slash_left", &"whirl"],
 	&"greatsword": [&"slash_right", &"slash_left", &"overhead"],
-	&"trident": [&"thrust", &"slash_left", &"whirl"],
 	&"halberd": [&"slash_right", &"thrust", &"overhead"],
 	&"hammer": [&"slash_right", &"slash_left", &"overhead"],
 	&"twin_blades": [&"slash_right", &"slash_left", &"cross"],
 	&"claws": [&"cross", &"slash_left", &"uppercut"],
-	&"gauntlets": [&"punch_right", &"punch_left", &"uppercut"],
 	&"rapier_flintlock": [&"thrust", &"thrust", &"shoot_left"],
 	&"pistols": [&"shoot_right", &"shoot_left", &"shoot_both"],
 	&"rifle": [&"aim", &"aim", &"aim"],
@@ -36,11 +34,32 @@ const COMBOS: Dictionary = {
 	&"mirror": [&"conjure", &"slash_left", &"raise"],
 	&"lantern": [&"conjure", &"slash_left", &"raise"],
 	&"fan": [&"slash_right", &"slash_left", &"whirl"],
+	&"gauntlets": [&"punch_right", &"kick", &"uppercut", &"pound"],
+	&"beast_claws": [&"slash_right", &"slash_left", &"uppercut", &"pound"],
+	&"piledrivers": [&"punch_right", &"punch_left", &"uppercut", &"pound"],
+	&"wind_gauntlets": [&"punch_left", &"kick", &"uppercut", &"pound"],
+	&"nunchaku": [&"flurry", &"whip", &"flurry_back", &"cyclone"],
+	&"chain_flail": [&"flurry", &"whip", &"flurry_back", &"cyclone"],
+	&"braid_flail": [&"whip", &"flurry", &"flurry_back", &"cyclone"],
+	&"anchor_chain": [&"flurry_back", &"whip", &"flurry", &"cyclone"],
+	&"trident": [&"stab", &"stab_low", &"pole_sweep", &"lance_charge"],
+	&"lance": [&"stab", &"stab_low", &"pole_sweep", &"lance_charge"],
+	&"spear": [&"stab_low", &"stab", &"pole_sweep", &"lance_charge"],
 }
+## Swung with both hands on the shaft.
+const TWO_HANDED: Array[StringName] = [&"scythe", &"greatsword", &"halberd", &"hammer", &"staff", &"trident", &"lance", &"spear"]
+const FISTS: Array[StringName] = [&"gauntlets", &"claws", &"beast_claws", &"piledrivers", &"wind_gauntlets"]
+## Animations that turn the whole body round.
+const SPINS: Array[StringName] = [&"whirl", &"cyclone", &"kick", &"dodge", &"ko"]
 const SWINGS: Array[StringName] = [
 	&"slash_right", &"slash_left", &"overhead", &"thrust", &"punch_right", &"punch_left",
-	&"uppercut", &"cross", &"whirl", &"toss_right", &"toss_left",
+	&"uppercut", &"cross", &"whirl", &"toss_right", &"toss_left", &"kick", &"pound", &"flurry",
+	&"flurry_back", &"whip", &"cyclone", &"stab", &"stab_low", &"pole_sweep", &"lance_charge",
 ]
+## Swings that keep cutting almost to the end, and so leave a longer trail.
+const LONG_SWINGS: Array[StringName] = [&"flurry", &"flurry_back", &"cyclone", &"lance_charge"]
+## Blows that run along the weapon, so a ribbon behind the edge would show nothing.
+const THRUSTS: Array[StringName] = [&"thrust", &"stab", &"stab_low", &"lance_charge", &"punch_right", &"punch_left"]
 
 var data: CharacterData
 var glow: Color
@@ -59,6 +78,11 @@ var _trails: Array[WeaponTrail] = []
 var _sparks: Array[GPUParticles3D] = []
 var _model: StringName = &"katana"
 var _span := Vector2(0.3, 1.1)
+var _chains: Array[ChainWeapon] = []
+var _rush: MeshInstance3D
+var _rush_tone: ShaderMaterial
+var _ghosts_left: float = 0.0
+var _ghost_wait: float = 0.0
 
 var _orbiters: Array[MeshInstance3D] = []
 
@@ -107,6 +131,8 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_trails.clear()
 	_sparks.clear()
 	_orbiters.clear()
+	_chains.clear()
+	_ghosts_left = 0.0
 	glow = ElementLibrary.color(character.element)
 	_model = character.weapon_model
 	_time = randf() * 10.0
@@ -133,7 +159,7 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	_parts.append(body)
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
-	_face.mesh = AnimeBody.face(key, look, glow)
+	_face.mesh = AnimeBody.face(key, look)
 	_spinner.add_child(_face)
 	_parts.append(_face)
 
@@ -149,6 +175,15 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 			_spinner.add_child(prop)
 			_parts.append(prop)
 			_orbiters.append(prop)
+	_rush_tone = ShaderMaterial.new()
+	_rush_tone.shader = preload("res://shaders/thrust.gdshader")
+	_rush_tone.set_shader_parameter("tint", glow.lightened(0.2))
+	_rush = MeshInstance3D.new()
+	_rush.mesh = Vfx.spindle()
+	_rush.material_override = _rush_tone
+	_rush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rush.visible = false
+	_spinner.add_child(_rush)
 	_telegraph = MeshKit.halo(_spinner, Color(1.0, 0.25, 0.15, 0.9), 1.9, AnimeBody.HEAD_AT)
 	_telegraph.visible = false
 	_last_at = global_position if is_inside_tree() else Vector3.ZERO
@@ -175,6 +210,13 @@ func _make_hand(node_name: String, look: FighterLook, side: float) -> Node3D:
 		hand.add_child(weapon)
 		_parts.append(weapon)
 		_span = Vector2(info["base"], info["tip"])
+		var links := WeaponForge.chain(_model, look.main, look.metal, glow)
+		if not links.is_empty():
+			var chain := ChainWeapon.new()
+			add_child(chain)
+			chain.setup(hand, float(info["grip"]), links, data.scale)
+			_parts.append_array(chain.parts())
+			_chains.append(chain)
 		var trail := WeaponTrail.new()
 		trail.setup(glow)
 		add_child(trail)
@@ -213,7 +255,8 @@ func play(anim: StringName, length: float = 1.0) -> void:
 
 
 func play_attack(step: int, length: float) -> void:
-	play((COMBOS.get(_model, COMBOS[&"katana"]) as Array)[step % 3], length)
+	var swings: Array = COMBOS.get(_model, COMBOS[&"katana"])
+	play(swings[step % swings.size()], length)
 
 
 func current() -> StringName:
@@ -234,6 +277,53 @@ func _set_flash(amount: float) -> void:
 func set_aura(color: Color, amount: float) -> void:
 	for part in _parts:
 		part.set_instance_shader_parameter(&"aura_color", Color(color, amount))
+
+
+## Leaves translucent copies behind for a moment, while dashing.
+func leave_afterimages(seconds: float) -> void:
+	_ghosts_left = seconds
+	_ghost_wait = 0.0
+
+
+func _tick_ghosts(delta: float) -> void:
+	if _ghosts_left <= 0.0:
+		return
+	_ghosts_left -= delta
+	_ghost_wait -= delta
+	if _ghost_wait > 0.0 or not is_visible_in_tree():
+		return
+	_ghost_wait = 0.075 if Game.is_high_quality() else 0.14
+	var tone := ShaderMaterial.new()
+	tone.shader = preload("res://shaders/ghost.gdshader")
+	tone.set_shader_parameter("tint", glow.lightened(0.15))
+	var ghost := Node3D.new()
+	ghost.top_level = true
+	add_child(ghost)
+	ghost.global_transform = _spinner.global_transform
+	var bones := AnimeBody.skeleton()
+	ghost.add_child(bones)
+	for bone in bones.get_bone_count():
+		bones.set_bone_pose_position(bone, _bones.get_bone_pose_position(bone))
+		bones.set_bone_pose_rotation(bone, _bones.get_bone_pose_rotation(bone))
+	var body := MeshInstance3D.new()
+	body.mesh = (_bones.get_node(^"Body") as MeshInstance3D).mesh
+	body.skin = AnimeBody.skin()
+	body.material_override = tone
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bones.add_child(body)
+	body.skeleton = NodePath("..")
+	for hand: Node3D in [_right, _left]:
+		var weapon := hand.get_node_or_null(^"Weapon") as MeshInstance3D
+		if weapon != null:
+			var copy := MeshInstance3D.new()
+			copy.mesh = weapon.mesh
+			copy.material_override = tone
+			copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ghost.add_child(copy)
+			copy.transform = hand.transform * weapon.transform
+	var tween := ghost.create_tween()
+	tween.tween_method(func(t: float) -> void: tone.set_shader_parameter("strength", t), 0.62, 0.0, 0.30)
+	tween.tween_callback(ghost.queue_free)
 
 
 ## A red pulse around the head that says "I am about to hit you".
@@ -269,8 +359,10 @@ func _process(delta: float) -> void:
 	_apply(1.0 - exp(-_stiffness * delta))
 	_tick_cloth(delta)
 	_tick_face(delta)
+	_tick_chains(delta)
 	_tick_trails(delta)
 	_tick_orbit()
+	_tick_ghosts(delta)
 
 
 func _apply(blend: float) -> void:
@@ -304,7 +396,8 @@ func _pose_bones() -> void:
 	_put(AnimeBody.Bone.CHEST, hips, chest)
 	var head := chest * Transform3D(Basis.from_euler(_head_rot), _rest(AnimeBody.Bone.HEAD) - _rest(AnimeBody.Bone.CHEST))
 	_put(AnimeBody.Bone.HEAD, chest, head)
-	_face.transform = head * Transform3D(Basis.from_scale(Vector3(1, _lid(), 1)), AnimeBody.HEAD_AT + Vector3(0, AnimeBody.EYE_Y, 0) - _rest(AnimeBody.Bone.HEAD))
+	_face.transform = head * Transform3D(Basis.IDENTITY, AnimeBody.HEAD_AT - _rest(AnimeBody.Bone.HEAD))
+	_face.set_instance_shader_parameter(&"shut", 1.0 if _eyes_shut() else 0.0)
 	_telegraph.position = head.origin + Vector3(0, 0.2, 0)
 	for side: float in [1.0, -1.0]:
 		_pose_arm(side, chest)
@@ -415,19 +508,15 @@ func _tick_cloth(delta: float) -> void:
 	var local := global_basis.inverse() * moved
 	var target := Vector3(-local.x, -local.y, -local.z) / 8.0
 	target.y = clampf(target.y, -1.0, 1.0)
-	if _anim == &"whirl" or _anim == &"dodge":
+	if _anim in [&"whirl", &"cyclone", &"dodge", &"pound"]:
 		target += Vector3(0, -0.5, 0.6)
 	_sway += (target.limit_length(1.4) - _drag) * delta * 70.0
 	_sway *= exp(-9.0 * delta)
 	_drag = (_drag + _sway * delta).limit_length(1.6)
 
 
-func _lid() -> float:
-	if _anim == &"ko" or _blink < 0.1:
-		return 0.08
-	if _anim == &"hurt":
-		return 0.45
-	return 1.0
+func _eyes_shut() -> bool:
+	return _blink < 0.1 or _anim in [&"ko", &"hurt"]
 
 
 func _tick_face(delta: float) -> void:
@@ -458,17 +547,57 @@ func _tick_orbit() -> void:
 		prop.rotation = Vector3(0.0, 0.0, -turn * 0.7) if active == 0.0 else Vector3(0.4, -spin, _time * 9.0)
 
 
+func _rush_transform(out: Vector3, wide: float, long: float, at: Vector3) -> Transform3D:
+	var side := out.cross(Vector3.UP).normalized()
+	return Transform3D(Basis(side * wide, out * long, side.cross(out) * wide), at)
+
+
+func _tick_chains(delta: float) -> void:
+	if _chains.is_empty() or not is_inside_tree():
+		return
+	var pull := 0.0
+	if _anim in SWINGS:
+		var p := _anim_time / _anim_length
+		pull = smoothstep(0.0, STRIKE_FROM * 0.6, p) * (1.0 - smoothstep(0.86, 1.0, p))
+	elif _anim in [&"block", &"cast", &"channel"]:
+		pull = 0.35
+	for chain in _chains:
+		chain.tension = pull
+		chain.advance(delta, global_position.y if not airborne else -10.0)
+
+
 func _tick_trails(delta: float) -> void:
 	var p := _anim_time / _anim_length
-	var swinging := _anim in SWINGS and p > STRIKE_FROM * 0.7 and p < STRIKE_TO + 0.12
+	var until := 0.92 if _anim in LONG_SWINGS else STRIKE_TO + 0.12
+	var swinging := _anim in SWINGS and p > STRIKE_FROM * 0.7 and p < until
 	for spark in _sparks:
 		if spark.emitting != swinging:
 			spark.emitting = swinging
-	for trail in _trails:
+	for i in _trails.size():
+		var trail := _trails[i]
 		if swinging and is_inside_tree():
 			var hand: Node3D = trail.get_meta(&"hand")
-			trail.feed(hand.global_transform * Vector3(0, 0, -_span.x), hand.global_transform * Vector3(0, 0, -_span.y))
+			if i < _chains.size():
+				var end := _chains[i].tip()
+				trail.feed(end[0], end[1])
+			elif _anim == &"kick":
+				if i == 0:
+					var foot := _bones.global_transform * _bones.get_bone_global_pose(AnimeBody.Bone.FOOT_R)
+					var knee := _bones.global_transform * _bones.get_bone_global_pose(AnimeBody.Bone.SHIN_R)
+					trail.feed(knee.origin.lerp(foot.origin, 0.5), foot.origin + (foot.origin - knee.origin).normalized() * 0.12)
+			else:
+				trail.feed(hand.global_transform * Vector3(0, 0, -_span.x), hand.global_transform * Vector3(0, 0, -_span.y))
 		trail.advance(delta)
+	_rush.visible = _anim in THRUSTS and p > STRIKE_FROM and p < 0.92
+	if _rush.visible:
+		_rush_tone.set_shader_parameter("progress", smoothstep(STRIKE_FROM, 0.92, p))
+		var fists := _anim in [&"punch_right", &"punch_left"]
+		var hand := _left if _anim == &"punch_left" else _right
+		var long := 0.9 if fists else 1.5
+		var wide := 0.42 if fists else 0.34
+		var out := -(hand.transform.basis.z.normalized())
+		var at := hand.position + out * (_span.y - long * 0.30)
+		_rush.transform = _rush_transform(out, wide, long, at)
 
 
 # --- Animation ---------------------------------------------------------------
@@ -493,6 +622,16 @@ func _solve() -> void:
 		&"uppercut": _uppercut(p)
 		&"cross": _cross(p)
 		&"whirl": _whirl(p)
+		&"kick": _kick(p)
+		&"pound": _pound(p)
+		&"flurry": _flurry(p, 1.0)
+		&"flurry_back": _flurry(p, -1.0)
+		&"whip": _whip(p)
+		&"cyclone": _cyclone(p)
+		&"stab": _stab(p, 1.16)
+		&"stab_low": _stab(p, 0.92)
+		&"pole_sweep": _pole_sweep(p)
+		&"lance_charge": _lance_charge(p)
 		&"shoot_right": _shoot(p, true, false)
 		&"shoot_left": _shoot(p, false, true)
 		&"shoot_both": _shoot(p, true, true)
@@ -520,7 +659,7 @@ func _solve() -> void:
 			_t_left_rot = Vector3(-1.2, 0, 0)
 			_t_body_rot = Vector3(0, 0.12, 0)
 			_t_head_rot = Vector3(0.02, -0.10, -0.04)
-	if _anim != &"whirl" and _anim != &"dodge" and _anim != &"ko":
+	if not _anim in SPINS:
 		_spinner.rotation = Vector3.ZERO
 		_spinner.position = Vector3.ZERO
 		_spinner.scale = Vector3.ONE * data.scale
@@ -542,7 +681,26 @@ func _stance(breath: float) -> void:
 			if _model == &"greatsword":
 				_t_right = Vector3(0.34, 0.78, 0.02) + bob
 				_t_right_rot = Vector3(-0.55, 2.55, 0.0)
-		&"staff", &"trident":
+		&"trident", &"lance", &"spear":
+			# Levelled across the body, both hands on the shaft.
+			_t_right = Vector3(0.27, 0.90, 0.02) + bob
+			_t_right_rot = Vector3(0.30, 0.42, 0.0)
+			_t_left = _t_right + Basis.from_euler(_t_right_rot) * Vector3(-0.02, 0, -0.44)
+			_t_left_rot = _t_right_rot
+			_t_body_rot.y = -0.34
+			_t_head_rot.y += 0.26
+			_t_foot_left = Vector3(-0.12, 0, -0.17)
+			_t_foot_right = Vector3(0.17, 0, 0.15)
+		&"nunchaku", &"chain_flail", &"braid_flail", &"anchor_chain":
+			_t_right = Vector3(0.36, 1.08, -0.20) + bob
+			_t_right_rot = Vector3(-0.5, -0.45, 0.0)
+			_t_left = Vector3(-0.26, 1.10, -0.30) + bob
+			_t_left_rot = Vector3(0.5, -0.4, 0.0)
+			_t_body_rot.y = 0.22
+			_t_head_rot.y -= 0.18
+			_t_foot_left = Vector3(-0.16, 0, -0.14)
+			_t_foot_right = Vector3(0.17, 0, 0.12)
+		&"staff":
 			# Upright at the side like a banner.
 			_t_right = Vector3(0.36, 0.98, -0.16) + bob
 			_t_right_rot = Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
@@ -574,7 +732,7 @@ func _stance(breath: float) -> void:
 			_t_right_rot = Vector3(0.85, -0.45, 0.0)
 			_t_left = Vector3(-0.28, 0.96, -0.22) + bob
 			_t_left_rot = Vector3(0.7, -0.2, 0.0)
-		&"gauntlets", &"claws":
+		&"gauntlets", &"claws", &"beast_claws", &"piledrivers", &"wind_gauntlets":
 			_t_right = Vector3(0.20, 1.04, -0.26) + bob
 			_t_right_rot = Vector3(0.45, 0.2, 0.0)
 			_t_left = Vector3(-0.17, 1.08, -0.36) + bob
@@ -636,7 +794,7 @@ func _sweep(p: float, from: float, to: float) -> void:
 	if _is_paired():
 		_t_left = Vector3(sin(angle - 0.7) * 0.46, height - 0.10, -cos(angle - 0.7) * 0.46)
 		_t_left_rot = Vector3(0, -angle + 0.7, 0)
-	elif _model in [&"scythe", &"greatsword", &"halberd", &"hammer", &"trident", &"staff"]:
+	elif _model in TWO_HANDED:
 		_t_left = _t_right + Vector3(sin(angle), 0, -cos(angle)) * 0.18
 
 
@@ -671,7 +829,7 @@ func _thrust(p: float, right: bool) -> void:
 	var side := 1.0 if right else -1.0
 	var hand := Vector3(0.12 * side, 1.12, push)
 	var guard := Vector3(-0.20 * side, 1.08, -0.16)
-	if _model in [&"trident", &"halberd", &"staff"]:
+	if _model in TWO_HANDED:
 		guard = hand + Vector3(-0.04, 0.0, -0.20)
 	_t_right = hand if right else guard
 	_t_left = guard if right else hand
@@ -715,6 +873,141 @@ func _whirl(p: float) -> void:
 	_t_foot_left = Vector3(-0.08, 0.16, 0.02)
 	var t := clampf((p - STRIKE_FROM * 0.6) / (STRIKE_TO + 0.1 - STRIKE_FROM * 0.6), 0.0, 1.0)
 	_spinner.rotation.y = ease(t, 0.6) * TAU
+
+
+## A roundhouse at chest height: the hips turn the leg through, the arms balance.
+func _kick(p: float) -> void:
+	_stiffness = 52.0
+	var t := _strike_time(p)
+	var lift := smoothstep(0.0, STRIKE_FROM, p) * (1.0 - smoothstep(STRIKE_TO + 0.08, 1.0, p))
+	var angle := lerpf(2.0, -0.75, ease(t, 0.5))
+	_t_foot_right = Vector3(0.12, 0, 0.12).lerp(Vector3(sin(angle) * 0.66, 0.92, -cos(angle) * 0.66), lift)
+	_t_foot_left = Vector3(-0.05, 0, 0.02)
+	_t_body_rot = Vector3(0.10 * lift, lerpf(-0.5, 0.65, t) * lift, 0.30 * lift)
+	_t_head_rot = Vector3.ZERO
+	_t_right = Vector3(0.38, 1.02, 0.10)
+	_t_right_rot = Vector3(-0.4, -0.6, 0)
+	_t_left = Vector3(-0.12, 1.22, -0.30)
+	_t_left_rot = Vector3(0.8, -0.4, 0)
+	_spinner.rotation = Vector3(0, lerpf(-0.35, 0.45, t) * lift, 0)
+	_spinner.position = Vector3.ZERO
+
+
+## Leaps, then drives both fists into the floor.
+func _pound(p: float) -> void:
+	_stiffness = 46.0
+	var up := smoothstep(0.0, STRIKE_FROM * 0.9, p)
+	var down := smoothstep(STRIKE_FROM, STRIKE_FROM + 0.14, p)
+	var rise := smoothstep(0.78, 1.0, p)
+	_t_body = Vector3(0, lerpf(0.42 * up, -0.34, down) * (1.0 - rise), 0)
+	_t_body_rot = Vector3(lerpf(0.30 * up, -0.95, down) * (1.0 - rise), 0, 0)
+	_t_head_rot = Vector3(-0.1, 0, 0)
+	var high := Vector3(0.10, 1.98, 0.02)
+	var low := Vector3(0.13, 0.22, -0.50)
+	_t_right = high.lerp(low, down) if p < 0.78 else low.lerp(REST_RIGHT, rise)
+	_t_left = _t_right * Vector3(-1, 1, 1)
+	_t_right_rot = Vector3(lerpf(1.9, -1.2, down), 0, 0)
+	_t_left_rot = _t_right_rot
+	var tuck := up * (1.0 - down)
+	_t_foot_right = Vector3(0.18, 0.40 * tuck, lerpf(0.05, 0.20, down))
+	_t_foot_left = Vector3(-0.19, 0.46 * tuck, lerpf(-0.05, -0.16, down))
+
+
+## The chain wheels round and round, over the head and past the feet.
+func _flurry(p: float, way: float) -> void:
+	_stiffness = 80.0
+	var t := clampf((p - 0.10) / 0.82, 0.0, 1.0)
+	var angle := way * (t * TAU * 3.0 + 0.6)
+	var high := 1.42 + 0.16 * sin(t * TAU * 1.5)
+	_t_right = Vector3(0.18 + sin(angle) * 0.16, high, -0.16 - cos(angle) * 0.16)
+	_t_right_rot = Vector3(-0.10 + 0.22 * sin(t * TAU * 1.5), -angle, 0)
+	_t_left = Vector3(-0.34, 1.12, -0.16)
+	_t_left_rot = Vector3(0.6, 0.6, 0)
+	_t_body_rot = Vector3(-0.08, sin(t * TAU * 3.0) * 0.30 * way, sin(t * TAU * 1.5) * 0.10)
+	_t_head_rot = Vector3.ZERO
+	_t_foot_left = Vector3(-0.16, 0, -0.16 - 0.08 * sin(t * PI))
+	_t_foot_right = Vector3(0.17, 0, 0.14)
+	_t_body.y = -0.05
+
+
+func _whip(p: float) -> void:
+	_stiffness = 60.0
+	_lunge(p, 1.1)
+	var t := _strike_time(p)
+	var angle := lerpf(2.5, -1.9, ease(t, 0.5)) if p >= STRIKE_FROM else lerpf(0.8, 2.5, ease(p / STRIKE_FROM, 0.4))
+	_t_right = Vector3(sin(angle) * 0.50, lerpf(1.30, 1.02, t), -cos(angle) * 0.50)
+	_t_right_rot = Vector3(0.0, -angle, 0)
+	_t_left = Vector3(-0.40, 1.16, 0.10)
+	_t_left_rot = Vector3(0.4, 1.0, 0)
+	_t_body_rot = Vector3(-0.10, -angle * 0.38, 0)
+	_t_head_rot = Vector3.ZERO
+
+
+## Spins on one heel with the chain flung out flat, twice round.
+func _cyclone(p: float) -> void:
+	_stiffness = 48.0
+	var t := clampf((p - STRIKE_FROM * 0.5) / 0.76, 0.0, 1.0)
+	_t_right = Vector3(0.50, 1.18 + sin(t * TAU) * 0.10, -0.08)
+	_t_right_rot = Vector3(0.05, -PI * 0.5, 0)
+	_t_left = Vector3(-0.44, 1.26, 0.02)
+	_t_left_rot = Vector3(0, PI * 0.5, 0)
+	_t_foot_right = Vector3(0.20, 0.10 + 0.12 * sin(t * PI), 0.16)
+	_t_foot_left = Vector3(-0.06, 0.0, 0.0)
+	_t_body = Vector3(0, 0.06 * sin(t * PI), 0)
+	_t_body_rot = Vector3(-0.10, 0, -0.14 * sin(t * PI))
+	_t_head_rot = Vector3.ZERO
+	_spinner.rotation = Vector3(0, smoothstep(0.0, 1.0, t) * TAU * 2.0, 0)
+	_spinner.position = Vector3.ZERO
+
+
+## A two-handed thrust; the rear hand drives, the front one guides.
+func _stab(p: float, height: float) -> void:
+	_stiffness = 58.0
+	_lunge(p, 1.7)
+	var push := 0.0
+	if p < STRIKE_FROM:
+		push = lerpf(0.0, 0.30, ease(p / STRIKE_FROM, 0.4))
+	elif p < STRIKE_TO:
+		push = lerpf(0.30, -0.42, ease(_strike_time(p), 0.3))
+	else:
+		push = lerpf(-0.42, -0.05, (p - STRIKE_TO) / (1.0 - STRIKE_TO))
+	_t_right = Vector3(0.14, height, push)
+	_t_right_rot = Vector3((height - 1.05) * -0.25, 0.02, 0)
+	_t_left = Vector3(0.05, height + 0.01, maxf(push - 0.40, -0.62))
+	_t_left_rot = _t_right_rot
+	_t_body_rot = Vector3(-0.18, 0.75 * -push, 0)
+	_t_head_rot = Vector3.ZERO
+
+
+## The shaft swings flat from one side right round to the other.
+func _pole_sweep(p: float) -> void:
+	_stiffness = 52.0
+	_lunge(p, 0.9)
+	var t := _strike_time(p)
+	var angle := lerpf(-2.3, 2.1, ease(t, 0.5)) if p >= STRIKE_FROM else lerpf(-0.4, -2.3, ease(p / STRIKE_FROM, 0.4))
+	_t_right = Vector3(sin(angle) * 0.42, 1.02, -cos(angle) * 0.42)
+	_t_right_rot = Vector3(-0.08, -angle, 0)
+	_t_left = _t_right + Vector3(sin(angle), 0.0, -cos(angle)) * 0.22
+	_t_left_rot = _t_right_rot
+	_t_body_rot = Vector3(-0.12, -angle * 0.42, 0)
+	_t_head_rot = Vector3.ZERO
+
+
+## Drops low, then flies forward behind the point of the spear.
+func _lance_charge(p: float) -> void:
+	_stiffness = 54.0
+	var go := smoothstep(STRIKE_FROM * 0.8, STRIKE_FROM + 0.10, p)
+	var end := smoothstep(0.80, 1.0, p)
+	var amount := go * (1.0 - end)
+	_t_right = Vector3(0.17, lerpf(0.86, 1.04, go), lerpf(0.34, -0.30, go))
+	_t_right_rot = Vector3(0.03, 0.02, 0)
+	_t_left = Vector3(0.06, lerpf(0.94, 1.05, go), lerpf(-0.10, -0.62, go))
+	_t_left_rot = _t_right_rot
+	_t_body = Vector3(0, lerpf(-0.20, -0.10, go) * (1.0 - end), 0)
+	_t_body_rot = Vector3(-0.20 - 0.42 * amount, 0.35 * (1.0 - go), 0)
+	_t_head_rot = Vector3(0.10, 0, 0)
+	_t_foot_left = Vector3(-0.11, 0.10 * amount, lerpf(-0.22, -0.42, amount))
+	_t_foot_right = Vector3(0.13, 0.16 * amount, lerpf(0.24, 0.50, amount))
 
 
 func _shoot(p: float, right: bool, left: bool) -> void:
@@ -901,7 +1194,7 @@ func _cheer() -> void:
 	_t_body = Vector3(0, hop * 0.10, 0)
 	_t_right = Vector3(0.30, 1.62 + hop * 0.05, -0.12)
 	_t_right_rot = Vector3(1.35, 0, 0)
-	if data.weapon_type() == CharacterData.WeaponType.GREAT or data.weapon_model == &"staff":
+	if data.weapon_model in TWO_HANDED:
 		_t_right = Vector3(0.38, 1.02 + hop * 0.05, -0.16)
 		_t_right_rot = Vector3(1.45, 0, 0)
 	_t_left = Vector3(-0.30, 1.02, 0.02)

@@ -39,4 +39,4 @@ flare = 1.1
 price = 3400
 portrait = 71
 look = SubResource("look")
-weapon_model = &"scythe"
+weapon_model = &"chain_flail"

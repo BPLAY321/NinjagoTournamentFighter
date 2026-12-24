@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.902, 0.7843, 0.6353, 1)
+eyes = Color(0.2706, 0.7608, 0.7882, 1)
+hair_color = Color(0.6588, 0.2824, 0.1647, 1)
+hair_tip = Color(0.851, 0.4667, 0.2902, 1)
+main = Color(0.1843, 0.2902, 0.3333, 1)
+second = Color(0.1412, 0.1569, 0.1961, 1)
+accent = Color(0.9373, 0.8902, 0.8118, 1)
+metal = Color(0.7882, 0.5608, 0.2431, 1)
+hair = PackedStringArray("cap", "sweep", "short")
+outfit = PackedStringArray("trousers", "vest", "sleeves", "joints", "belt", "boots", "key", "strings", "neck_bow", "peg_nose")
+mood = &"sleepy"
+build = 0.95
+
+[resource]
+script = ExtResource("1")
+id = &"pinocchio"
+display_name = "Pinocchio"
+title = "The Clockwork Assassin"
+bio = "He cut his own strings and kept them as a reminder. Ask him anything. You will be able to tell if he lies, just not in time."
+chapter = 5
+role = 0
+behaviour = 0
+element = 9
+ultimate = 2
+scale = 0.94
+health = 118.0
+power = 14.0
+speed = 7.5
+defense = 11.0
+flare = 1.0
+price = 2500
+portrait = 103
+look = SubResource("look")
+weapon_model = &"piledrivers"

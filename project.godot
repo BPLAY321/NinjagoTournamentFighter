@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wickborn: Lantern Arena"
 config/description="An original 3D arena beat-'em-up about living paper lanterns."
-config/version="2.0.0"
+config/version="3.0.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/quit_on_go_back=false
@@ -26,7 +26,8 @@ Roster="*res://scripts/autoload/roster_database.gd"
 Save="*res://scripts/autoload/save_manager.gd"
 LocalizationManager="*res://scripts/autoload/localization_manager.gd"
 Game="*res://scripts/autoload/game.gd"
-Sound="*res://scripts/autoload/sound.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+Backstage="*res://scripts/autoload/backstage.gd"
 
 [display]
 

@@ -8,8 +8,6 @@ extends CanvasLayer
 @onready var _round: Label = %Round
 @onready var _foes: Label = %Foes
 @onready var _boss_panel: VBoxContainer = %BossPanel
-@onready var _boss_name: Label = %BossName
-@onready var _boss_health: ProgressBar = %BossHealth
 @onready var _chain: Label = %Chain
 @onready var _banner: VBoxContainer = %Banner
 @onready var _banner_title: Label = %BannerTitle
@@ -24,7 +22,6 @@ extends CanvasLayer
 @onready var _results: ResultsPanel = %Results
 
 var _arena: Arena
-var _boss: Fighter
 var _banner_tween: Tween
 var _chain_tween: Tween
 var _round_shown: int = 1
@@ -61,6 +58,7 @@ func _ready() -> void:
 	_banner.modulate.a = 0.0
 	_chain.modulate.a = 0.0
 	_pause_menu.hide()
+	UiMotion.wire(self)
 	%Pause.pressed.connect(pause)
 	%Resume.pressed.connect(resume)
 	%Restart.pressed.connect(func() -> void: Game.go_to(Game.ARENA))
@@ -86,13 +84,13 @@ func pause() -> void:
 	_stick.reset()
 	for button: TouchButton in [_attack, _jump, _guard, _flare]:
 		button.reset()
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	_pause_menu.show()
 	get_tree().paused = true
 
 
 func resume() -> void:
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	_pause_menu.hide()
 	get_tree().paused = false
 
@@ -130,24 +128,22 @@ func _on_round(number: int, total: int, title: String) -> void:
 
 
 func _watch_boss(fighter: Fighter) -> void:
-	_boss = fighter
-	_boss_name.text = fighter.data.display_name
-	_boss_health.max_value = fighter.max_health
-	_boss_health.value = fighter.max_health
+	var bar := BossBar.new()
+	bar.setup(fighter as EnemyFighter, 400.0)
+	_boss_panel.add_child(bar)
 	_boss_panel.show()
-	fighter.health_changed.connect(_on_boss_health.bind(fighter))
 	fighter.knocked_out.connect(_on_boss_out)
 
 
-func _on_boss_health(current: float, _top: float, fighter: Fighter) -> void:
-	if fighter == _boss:
-		create_tween().tween_property(_boss_health, "value", current, 0.12)
-
-
 func _on_boss_out(fighter: Fighter) -> void:
-	if fighter == _boss:
-		_boss = null
-		_boss_panel.hide()
+	var left := 0
+	for child in _boss_panel.get_children():
+		var bar := child as BossBar
+		if bar.fighter == fighter:
+			bar.queue_free()
+		elif not bar.is_queued_for_deletion():
+			left += 1
+	_boss_panel.visible = left > 0
 
 
 func _announce(text: String, detail: String) -> void:

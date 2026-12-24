@@ -29,25 +29,26 @@ func _draw() -> void:
 	var frame := Rect2(Vector2.ZERO, size)
 	var element := ElementLibrary.color(data.element)
 	var back := StyleBoxFlat.new()
-	back.set_corner_radius_all(10)
-	back.bg_color = Color("2a2446") if not open else Color("2a2446").lerp(element, 0.24)
-	back.border_width_bottom = 5
-	back.border_color = element.darkened(0.25) if open else Color("443c62")
+	back.set_corner_radius_all(4)
+	back.bg_color = Color(0.07, 0.085, 0.125, 0.85) if not open else Color(Color("121826").lerp(element, 0.26), 0.92)
+	back.border_width_bottom = 3
+	back.border_color = element if open else Color("46536a")
 	if chosen:
-		back.set_border_width_all(4)
-		back.border_color = Color("ffd45a")
+		back.set_border_width_all(2)
+		back.border_width_bottom = 4
+		back.border_color = Color("ffd98a")
 	if button_pressed or is_pressed():
 		back.bg_color = back.bg_color.lightened(0.15)
 	draw_style_box(back, frame)
 	FighterPortrait.draw(self, Vector2(size.x * 0.5, 61), 32.0, data, not open)
-	var font := get_theme_font(&"font", &"InkBold")
-	draw_rect(Rect2(5, 108, size.x - 10, 52), Color(0.09, 0.07, 0.16, 0.72))
-	draw_multiline_string(font, Vector2(6, 128), tr(data.display_name), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 18, 2, Color("f3e3c3") if open else Color("b8acc8"), TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+	var font := get_theme_font(&"font", &"PanelBold")
+	draw_rect(Rect2(5, 108, size.x - 10, 52), Color(0.03, 0.04, 0.07, 0.72))
+	draw_multiline_string(font, Vector2(6, 128), tr(data.display_name), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 18, 2, Color("ecf1fa") if open else Color("94a2b8"), TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 	if not open:
 		var price := Screen.grouped(data.price)
 		var width := font.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 34
 		var tag := Rect2(size.x - width - 5, 6, width, 26)
-		draw_rect(tag, Color("120f22"))
+		draw_rect(tag, Color("0a0e18"))
 		draw_glim(self, tag.position + Vector2(13, 13), 9.0)
 		draw_string(font, tag.position + Vector2(25, 20), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("ffd45a"))
 

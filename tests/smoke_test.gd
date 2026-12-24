@@ -26,12 +26,17 @@ func _ready() -> void:
 
 func _run() -> void:
 	_test_data()
+	_test_audio()
+	_test_dojo_plans()
 	_test_save()
 	await _test_languages()
 	await _test_rigs()
 	await _test_screens()
+	await _test_layouts()
 	await _test_touch_controls()
 	await _test_combat_rules()
+	await _test_combos()
+	await _test_affixes()
 	await _test_ultimates()
 	await _test_boss_patterns()
 	await _test_tournaments()
@@ -88,6 +93,60 @@ func _test_data() -> void:
 		_check(Roster.has_character(chapter.champion), "Night %d has a champion" % chapter.number)
 
 
+func _test_audio() -> void:
+	print("Audio")
+	for bus: StringName in [&"Master", &"BGM", &"SFX", &"UI"]:
+		_check(AudioServer.get_bus_index(bus) >= 0, "the %s bus exists" % bus)
+	for song: StringName in AudioManager.SONGS:
+		var music := load(AudioManager.SONGS[song]) as AudioStreamOggVorbis
+		_check(music != null and music.loop, "%s music loads and loops" % song)
+	for sound: StringName in AudioManager.SFX:
+		for take in AudioManager.SFX[sound]:
+			var path: String = AudioManager.SFX_PATH % [sound, take + 1]
+			_check(ResourceLoader.exists(path) and load(path) is AudioStream, "%s exists" % path)
+	for character in Roster.characters:
+		for sound: StringName in [MoveSet.sound(character, false), MoveSet.sound(character, true), MoveSet.hit_sound(character)]:
+			_check(AudioManager.SFX.has(sound), "%s has the sound %s" % [character.id, sound])
+	# Every sound a script asks for by name has to be one of the recordings.
+	var asked := RegEx.create_from_string("AudioManager\\.play\\(&\"([a-z_]+)\"")
+	for folder: String in ["arena", "autoload", "combat", "ui", "visual"]:
+		for file in DirAccess.get_files_at("res://scripts/" + folder):
+			if file.ends_with(".gd"):
+				for found in asked.search_all(FileAccess.get_file_as_string("res://scripts/%s/%s" % [folder, file])):
+					_check(AudioManager.SFX.has(StringName(found.get_string(1))), "%s plays %s, which exists" % [file, found.get_string(1)])
+
+
+## Draws up many Endless Dojo runs without fighting them.
+func _test_dojo_plans() -> void:
+	print("Endless Dojo plans")
+	var bosses := {}
+	var affixes := {}
+	var duos := 0
+	for run in 20:
+		var plan := EndlessWaves.new()
+		var last_boss := 0
+		for wave in range(1, 31):
+			var made := plan.write(wave)
+			var foes: Array = made["foes"]
+			_check(not foes.is_empty(), "wave %d has enemies" % wave)
+			var here := 0
+			for foe: Dictionary in foes:
+				_check(Roster.has_character(StringName(foe["id"])), "%s exists" % foe["id"])
+				if foe["rank"] == CharacterData.Role.BOSS:
+					here += 1
+					bosses[foe["id"]] = true
+					for kind: int in foe["affixes"]:
+						affixes[kind] = true
+			if here > 0:
+				_check(wave - last_boss >= 3 and wave - last_boss <= 5, "bosses come every 3 to 5 waves (wave %d)" % wave)
+				_check(here == 1 or wave >= 10, "no boss pairs before wave 10 (wave %d)" % wave)
+				last_boss = wave
+				duos += int(here == 2)
+	_check(bosses.size() > 40, "bosses come from the whole roster (%d seen)" % bosses.size())
+	_check(affixes.size() == BossAffix.ALL.size(), "every affix turns up")
+	_check(duos > 0, "boss pairs turn up")
+
+
 func _test_save() -> void:
 	print("Saving")
 	Save.reset()
@@ -138,7 +197,11 @@ func _test_languages() -> void:
 	var picked := LocalizationManager.language
 	for pair: Array in [["ru_RU", "ru"], ["zh_Hans_CN", "zh_CN"], ["zh-TW", "zh_CN"], ["ja_JP", "ja"], ["ko", "ko"], ["en_GB", "en"], ["fr_FR", "en"], ["", "en"]]:
 		_check(LocalizationManager.match_locale(pair[0]) == pair[1], "phone language '%s' picks %s" % pair)
-	var texts: Array[String] = ["Tournament", "Settings", "Resume", "Nights won: %d of %d", "PARRY"]
+	var texts: Array[String] = ["Tournament", "Settings", "Resume", "Nights won: %d of %d", "PARRY", "Endless Dojo", "Dojo bonus", "Boss wave", "Two bosses at once", "A challenger cuts in"]
+	for kind in BossAffix.ALL:
+		texts.append_array([BossAffix.title(kind), BossAffix.detail(kind)])
+	for squad: int in EndlessWaves.TITLES:
+		texts.append(EndlessWaves.TITLES[squad])
 	for character in Roster.characters:
 		for text: String in [character.display_name, character.title, character.bio, character.faction, character.weapon_name(), character.ultimate_name()]:
 			if text != "" and not texts.has(text):
@@ -169,7 +232,7 @@ func _test_languages() -> void:
 		for key: String in messages:
 			shown += messages[key]
 			_check(placeholder.search_all(key).map(func(m: RegExMatch) -> String: return m.get_string()) == placeholder.search_all(messages[key]).map(func(m: RegExMatch) -> String: return m.get_string()), "%s keeps the placeholders of '%s'" % [code, key])
-		for type: StringName in [&"Label", &"InkBold", &"Button"]:
+		for type: StringName in [&"Label", &"PanelBold", &"Button"]:
 			var font := theme.get_font(&"font", type)
 			var missing := ""
 			for i in shown.length():
@@ -200,7 +263,7 @@ func _test_rigs() -> void:
 	add_child(rig)
 	for character in Roster.characters:
 		rig.build(character)
-		for step in 3:
+		for step in MoveSet.of(character).size():
 			rig.play_attack(step, 0.1)
 			await get_tree().process_frame
 		_check(rig.find_child("Bones", true, false) is Skeleton3D, "%s builds a rig" % character.id)
@@ -223,7 +286,7 @@ func _test_screens() -> void:
 		_check(screen.is_inside_tree(), "%s opens" % path)
 		var browser := screen.find_child("Browser", true, false) as FighterBrowser
 		if browser != null:
-			_check(browser.get_tab_count() == 6, "one tab for all fighters and one per weapon type")
+			_check(browser.get_tab_count() == CharacterData.WeaponType.size() + 1, "one tab for all fighters and one per weapon type")
 			for tab in browser.get_tab_count():
 				browser.current_tab = tab
 				await get_tree().process_frame
@@ -238,6 +301,35 @@ func _test_screens() -> void:
 			await _frames(3)
 		screen.queue_free()
 		await _frames(2)
+	Save.reset()
+
+
+## Every menu has to fit a 16:9 phone in every language, with the longest names on show.
+func _test_layouts() -> void:
+	print("Layouts")
+	var root := get_tree().root
+	var scaling := root.content_scale_mode
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var phone := SubViewport.new()
+	phone.size = Vector2i(1280, 720)
+	add_child(phone)
+	var picked := LocalizationManager.language
+	Save.unlocked.append_array(["the_beast", "rapunzel"])
+	for code: String in LocalizationManager.LANGUAGES:
+		LocalizationManager.choose(code)
+		for id: String in ["the_beast", "rapunzel"]:
+			Save.selected = id
+			for path in SCREENS:
+				var screen := (load(path) as PackedScene).instantiate()
+				phone.add_child(screen)
+				await get_tree().create_timer(0.7).timeout
+				var safe := screen.get_node("Safe") as Control
+				_check(Rect2(-1, -1, 1282, 722).encloses(safe.get_global_rect()), "%s fits the screen in %s as %s (%s)" % [path.get_file(), code, id, safe.get_global_rect()])
+				screen.queue_free()
+				await get_tree().process_frame
+	LocalizationManager.choose(picked)
+	phone.queue_free()
+	root.content_scale_mode = scaling
 	Save.reset()
 
 
@@ -407,6 +499,65 @@ func _test_combat_rules() -> void:
 	await _close_arena(arena)
 
 
+## One fighter of every weapon type plays its whole combo, and every blow of it can land.
+func _test_combos() -> void:
+	print("Combos")
+	for type: int in CharacterData.WeaponType.values():
+		var data := Roster.playable_with(type)[0]
+		var arena := await _open_sandbox(String(data.id))
+		var player := arena.player
+		player.global_position = Vector3(0, 0.1, 0)
+		player.face(Vector3.FORWARD)
+		var foe := arena.spawn_enemy(&"market_tough", 200.0, 0.0, Vector3(0, 0.1, -1.6))
+		foe.set_physics_process(false)
+		await _frames(5)
+		var steps := {}
+		var landed := {}
+		var health := foe.health
+		for i in 260:
+			player.press(&"attack")
+			await _frames(1)
+			if player.state == Fighter.State.ATTACK:
+				steps[player.combo_step] = true
+			if foe.health < health:
+				landed[player.combo_step] = true
+				health = foe.health
+		var blows := MoveSet.of(data).size()
+		_check(steps.size() == blows, "%s runs its %d-hit combo (saw %s)" % [CharacterData.TYPE_NAMES[type], blows, steps.keys()])
+		_check(landed.size() >= blows - 1, "%s lands its blows (%s)" % [CharacterData.TYPE_NAMES[type], landed.keys()])
+		await _close_arena(arena)
+
+
+## Bosses with affixes: the HUD names them, and the affixes do what they say.
+func _test_affixes() -> void:
+	print("Affixes")
+	var arena := await _open_sandbox("bodkin_rudd")
+	arena.player.max_health *= 50.0
+	arena.player.heal(INF)
+	var plain := arena.spawn_enemy(&"grandmother_oil", 1.0, 0.1, Vector3(-3, 0.1, -5), CharacterData.Role.BOSS, [])
+	var tough := arena.spawn_enemy(&"grandmother_oil", 1.0, 0.1, Vector3(3, 0.1, -5), CharacterData.Role.BOSS, [BossAffix.Kind.IRONCLAD, BossAffix.Kind.STORM_CHARGED])
+	await _frames(5)
+	_check(tough.max_health > plain.max_health * 1.2, "Ironclad adds health")
+	for type: int in CharacterData.WeaponType.values():
+		var borrowed := EnemyFighter.new()
+		borrowed.data = Roster.playable_with(type)[0]
+		borrowed.cast_as(CharacterData.Role.BOSS, [])
+		var held: Variant = borrowed.patterns
+		_check(typeof(held) == TYPE_PACKED_STRING_ARRAY and borrowed.patterns.size() >= 3, "%s bosses have patterns" % CharacterData.TYPE_NAMES[type])
+		borrowed.free()
+	var panel := arena.hud.find_child("BossPanel", true, false) as Control
+	_check(panel.visible and panel.get_child_count() == 2, "the HUD shows a bar for each boss")
+	var struck := false
+	for i in 900:
+		await _frames(1)
+		for node in arena.world.get_children():
+			struck = struck or node is DangerZone
+		if struck:
+			break
+	_check(struck, "Storm-Charged calls down lightning")
+	await _close_arena(arena)
+
+
 func _test_ultimates() -> void:
 	print("Flares")
 	var tried := {}
@@ -521,7 +672,7 @@ func _test_tournaments() -> void:
 
 
 func _test_endless() -> void:
-	print("Endless Vigil")
+	print("Endless Dojo")
 	Save.reset()
 	Save.nights_cleared = 2
 	Save.selected = "tamsin_wick"

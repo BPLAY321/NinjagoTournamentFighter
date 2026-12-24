@@ -64,7 +64,7 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("5_button")
 icon = 0
-tint = Color(0.784, 0.251, 0.184, 1)
+tint = Color(0.93, 0.27, 0.33, 1)
 
 [node name="Jump" type="Control" parent="Safe/Frame/Controls"]
 unique_name_in_owner = true
@@ -83,7 +83,7 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("5_button")
 icon = 1
-tint = Color(0.235, 0.541, 0.471, 1)
+tint = Color(0.36, 0.86, 0.72, 1)
 
 [node name="Guard" type="Control" parent="Safe/Frame/Controls"]
 unique_name_in_owner = true
@@ -102,7 +102,7 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("5_button")
 icon = 2
-tint = Color(0.29, 0.392, 0.62, 1)
+tint = Color(0.40, 0.78, 0.95, 1)
 
 [node name="Flare" type="Control" parent="Safe/Frame/Controls"]
 unique_name_in_owner = true
@@ -121,7 +121,7 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("5_button")
 icon = 3
-tint = Color(0.88, 0.55, 0.16, 1)
+tint = Color(0.96, 0.73, 0.33, 1)
 
 [node name="Left" type="VBoxContainer" parent="Safe/Frame"]
 layout_mode = 0
@@ -204,23 +204,6 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="BossName" type="Label" parent="Safe/Frame/BossPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudText"
-text = "Champion"
-horizontal_alignment = 1
-
-[node name="BossHealth" type="ProgressBar" parent="Safe/Frame/BossPanel"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 24)
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"BossBar"
-step = 0.01
-value = 100.0
-show_percentage = false
-
 [node name="Chain" type="Label" parent="Safe/Frame"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -281,7 +264,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.05, 0.04, 0.1, 0.72)
+color = Color(0.02, 0.025, 0.045, 0.72)
 
 [node name="Center" type="CenterContainer" parent="PauseMenu"]
 layout_mode = 1
@@ -301,13 +284,13 @@ theme_override_constants/separation = 14
 
 [node name="Heading" type="Label" parent="PauseMenu/Center/Panel/Rows"]
 layout_mode = 2
-theme_type_variation = &"InkHeading"
+theme_type_variation = &"PanelHeading"
 text = "Paused"
 
 [node name="Moves" type="Label" parent="PauseMenu/Center/Panel/Rows"]
 layout_mode = 2
-theme_type_variation = &"InkSmall"
-text = "Attack three times for a finisher.
+theme_type_variation = &"PanelSmall"
+text = "Keep attacking for a finisher.
 Attack in the air to slam.
 Guard while moving to dodge, standing still to block.
 Block at the last moment to parry."
@@ -355,7 +338,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.05, 0.04, 0.1, 0.6)
+color = Color(0.02, 0.025, 0.045, 0.6)
 
 [node name="Center" type="CenterContainer" parent="Results"]
 layout_mode = 1
@@ -376,14 +359,14 @@ theme_override_constants/separation = 14
 [node name="ResultTitle" type="Label" parent="Results/Center/Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"InkHeading"
+theme_type_variation = &"PanelHeading"
 theme_override_font_sizes/font_size = 46
 text = "Night won"
 
 [node name="ResultStory" type="Label" parent="Results/Center/Panel/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Ink"
+theme_type_variation = &"PanelText"
 text = "Story"
 autowrap_mode = 3
 

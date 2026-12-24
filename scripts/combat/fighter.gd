@@ -1,6 +1,6 @@
 class_name Fighter
 extends CharacterBody3D
-## Shared body for the player and every enemy: movement, the three-hit combo,
+## Shared body for the player and every enemy: movement, the weapon's combo,
 ## taking hits, elemental statuses and being knocked out. Subclasses decide what to do.
 
 signal health_changed(current: float, maximum: float)
@@ -15,20 +15,12 @@ const DODGE_TIME := 0.34
 const DODGE_SPEED := 15.0
 const PARRY_WINDOW := 0.2
 const SLAM_RADIUS := 3.4
-## Per combo step: length (s), damage, knockback, forward lunge.
-const COMBO: Array[Dictionary] = [
-	{"length": 0.34, "damage": 1.0, "knock": 3.5, "lunge": 5.5},
-	{"length": 0.34, "damage": 1.1, "knock": 4.0, "lunge": 5.5},
-	{"length": 0.52, "damage": 1.9, "knock": 12.0, "lunge": 8.0},
-]
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4
 const LAYER_PROP := 8
 
 @onready var rig: FighterRig = $Rig
-@onready var hitbox: Area3D = $Hitbox
-@onready var hitbox_shape: CollisionShape3D = $Hitbox/Shape
 @onready var body_shape: CollisionShape3D = $Shape
 
 var arena: Arena
@@ -56,6 +48,9 @@ var _attack_windup: float = 0.0
 var _attack_started: bool = false
 var _has_fired: bool = false
 var _already_hit: Array[Node3D] = []
+## Which of a multi-hit blow's hits is being dealt.
+var _pulse: int = 0
+var _moves: Array = []
 var _push: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _stun: float = 0.0
@@ -73,6 +68,7 @@ func setup(p_arena: Arena, character: CharacterData, p_suit: SuitData = null) ->
 
 
 func _ready() -> void:
+	_moves = MoveSet.of(data)
 	max_health = data.health
 	power = data.power
 	move_speed = data.speed
@@ -87,17 +83,8 @@ func _ready() -> void:
 	body_shape.shape = capsule
 	body_shape.position.y = capsule.height * 0.5
 
-	var reach := attack_reach()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(reach * 1.15, 1.9 * data.scale, reach)
-	hitbox_shape.shape = shape
-	hitbox_shape.position = Vector3(0, 0.95 * data.scale, -reach * 0.5)
-
 	collision_layer = LAYER_PLAYER if is_player else LAYER_ENEMY
 	collision_mask = LAYER_WORLD | LAYER_PROP | (LAYER_ENEMY if is_player else (LAYER_PLAYER | LAYER_ENEMY))
-	# Keep the hitbox monitorable: Godot treats other areas as static and never pairs them with props.
-	hitbox.collision_layer = 0
-	hitbox.collision_mask = LAYER_PROP | (LAYER_ENEMY if is_player else LAYER_PLAYER)
 	health_changed.emit(health, max_health)
 
 
@@ -217,7 +204,6 @@ func _apply_motion(delta: float) -> void:
 func _update_rig(delta: float) -> void:
 	var target := atan2(-facing.x, -facing.z)
 	rig.rotation.y = lerp_angle(rig.rotation.y, target, 1.0 - exp(-20.0 * delta))
-	hitbox.rotation.y = target
 	var flat_speed := Vector2(_drive.x, _drive.z).length()
 	rig.stride = clampf(flat_speed / 6.0, 0.0, 1.0) if state == State.IDLE or state == State.FLARE else 0.0
 	rig.airborne = state == State.AIR
@@ -234,13 +220,27 @@ func current_speed() -> float:
 
 # --- Actions -----------------------------------------------------------------
 
+## The blow being struck.
+func move() -> Dictionary:
+	return _moves[combo_step]
+
+
+func last_step() -> int:
+	return _moves.size() - 1
+
+
+func is_finisher() -> bool:
+	return combo_step == _moves.size() - 1
+
+
 ## Starts one step of the combo. `windup` adds a readable pause first (enemies use it).
 func start_attack(step: int, windup: float = 0.0) -> void:
-	combo_step = step % COMBO.size()
+	combo_step = step % _moves.size()
 	_attack_windup = windup
-	_attack_length = COMBO[combo_step]["length"] * data.weapon_stats()["tempo"] * tempo_scale
+	_attack_length = move()["length"] * data.weapon_stats()["tempo"] * tempo_scale
 	_attack_started = false
 	_has_fired = false
+	_pulse = 0
 	_already_hit.clear()
 	_enter(State.ATTACK)
 	if windup > 0.0:
@@ -255,12 +255,14 @@ func _update_attack() -> void:
 	if not _attack_started:
 		_attack_started = true
 		rig.play_attack(combo_step, _attack_length)
-		Sound.play(&"swing_heavy" if combo_step == 2 else &"swing")
+		if not _fires():
+			AudioManager.play(MoveSet.sound(data, is_finisher()))
 	var progress := t / _attack_length
 	if progress < FighterRig.STRIKE_TO:
-		_drive = facing * float(COMBO[combo_step]["lunge"]) * float(data.weapon_stats()["lunge"]) * (0.35 if progress < FighterRig.STRIKE_FROM else 1.0)
-	if progress >= FighterRig.STRIKE_FROM and progress <= FighterRig.STRIKE_TO + 0.08:
-		_strike()
+		_drive = facing * float(move()["lunge"]) * float(data.weapon_stats()["lunge"]) * (0.35 if progress < FighterRig.STRIKE_FROM else 1.0)
+	var until: float = move().get("until", MoveSet.DEFAULT_UNTIL)
+	if progress >= FighterRig.STRIKE_FROM and progress <= until:
+		_strike((progress - FighterRig.STRIKE_FROM) / (until - FighterRig.STRIKE_FROM))
 	if progress >= 1.0:
 		_attack_finished()
 
@@ -271,30 +273,68 @@ func _attack_finished() -> void:
 	rig.play(&"idle")
 
 
-func _strike() -> void:
-	if data.shoots() or (data.weapon_model == &"rapier_flintlock" and combo_step == 2):
+## This blow is a shot, not a swing.
+func _fires() -> bool:
+	return data.shoots() or (data.weapon_model == &"rapier_flintlock" and is_finisher())
+
+
+## `along` runs from 0 to 1 while the blow can land.
+func _strike(along: float) -> void:
+	if _fires():
 		if not _has_fired:
 			_has_fired = true
 			_fire()
 		return
-	var step := COMBO[combo_step]
+	var blow := move()
+	var hits: int = blow.get("hits", 1)
+	var pulse := mini(int(along * hits), hits - 1)
+	if pulse != _pulse:
+		_pulse = pulse
+		_already_hit.clear()
+	if blow.get("wave", false) and not _has_fired and along > 0.35:
+		_has_fired = true
+		_ground_wave(attack_reach() * float(blow.get("reach", 1.0)))
 	var stats := data.weapon_stats()
-	for body in hitbox.get_overlapping_bodies():
-		if body == self or _already_hit.has(body) or not body.has_method(&"receive_hit"):
+	for target in arena.targets_for(self):
+		if _already_hit.has(target):
 			continue
-		_already_hit.append(body)
-		var away := direction_to_flat(body.global_position).lerp(facing, 0.5).normalized()
-		var info := make_hit(step["damage"] * stats["damage"], away * step["knock"] * stats["knock"])
-		info.heavy = combo_step == 2
+		var offset := target.global_position - global_position
+		if absf(offset.y) > 2.2 * maxf(1.0, data.scale):
+			continue
+		offset.y = 0.0
+		if not MoveSet.reaches(blow, attack_reach(), facing, offset, _girth_of(target)):
+			continue
+		_already_hit.append(target)
+		var away := direction_to_flat(target.global_position).lerp(facing, 0.5).normalized()
+		var last := pulse == hits - 1
+		var info := make_hit(blow["damage"] * stats["damage"], away * float(blow["knock"]) * float(stats["knock"]) * (1.0 if last else 0.25))
+		info.heavy = blow.get("heavy", false) and last
 		info.apply_status = info.heavy
 		info.stun = 0.5 if info.heavy else 0.3
-		deal(body, info)
+		info.lift = blow.get("lift", 0.0)
+		deal(target, info)
+
+
+func _girth_of(target: Node3D) -> float:
+	var other := target as Fighter
+	return 0.42 * other.data.scale * other.data.girth() if other != null else 0.5
+
+
+## A fist driven into the floor: a ring, dust and a crack of light.
+func _ground_wave(radius: float) -> void:
+	var at := global_position + facing * 0.5
+	at.y = 0.0
+	AudioManager.play(&"shockwave")
+	Vfx.shockwave(arena.world, at, rig.glow, radius)
+	Vfx.burst(arena.world, at + Vector3.UP * 0.2, data.element, 18, 1.1)
+	if is_player:
+		arena.camera.kick(Vector3.DOWN, 0.22)
 
 
 ## One volley from a gun, bow, deck of cards or catalyst. The third step is the big one.
 func _fire() -> void:
-	var last := combo_step == 2
-	var base: float = float(COMBO[combo_step]["damage"]) * float(data.weapon_stats()["damage"])
+	var last := is_finisher()
+	var base: float = float(move()["damage"]) * float(data.weapon_stats()["damage"])
 	var kind: StringName = &"orb"
 	var spread := PackedFloat32Array([0.0])
 	match data.weapon_model:
@@ -323,8 +363,8 @@ func _fire() -> void:
 	for i in spread.size():
 		var shot := Projectile.launch(self, facing.rotated(Vector3.UP, deg_to_rad(spread[i])), speed, share, kind, rig.muzzle(i % 2 == 1))
 		shot.heavy = last
-		shot.knock = float(COMBO[combo_step]["knock"]) * float(data.weapon_stats()["knock"])
-	Sound.play(&"swing_heavy" if last else &"swing", 0.2)
+		shot.knock = float(move()["knock"]) * float(data.weapon_stats()["knock"])
+	AudioManager.play(&"shot_heavy" if data.weapon_model == &"rapier_flintlock" else MoveSet.sound(data, last))
 
 
 ## The arcane finisher: magic erupts under the nearest foe ahead, or a few steps in front.
@@ -341,7 +381,7 @@ func _conjure_blast(multiplier: float) -> void:
 	Vfx.ring(arena.world, at, rig.glow, radius)
 	Vfx.pillar(arena.world, at, rig.glow, 0.9, 0.4)
 	Vfx.burst(arena.world, at + Vector3.UP * 0.6, data.element, 22, 1.4)
-	Sound.play(&"swing_heavy", 0.1)
+	AudioManager.play(&"cast_heavy")
 	for enemy in arena.fighters_against(self):
 		var offset := enemy.global_position - at
 		offset.y = 0.0
@@ -367,23 +407,23 @@ func start_jump() -> void:
 	velocity.y = JUMP_SPEED
 	_enter(State.AIR)
 	rig.play(&"idle")
-	Sound.play(&"jump")
+	AudioManager.play(&"jump")
 
 
 func start_slam() -> void:
 	_enter(State.SLAM)
 	rig.play(&"slam")
-	Sound.play(&"swing_heavy")
+	AudioManager.play(MoveSet.sound(data, true) if not data.shoots() else &"swing_great_heavy")
 
 
 func _land_slam() -> void:
 	_enter(State.HURT)
 	_stun = 0.22
 	rig.play(&"slam")
-	Sound.play(&"slam")
-	Vfx.ring(arena.world, global_position, rig.glow, SLAM_RADIUS)
+	AudioManager.play(&"slam")
+	Vfx.shockwave(arena.world, global_position, rig.glow, SLAM_RADIUS)
 	Vfx.burst(arena.world, global_position + Vector3.UP * 0.3, data.element, 26, 1.2)
-	arena.camera.shake(0.35)
+	arena.camera.kick(Vector3.DOWN, 0.35)
 	hit_around(global_position, SLAM_RADIUS, 1.6, 9.0, true)
 
 
@@ -393,7 +433,8 @@ func start_dodge(direction: Vector3) -> void:
 	_enter(State.DODGE)
 	invulnerable = maxf(invulnerable, DODGE_TIME * 0.85)
 	rig.play(&"dodge", DODGE_TIME)
-	Sound.play(&"dodge")
+	AudioManager.play(&"dodge")
+	rig.leave_afterimages(DODGE_TIME)
 
 
 func start_block() -> void:
@@ -437,8 +478,8 @@ func receive_hit(info: HitInfo) -> bool:
 	_take(damage, info.heavy)
 	_push += info.knockback * knock_factor()
 	rig.flash()
-	Vfx.burst(arena.world, global_position + Vector3.UP * 0.9 * data.scale, info.element, 16 if info.heavy else 9)
-	Sound.play(&"hit_heavy" if info.heavy else &"hit")
+	Vfx.impact(arena.world, global_position + Vector3.UP * 1.0 * data.scale + toward * 0.35 * data.girth(), info.element, -toward, info.heavy)
+	AudioManager.play(StringName(info.sound + "_heavy") if info.heavy else info.sound)
 	if info.apply_status and is_instance_valid(info.source):
 		_apply_status(info)
 	if health <= 0.0:
@@ -449,18 +490,22 @@ func receive_hit(info: HitInfo) -> bool:
 		_enter(State.HURT)
 		rig.play(&"hurt" if info.stun < 0.7 else &"stunned", minf(info.stun, 0.5))
 		face(toward)
+		if info.lift > 0.0 and knock_factor() > 0.7:
+			velocity.y = info.lift
+			_stun = maxf(_stun, info.lift / GRAVITY * 2.0 + 0.1)
+			AudioManager.play(&"launch")
 	return true
 
 
 func _block_hit(info: HitInfo, toward: Vector3) -> void:
 	face(toward)
 	if state_time <= PARRY_WINDOW:
-		Sound.play(&"parry")
+		AudioManager.play(&"parry")
 		Vfx.ring(arena.world, global_position, Color.WHITE, 2.2, 0.3)
 		Vfx.number(arena.world, rig.head_position(), tr("PARRY"), Color("fff0c2"), true)
 		_on_parry(info)
 		return
-	Sound.play(&"block")
+	AudioManager.play(&"block")
 	_push += info.knockback * 0.35
 	_take(info.damage * 0.2 * 100.0 / (100.0 + maxf(0.0, defense)), false)
 	Vfx.burst(arena.world, global_position + facing * 0.6 + Vector3.UP, ElementLibrary.Element.BRASS, 6, 0.7)

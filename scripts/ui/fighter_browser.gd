@@ -9,8 +9,10 @@ const ICONS: Array[Texture2D] = [
 	preload("res://assets/ui/weapon_all.svg"), preload("res://assets/ui/weapon_blades.svg"),
 	preload("res://assets/ui/weapon_great.svg"), preload("res://assets/ui/weapon_dual.svg"),
 	preload("res://assets/ui/weapon_ranged.svg"), preload("res://assets/ui/weapon_arcane.svg"),
+	preload("res://assets/ui/weapon_fists.svg"), preload("res://assets/ui/weapon_chain.svg"),
+	preload("res://assets/ui/weapon_spear.svg"),
 ]
-const SHORT_NAMES: Array[String] = ["All", "Blades", "Great", "Dual", "Ranged", "Arcane"]
+const SHORT_NAMES: Array[String] = ["All", "Blades", "Great", "Dual", "Ranged", "Arcane", "Fists", "Chain", "Spear"]
 
 var chosen: String = ""
 
@@ -19,15 +21,17 @@ var _cards: Array[FighterCard] = []
 
 
 func _ready() -> void:
-	clip_tabs = true
+	clip_tabs = false
 	for tab in ICONS.size():
 		var page := VBoxContainer.new()
 		page.name = SHORT_NAMES[tab]
 		page.add_theme_constant_override(&"separation", 8)
 		add_child(page)
-		set_tab_title(tab, SHORT_NAMES[tab])
+		# Nine tabs only fit as icons; the heading below names the open one.
+		set_tab_title(tab, "")
+		set_tab_tooltip(tab, SHORT_NAMES[tab])
 		set_tab_icon(tab, ICONS[tab])
-		set_tab_icon_max_width(tab, 26)
+		set_tab_icon_max_width(tab, 30)
 	tab_changed.connect(_fill)
 	resized.connect(_fit_columns)
 	_fill(0)
@@ -49,7 +53,7 @@ func _fill(tab: int) -> void:
 	_filled[tab] = true
 	var page := get_tab_control(tab)
 	var heading := Label.new()
-	heading.theme_type_variation = &"InkBold"
+	heading.theme_type_variation = &"PanelBold"
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var fighters: Array[CharacterData]
 	if tab == 0:
@@ -75,6 +79,7 @@ func _fill(tab: int) -> void:
 		var card := FighterCard.new()
 		card.setup(fighter)
 		card.refresh(chosen)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.pressed.connect(_on_card_pressed.bind(String(fighter.id)))
 		grid.add_child(card)
 		_cards.append(card)
@@ -82,7 +87,7 @@ func _fill(tab: int) -> void:
 
 
 func _on_card_pressed(id: String) -> void:
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	choose(id)
 	picked.emit(id)
 

@@ -1,10 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/shop.gd" id="1_screen"]
-[ext_resource type="Script" path="res://scripts/ui/lantern_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
 [ext_resource type="Script" path="res://scripts/ui/glim_counter.gd" id="4_glims"]
-[ext_resource type="PackedScene" path="res://scenes/ui/fighter_stage.tscn" id="5_stage"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_stage.gd" id="5_stage"]
 
 [node name="Shop" type="Control"]
 layout_mode = 3
@@ -15,14 +14,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("2_backdrop")
+script = ExtResource("5_stage")
+view = &"weapon"
 
 [node name="Safe" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -33,13 +34,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_safe")
 padding = 24
+mouse_filter = 2
 
 [node name="Page" type="VBoxContainer" parent="Safe"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 14
 
 [node name="Top" type="HBoxContainer" parent="Safe/Page"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 20
 
 [node name="Back" type="Button" parent="Safe/Page/Top"]
@@ -64,21 +68,27 @@ script = ExtResource("4_glims")
 
 [node name="Body" type="HBoxContainer" parent="Safe/Page"]
 layout_mode = 2
+mouse_filter = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 20
 
 [node name="Detail" type="PanelContainer" parent="Safe/Page/Body"]
-custom_minimum_size = Vector2(410, 0)
+custom_minimum_size = Vector2(430, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
 theme_type_variation = &"NightPanel"
 
 [node name="Rows" type="VBoxContainer" parent="Safe/Page/Body/Detail"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Stage" parent="Safe/Page/Body/Detail/Rows" instance=ExtResource("5_stage")]
+[node name="Badges" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="Hint" type="Label" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
@@ -120,6 +130,7 @@ text = ">"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.55
 
 [node name="Training" type="ScrollContainer" parent="Safe/Page/Body/Tabs"]
 layout_mode = 2

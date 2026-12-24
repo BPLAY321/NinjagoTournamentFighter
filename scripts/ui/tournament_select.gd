@@ -13,7 +13,7 @@ var _group: ButtonGroup = ButtonGroup.new()
 
 
 func _ready() -> void:
-	Sound.play_music(&"menu")
+	AudioManager.play_music(&"menu")
 	%Back.pressed.connect(_go_back)
 	_start.pressed.connect(_on_start)
 	_night = clampi(Save.nights_cleared + 1, 1, Roster.chapters.size())
@@ -29,6 +29,8 @@ func _ready() -> void:
 		_add_night(chapter)
 	_show_night(_night)
 	_scroll_to_current.call_deferred()
+	%Stage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
+	arrive()
 
 
 func _add_night(chapter: ChapterData) -> void:
@@ -48,7 +50,7 @@ func _add_night(chapter: ChapterData) -> void:
 	button.button_pressed = chapter.number == _night
 	button.name = "Night%d" % chapter.number
 	button.pressed.connect(func() -> void:
-		Sound.play(&"tap")
+		AudioManager.play(&"tap")
 		_show_night(chapter.number))
 	_list.add_child(button)
 
@@ -70,5 +72,5 @@ func _show_night(number: int) -> void:
 
 
 func _on_start() -> void:
-	Sound.play(&"flare", 0.0)
+	AudioManager.play(&"flare")
 	Game.start_tournament(_night)

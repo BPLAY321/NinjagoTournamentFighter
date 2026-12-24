@@ -53,12 +53,12 @@ func _draw() -> void:
 	var held := _finger != -1
 	var center := _base if held else Vector2(170, size.y - 160)
 	var fade := 1.0 if held else 0.45
-	draw_circle(center, RADIUS, Color(0.11, 0.09, 0.19, 0.42 * fade))
-	draw_arc(center, RADIUS, 0, TAU, 48, Color(1.0, 0.9, 0.69, 0.55 * fade), 3.0, true)
+	draw_circle(center, RADIUS, Color(0.04, 0.06, 0.10, 0.50 * fade))
+	draw_arc(center, RADIUS, 0, TAU, 48, Color(0.40, 0.85, 0.93, 0.55 * fade), 2.5, true)
 	for i in 4:
 		var direction := Vector2.RIGHT.rotated(i * PI * 0.5)
 		var tip := center + direction * (RADIUS - 12)
 		var side := direction.orthogonal() * 8.0
-		draw_colored_polygon([tip, tip - direction * 11 + side, tip - direction * 11 - side], Color(1.0, 0.9, 0.69, 0.6 * fade))
-	draw_circle(center + _knob, KNOB, Color(0.95, 0.89, 0.76, 0.85 * fade))
-	draw_circle(center + _knob, KNOB - 9, Color(0.94, 0.66, 0.24, 0.9 * fade))
+		draw_colored_polygon([tip, tip - direction * 11 + side, tip - direction * 11 - side], Color(0.40, 0.85, 0.93, 0.6 * fade))
+	draw_circle(center + _knob, KNOB, Color(0.40, 0.85, 0.93, 0.85 * fade))
+	draw_circle(center + _knob, KNOB - 3, Color(0.06, 0.10, 0.16, 0.92 * fade))

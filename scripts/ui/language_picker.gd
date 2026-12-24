@@ -28,7 +28,7 @@ func _ready() -> void:
 
 
 func _pick(code: String) -> void:
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	LocalizationManager.choose(code)
 
 

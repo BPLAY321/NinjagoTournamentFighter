@@ -40,4 +40,4 @@ flare = 1.2
 price = 6800
 portrait = 66
 look = SubResource("look")
-weapon_model = &"claws"
+weapon_model = &"nunchaku"

@@ -10,7 +10,3 @@ script = ExtResource("1_enemy")
 script = ExtResource("2_rig")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-
-[node name="Hitbox" type="Area3D" parent="."]
-
-[node name="Shape" type="CollisionShape3D" parent="Hitbox"]

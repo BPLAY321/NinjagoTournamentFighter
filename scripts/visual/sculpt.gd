@@ -4,6 +4,7 @@ extends RefCounted
 ## outline width and bone weights are stored per vertex, so a whole fighter is a single surface.
 
 const CLOTH := 0.0
+const SKIN := 0.25
 const HAIR := 0.5
 const METAL := 1.0
 
@@ -115,13 +116,23 @@ func home() -> Sculpt:
 
 ## Rings stacked along Y. Each ring is [y, half width, half depth, z offset (optional)].
 ## `corner` above 2 squares the cross-section off; `pleats` adds folds that deepen downwards.
-func loft(rings: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, depth: float = 0.0, capped: bool = true) -> void:
+## The rings are only a guide: a smooth curve is drawn through them.
+func loft(guide: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, depth: float = 0.0, capped: bool = true) -> void:
+	var rings := _refine(guide)
+	var widest := 0.0
+	for ring: Array in rings:
+		widest = maxf(widest, ring[1])
+	sides = maxi(sides, clampi(int(widest * 150.0), 10, 32))
+	if pleats > 0:
+		sides = maxi(sides, pleats * 6)
+	var low: float = rings[0][0]
+	var tall: float = maxf(0.0001, absf(float(rings[-1][0]) - low))
 	var grid: Array[PackedVector3Array] = []
 	for r in rings.size():
 		var ring: Array = rings[r]
 		var shift: float = ring[3] if ring.size() > 3 else 0.0
 		var row := PackedVector3Array()
-		var fold: float = depth * (1.0 - float(r) / (rings.size() - 1)) if rings.size() > 1 else 0.0
+		var fold := depth * (1.0 - absf(float(ring[0]) - low) / tall)
 		for s in sides:
 			var angle := TAU * s / sides
 			var sx := sin(angle)
@@ -133,6 +144,36 @@ func loft(rings: Array, sides: int = 12, corner: float = 2.0, pleats: int = 0, d
 			row.append(Vector3(sx * ring[1] * swell, ring[0], shift - cz * ring[2] * swell))
 		grid.append(row)
 	surface(grid, true, capped, capped)
+
+
+## Adds rings where the guide rings are far apart, on a curve that never overshoots them.
+static func _refine(guide: Array) -> Array:
+	var last := guide.size() - 1
+	if last < 2:
+		return guide
+	var out: Array = []
+	for i in last:
+		var here: Array = guide[i]
+		var next: Array = guide[i + 1]
+		out.append(here)
+		var gap := absf(float(next[0]) - float(here[0]))
+		if gap < 0.030:
+			continue
+		var before: Array = guide[maxi(0, i - 1)]
+		var after: Array = guide[mini(last, i + 2)]
+		var steps := 2 if gap < 0.10 else 3
+		for step in range(1, steps):
+			var t := float(step) / steps
+			var ring: Array = [lerpf(here[0], next[0], t)]
+			for k in range(1, 4):
+				var a: float = here[k] if here.size() > k else 0.0
+				var b: float = next[k] if next.size() > k else 0.0
+				var from: float = before[k] if before.size() > k else 0.0
+				var to: float = after[k] if after.size() > k else 0.0
+				ring.append(clampf(cubic_interpolate(a, b, from, to, t), minf(a, b), maxf(a, b)))
+			out.append(ring)
+	out.append(guide[last])
+	return out
 
 
 ## A loft along Z instead of Y. Rings are [z, half width, half height].

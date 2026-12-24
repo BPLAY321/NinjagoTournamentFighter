@@ -8,19 +8,24 @@ extends Screen
 
 
 func _ready() -> void:
-	Sound.play_music(&"menu")
+	AudioManager.play_music(&"menu")
 	_stage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
 	_fighter.text = Save.selected_character().display_name
+	%FighterTitle.text = Save.selected_character().title
+	Badge.fill(%Badges, Save.selected_character())
 	_retranslate()
 	%Tournament.pressed.connect(_open.bind(Game.BRACKET))
 	%Fighters.pressed.connect(_open.bind(Game.SELECT))
 	%Workshop.pressed.connect(_open.bind(Game.SHOP))
 	%Endless.pressed.connect(func() -> void:
-		Sound.play(&"flare", 0.0)
+		AudioManager.play(&"flare")
 		Game.start_endless())
 	%SettingsButton.pressed.connect(func() -> void:
-		Sound.play(&"tap")
+		AudioManager.play(&"tap")
 		_settings.open())
+	arrive()
+	UiMotion.cascade(%Tournament.get_parent(), 0.06, 0.15)
+	UiMotion.glide_in(%Plate, Vector2(40, 0), 0.6, 0.5)
 
 
 func _retranslate() -> void:
@@ -30,7 +35,7 @@ func _retranslate() -> void:
 
 
 func _open(path: String) -> void:
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	Game.go_to(path)
 
 

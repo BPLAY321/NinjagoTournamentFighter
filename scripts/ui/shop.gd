@@ -13,12 +13,20 @@ var _viewing: String = ""
 
 
 func _ready() -> void:
-	Sound.play_music(&"menu")
+	AudioManager.play_music(&"menu")
 	%Back.pressed.connect(_go_back)
 	%Previous.pressed.connect(_cycle.bind(-1))
 	%Next.pressed.connect(_cycle.bind(1))
 	_viewing = Save.selected
+	_tabs.tab_changed.connect(_on_tab)
 	_refresh()
+	arrive()
+
+
+## Training looks at the weapon, suits at the clothes, recruiting at the whole fighter.
+func _on_tab(tab: int) -> void:
+	AudioManager.play(&"tap")
+	_stage.look([&"weapon", &"suit", &"shop"][tab])
 
 
 func _cycle(step: int) -> void:
@@ -27,7 +35,7 @@ func _cycle(step: int) -> void:
 		if Save.is_unlocked(String(fighter.id)):
 			order.append(String(fighter.id))
 	_viewing = order[posmod(order.find(_viewing) + step, order.size())]
-	Sound.play(&"tap")
+	AudioManager.play(&"tap")
 	_refresh()
 
 
@@ -35,10 +43,12 @@ func _refresh() -> void:
 	var data := Roster.character(_viewing)
 	_stage.show_fighter(data, Save.worn_suit(_viewing))
 	_name.text = data.display_name
+	Badge.fill(%Badges, data)
 	_hint.text = ElementLibrary.status_text(data.element)
 	_fill_training()
 	_fill_wardrobe()
 	_fill_recruits()
+	UiMotion.wire(_tabs)
 
 
 func _clear(list: Node) -> void:
@@ -46,7 +56,7 @@ func _clear(list: Node) -> void:
 		child.queue_free()
 
 
-## A paper strip: text on the left, one button on the right.
+## A strip: text on the left, one button on the right.
 func _row(list: Node, heading: String, detail: String, button_text: String, enabled: bool, action: Callable, swatch: Color = Color.TRANSPARENT) -> void:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"RowPanel"
@@ -66,7 +76,7 @@ func _row(list: Node, heading: String, detail: String, button_text: String, enab
 	words.add_theme_constant_override(&"separation", 0)
 	words.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(words)
-	for line: Array in [[heading, &"InkBold"], [detail, &"InkSmall"]]:
+	for line: Array in [[heading, &"PanelBold"], [detail, &"PanelSmall"]]:
 		var label := Label.new()
 		label.text = line[0]
 		label.theme_type_variation = line[1]
@@ -96,7 +106,7 @@ func _fill_training() -> void:
 
 
 func _train(stat: String) -> void:
-	Sound.play(&"buy" if Save.upgrade(_viewing, stat) else &"deny", 0.0)
+	AudioManager.play(&"buy" if Save.upgrade(_viewing, stat) else &"deny")
 	_refresh.call_deferred()
 
 
@@ -114,9 +124,9 @@ func _fill_wardrobe() -> void:
 func _dress(suit_id: String) -> void:
 	if Save.owns_suit(_viewing, suit_id):
 		Save.wear_suit(_viewing, suit_id)
-		Sound.play(&"tap")
+		AudioManager.play(&"tap")
 	else:
-		Sound.play(&"buy" if Save.buy_suit(_viewing, suit_id) else &"deny", 0.0)
+		AudioManager.play(&"buy" if Save.buy_suit(_viewing, suit_id) else &"deny")
 	_refresh.call_deferred()
 
 
@@ -126,7 +136,7 @@ func _fill_recruits() -> void:
 	locked.sort_custom(func(a: CharacterData, b: CharacterData) -> bool: return a.price < b.price)
 	if locked.is_empty():
 		var label := Label.new()
-		label.theme_type_variation = &"InkBold"
+		label.theme_type_variation = &"PanelBold"
 		label.text = "Every fighter has joined you."
 		_recruits.add_child(label)
 		return
@@ -137,8 +147,8 @@ func _fill_recruits() -> void:
 
 func _recruit(id: String) -> void:
 	if Save.unlock(id):
-		Sound.play(&"buy", 0.0)
+		AudioManager.play(&"buy")
 		_viewing = id
 	else:
-		Sound.play(&"deny")
+		AudioManager.play(&"deny")
 	_refresh.call_deferred()

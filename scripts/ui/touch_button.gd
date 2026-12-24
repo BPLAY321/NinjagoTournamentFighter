@@ -67,19 +67,24 @@ func _draw() -> void:
 	var radius := size.x * 0.5
 	var held := _finger != -1
 	var ready := charge >= 1.0
-	var fill := tint if ready else tint.lerp(Color("2a2446"), 0.75)
+	var edge := tint if ready else tint.lerp(Color("4a566c"), 0.7)
+	var glass := Color("0b0f18").lerp(tint, 0.34 if held else 0.13)
 	if held:
 		radius *= 0.93
-		fill = fill.lightened(0.25)
-	draw_circle(center + Vector2(0, 5), radius, Color(0.07, 0.05, 0.13, 0.45))
-	draw_circle(center, radius, Color(fill.darkened(0.3), 0.92))
-	draw_circle(center, radius - 6.0, Color(fill, 0.92))
+		edge = edge.lightened(0.3)
+	draw_circle(center, radius, Color(glass, 0.78))
+	draw_circle(center, radius * 0.74, Color(edge, 0.30 if held else 0.12))
+	draw_arc(center, radius - 2.0, 0, TAU, 56, Color(edge, 0.95), 2.5, true)
+	# Four short ticks, like the rune rings on the arena floor.
+	for i in 4:
+		var middle := PI * 0.25 + i * PI * 0.5
+		draw_arc(center, radius - 9.0, middle - 0.22, middle + 0.22, 8, Color(edge, 0.7), 3.0, true)
 	if icon == Icon.FLARE:
 		draw_arc(center, radius - 3.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(charge, 0.0, 1.0), 48, Color("ffd45a"), 7.0, true)
 		if ready:
 			var swell := 0.5 + 0.5 * sin(_pulse * 6.0)
 			draw_arc(center, radius + 5.0 + swell * 5.0, 0, TAU, 48, Color(1.0, 0.83, 0.35, 0.75 - swell * 0.4), 4.0, true)
-	var ink := Color("fff0d0") if ready else Color("a898b8")
+	var ink := Color("f3f6fb") if ready else Color("8d99ae")
 	_draw_icon(center, radius / 74.0, ink)
 
 
@@ -98,7 +103,7 @@ func _draw_icon(center: Vector2, unit: float, ink: Color) -> void:
 		Icon.GUARD:
 			var u := unit
 			_polygon(center, [Vector2(0, -40) * u, Vector2(32, -28) * u, Vector2(30, 6) * u, Vector2(18, 26) * u, Vector2(0, 40) * u, Vector2(-18, 26) * u, Vector2(-30, 6) * u, Vector2(-32, -28) * u], ink)
-			_polygon(center, [Vector2(0, -26) * u, Vector2(0, 26) * u, Vector2(-11, 17) * u, Vector2(-19, 3) * u, Vector2(-21, -19) * u], tint.darkened(0.2))
+			_polygon(center, [Vector2(0, -26) * u, Vector2(0, 26) * u, Vector2(-11, 17) * u, Vector2(-19, 3) * u, Vector2(-21, -19) * u], Color("0b0f18").lerp(tint, 0.45))
 		Icon.FLARE:
 			var u := unit
 			_polygon(center, [Vector2(4, -46) * u, Vector2(14, -22) * u, Vector2(28, -8) * u, Vector2(31, 14) * u, Vector2(20, 34) * u, Vector2(0, 41) * u, Vector2(-20, 34) * u, Vector2(-31, 14) * u, Vector2(-27, -6) * u, Vector2(-15, -12) * u, Vector2(-8, -26) * u], ink)

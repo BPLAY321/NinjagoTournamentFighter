@@ -11,6 +11,8 @@ const BUFFER_TIME := 0.22
 const COMBO_WINDOW := 0.45
 const HIT_CHAIN_TIME := 2.2
 const LOCK_ON_RANGE := 4.6
+## How long a finisher freezes the action, per weapon type (s).
+const HITSTOP: Array[float] = [0.045, 0.060, 0.040, 0.035, 0.040, 0.055, 0.045, 0.050]
 
 var flare: float = 0.0
 var hit_chain: int = 0
@@ -157,7 +159,7 @@ func _think_in_attack() -> void:
 func _begin_attack() -> void:
 	_use(&"attack")
 	var continuing := _combo_left > 0.0 or state == State.ATTACK
-	var step := (combo_step + 1) % COMBO.size() if continuing else 0
+	var step := (combo_step + 1) % _moves.size() if continuing else 0
 	_aim_assist()
 	start_attack(step)
 	_combo_left = _attack_length + COMBO_WINDOW
@@ -166,7 +168,7 @@ func _begin_attack() -> void:
 func _attack_finished() -> void:
 	super()
 	# The finisher always ends the string.
-	_combo_left = 0.0 if combo_step == COMBO.size() - 1 else COMBO_WINDOW
+	_combo_left = 0.0 if is_finisher() else COMBO_WINDOW
 
 
 ## Turns towards the nearest sensible target, so thumbs do not have to be exact.
@@ -199,7 +201,7 @@ func gain_flare(amount: float) -> void:
 	flare = clampf(flare + amount * _flare_multiplier, 0.0, FLARE_MAX)
 	flare_changed.emit(flare, FLARE_MAX)
 	if flare >= FLARE_MAX and not was_full:
-		Sound.play(&"flare", 0.0)
+		AudioManager.play(&"flare_ready")
 		Vfx.ring(arena.world, global_position, rig.glow, 2.4)
 
 
@@ -244,9 +246,12 @@ func _on_hit_landed(target: Node3D, _damage: float, heavy: bool) -> void:
 	combo_changed.emit(hit_chain)
 	gain_flare(6.5 if heavy else 3.8)
 	if heavy:
-		Game.hitstop(0.05)
+		# 35 to 60 milliseconds, longer for heavier weapons.
+		Game.hitstop(HITSTOP[data.weapon_type()])
 		Game.vibrate(18)
-		arena.camera.shake(0.16)
+		arena.camera.kick(direction_to_flat(target.global_position), 0.20)
+	else:
+		arena.camera.kick(direction_to_flat(target.global_position), 0.045)
 
 
 func _on_parry(info: HitInfo) -> void:
@@ -262,8 +267,8 @@ func receive_hit(info: HitInfo) -> bool:
 	if landed:
 		hit_chain = 0
 		combo_changed.emit(0)
-		Sound.play(&"hurt")
-		arena.camera.shake(0.3 if info.heavy else 0.18)
+		AudioManager.play(&"hurt")
+		arena.camera.kick(-direction_to_flat(info.origin), 0.30 if info.heavy else 0.18)
 		Game.vibrate(40 if info.heavy else 22)
 		gain_flare(4.0)
 		if state != State.OUT:

@@ -71,6 +71,99 @@ static func weapon_sparks(host: Node3D, element: int, at: Vector3) -> GPUParticl
 	return particles
 
 
+## Where a blow connects: a star of light, sparks thrown along the blow and, for finishers,
+## a second heavier spray. `along` is the direction the blow travels.
+static func impact(parent: Node3D, at: Vector3, element: int, along: Vector3, heavy: bool) -> void:
+	var color := ElementLibrary.color(element)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/impact.gdshader")
+	material.set_shader_parameter("tint", Color(color.lightened(0.15), 1.0))
+	material.set_shader_parameter("tilt", randf_range(-0.6, 0.6))
+	var star := MeshInstance3D.new()
+	star.mesh = _quad()
+	star.material_override = material
+	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star.extra_cull_margin = 3.0
+	parent.add_child(star)
+	star.global_position = at
+	star.scale = Vector3.ONE * ((3.4 if heavy else 1.9) * randf_range(0.9, 1.1))
+	var tween := star.create_tween()
+	tween.tween_method(func(t: float) -> void: material.set_shader_parameter("progress", t), 0.0, 1.0, 0.26 if heavy else 0.17)
+	tween.tween_callback(star.queue_free)
+	_spray(parent, at, element, along, 26 if heavy else 12, 1.5 if heavy else 1.0)
+	if heavy:
+		burst(parent, at, element, 12, 1.1)
+
+
+## Thin streaks of light flying out in a cone.
+static func _spray(parent: Node3D, at: Vector3, element: int, along: Vector3, amount: int, power: float) -> void:
+	var key := "spray%d" % element
+	if not _processes.has(key):
+		var process := ParticleProcessMaterial.new()
+		process.direction = Vector3(0, 0.25, -1)
+		process.spread = 38.0
+		process.initial_velocity_min = 5.0
+		process.initial_velocity_max = 13.0
+		process.gravity = Vector3(0, -12, 0)
+		process.damping_min = 6.0
+		process.damping_max = 12.0
+		process.particle_flag_align_y = true
+		process.scale_min = 0.5
+		process.scale_max = 1.25
+		process.scale_curve = _fade_curve()
+		_processes[key] = process
+		var streak := BoxMesh.new()
+		streak.size = Vector3(0.028, 0.42, 0.028)
+		streak.material = MeshKit.make_light(Color(ElementLibrary.accent(element).lightened(0.25), 1.0))
+		_sparks[key] = streak
+	var particles := _emit(parent, at, _processes[key], _sparks[key], amount, 0.38)
+	particles.speed_scale = power
+	var flat := Vector3(along.x, 0.0, along.z)
+	if flat.length_squared() > 0.001:
+		particles.global_basis = Basis.looking_at(flat.normalized(), Vector3.UP)
+
+
+## Unit cylinder that the thrust shader pinches into a spindle.
+static func spindle() -> Mesh:
+	if not _sparks.has("spindle"):
+		var tube := CylinderMesh.new()
+		tube.top_radius = 1.0
+		tube.bottom_radius = 1.0
+		tube.height = 1.0
+		tube.radial_segments = 16
+		tube.rings = 8
+		tube.cap_top = false
+		tube.cap_bottom = false
+		_sparks["spindle"] = tube
+	return _sparks["spindle"]
+
+
+static func _quad() -> Mesh:
+	if not _sparks.has("quad"):
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		_sparks["quad"] = quad
+	return _sparks["quad"]
+
+
+## A radial blast across the floor, for slams and finishers.
+static func shockwave(parent: Node3D, at: Vector3, color: Color, radius: float, seconds: float = 0.55) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/shockwave.gdshader")
+	material.set_shader_parameter("tint", Color(color.lightened(0.1), 1.0))
+	material.set_shader_parameter("seed", randf() * 10.0)
+	var wave := MeshInstance3D.new()
+	wave.mesh = _quad()
+	wave.material_override = material
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(wave)
+	wave.global_transform = Transform3D(Basis.from_euler(Vector3(-PI * 0.5, 0, 0)).scaled(Vector3.ONE * radius * 2.15), at + Vector3.UP * 0.09)
+	var tween := wave.create_tween()
+	tween.tween_method(func(t: float) -> void: material.set_shader_parameter("progress", t), 0.0, 1.0, seconds).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(wave.queue_free)
+	ring(parent, at, color, radius, seconds * 0.8)
+
+
 ## Expanding ring on the floor.
 static func ring(parent: Node3D, at: Vector3, color: Color, radius: float, seconds: float = 0.4) -> void:
 	var material := MeshKit.make_light(Color(color, 0.7))
@@ -149,12 +242,14 @@ static func prewarm(parent: Node3D, at: Vector3, elements: Array[int]) -> void:
 	for element in elements:
 		burst(parent, at, element, 4, 0.3)
 		ring(parent, at, ElementLibrary.color(element), 0.5)
+		impact(parent, at, element, Vector3.FORWARD, false)
+		shockwave(parent, at, ElementLibrary.color(element), 0.4)
 	pillar(parent, at, Color(1, 1, 1, 0.2), 0.1)
 	shards(parent, at, Color("6b4226"), 3)
 	number(parent, at, "0", Color(1, 1, 1, 0.05))
 
 
-static func _emit(parent: Node3D, at: Vector3, process: ParticleProcessMaterial, mesh: Mesh, amount: int, life: float) -> void:
+static func _emit(parent: Node3D, at: Vector3, process: ParticleProcessMaterial, mesh: Mesh, amount: int, life: float) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
 	particles.amount = _scaled(amount)
 	particles.lifetime = life
@@ -169,6 +264,7 @@ static func _emit(parent: Node3D, at: Vector3, process: ParticleProcessMaterial,
 	var tween := particles.create_tween()
 	tween.tween_interval(life + 0.2)
 	tween.tween_callback(particles.queue_free)
+	return particles
 
 
 static func _scaled(amount: int) -> int:

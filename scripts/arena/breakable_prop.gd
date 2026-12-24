@@ -45,7 +45,7 @@ func receive_hit(info: HitInfo) -> bool:
 	if _hits_left <= 0:
 		_shatter()
 		return true
-	Sound.play(&"block")
+	AudioManager.play(&"block")
 	Vfx.shards(arena.world, global_position + Vector3.UP * 0.7, _color, 5, 0.1)
 	if _tween != null:
 		_tween.kill()
@@ -56,7 +56,7 @@ func receive_hit(info: HitInfo) -> bool:
 
 
 func _shatter() -> void:
-	Sound.play(&"break")
+	AudioManager.play(&"break")
 	Vfx.shards(arena.world, global_position + Vector3.UP * 0.7, _color, 16)
 	if kind == "lantern" or kind == "crystal" or kind == "shroom":
 		Vfx.burst(arena.world, global_position + Vector3.UP * 0.8, arena.chapter.hazard, 14)

@@ -23,12 +23,15 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	MeshKit.clear()
 	Vfx.clear()
+	Ruins.clear()
 
 
 func go_to(path: String) -> void:
 	get_tree().paused = false
 	_hitstop_id += 1
 	Engine.time_scale = 1.0
+	if path == ARENA:
+		Backstage.leave()
 	get_tree().change_scene_to_file.call_deferred(path)
 
 

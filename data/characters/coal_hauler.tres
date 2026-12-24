@@ -40,4 +40,4 @@ flare = 1.0
 price = 0
 portrait = 46
 look = SubResource("look")
-weapon_model = &"hammer"
+weapon_model = &"anchor_chain"

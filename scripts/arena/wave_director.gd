@@ -1,11 +1,12 @@
 class_name WaveDirector
 extends Node
 ## Feeds enemies into the arena. Tournament Nights are a fixed three-round bracket;
-## the Endless Vigil writes a new, harder wave every time the last one falls.
+## the Endless Dojo asks EndlessWaves for a new, harder wave every time the last one falls.
 
 signal round_changed(round_number: int, total: int, title: String)
 
 const MAX_ON_FLOOR := 6
+const BOSS_GAP := 1.4
 const SPAWN_GAP := 0.55
 
 var wave: int = 0
@@ -15,7 +16,15 @@ var minion_pool: PackedStringArray = PackedStringArray()
 
 var _arena: Arena
 var _waves: Array[Dictionary] = []
-var _queue: Array[StringName] = []
+var _queue: Array[Dictionary] = []
+var _on_floor: int = MAX_ON_FLOOR
+var _entry: int = 0
+var _sent: int = 0
+var _squad_size: int = 0
+## Extra walking speed and eagerness of the current wave; Nights leave both alone.
+var speed_scale: float = 1.0
+var aggression: float = 0.0
+var endless: EndlessWaves
 var _health_scale: float = 1.0
 var _power_scale: float = 1.0
 var _spawn_left: float = 0.0
@@ -27,6 +36,8 @@ func setup(arena: Arena) -> void:
 	minion_pool = arena.chapter.minions
 	if Game.mode == Game.Mode.TOURNAMENT:
 		_waves = bracket_for(arena.chapter)
+	else:
+		endless = EndlessWaves.new()
 
 
 func start() -> void:
@@ -66,22 +77,6 @@ static func bracket_for(chapter: ChapterData) -> Array[Dictionary]:
 	]
 
 
-func _endless_wave(number: int) -> Dictionary:
-	var pool_size := clampi(Save.nights_cleared + 1, 1, Roster.chapters.size())
-	var source := Roster.chapter((number - 1) / 5 % pool_size + 1)
-	minion_pool = source.minions
-	var foes: Array[StringName] = []
-	if number % 5 == 0:
-		foes.append(source.champion)
-	elif number % 5 == 3:
-		foes.append(source.rival)
-	var count := mini(3 + number / 2, 14) if number % 5 != 0 else mini(number / 5, 5)
-	for i in count:
-		foes.append(StringName(source.minions[1] if i % 3 == 2 else source.minions[0]))
-	var detail := "Champion wave" if number % 5 == 0 else ("A rival steps in" if number % 5 == 3 else source.title)
-	return {"round": number, "title": tr("Wave %d") % number, "detail": detail, "foes": foes}
-
-
 func _next_wave(delay: float) -> void:
 	wave += 1
 	fighting = false
@@ -96,19 +91,31 @@ func _next_wave(delay: float) -> void:
 		_health_scale = scales["health"]
 		_power_scale = scales["power"]
 	else:
-		plan = _endless_wave(wave)
-		_health_scale = 1.0 + 0.09 * (wave - 1) + 0.004 * wave * wave
-		_power_scale = 1.0 + 0.045 * (wave - 1)
+		plan = endless.write(wave)
+		plan["round"] = wave
+		var scales := EndlessWaves.scales(wave)
+		_health_scale = scales["health"]
+		_power_scale = scales["power"]
+		_on_floor = scales["on_floor"]
+		speed_scale = scales["speed"]
+		aggression = scales["aggression"]
+		_entry = plan["entry"]
+		_refill_pool(plan["foes"])
 	if plan["title"] != "":
 		if wave > 1:
 			_arena.player.heal(_arena.player.max_health * (0.35 if Game.mode == Game.Mode.TOURNAMENT else 0.12))
 			_arena.restock_props()
 		_arena.announce(plan["title"], plan["detail"])
+		AudioManager.play(&"wave")
 		round_changed.emit(plan["round"], 3 if Game.mode == Game.Mode.TOURNAMENT else 0, plan["detail"])
 	await get_tree().create_timer(delay, false, true).timeout
 	if _stopped:
 		return
-	_queue.assign(plan["foes"])
+	_queue.clear()
+	for foe: Variant in plan["foes"]:
+		_queue.append(foe if foe is Dictionary else {"id": StringName(foe), "rank": -1, "affixes": []})
+	_sent = 0
+	_squad_size = _queue.size()
 	_spawn_left = 0.0
 	fighting = true
 
@@ -118,10 +125,31 @@ func _physics_process(delta: float) -> void:
 		return
 	_spawn_left -= delta
 	if not _queue.is_empty():
-		if _spawn_left <= 0.0 and _arena.enemies.size() < MAX_ON_FLOOR:
-			_spawn_left = SPAWN_GAP
-			_arena.spawn_enemy(_queue.pop_front(), _health_scale, _power_scale)
+		if _spawn_left <= 0.0 and _arena.enemies.size() < _on_floor:
+			_send(_queue.pop_front())
 	elif _arena.enemies.is_empty():
 		fighting = false
 		_arena.sweep_glims()
 		_next_wave(1.8)
+
+
+func _send(foe: Dictionary) -> void:
+	var at := Vector3.INF
+	if endless != null:
+		at = endless.entry_point(_entry, _sent, _squad_size, _arena.player.global_position, _arena.player.facing)
+	_sent += 1
+	var rank: int = foe["rank"]
+	_spawn_left = BOSS_GAP if rank == CharacterData.Role.BOSS else SPAWN_GAP
+	_arena.spawn_enemy(foe["id"], _health_scale, _power_scale, at, rank, foe["affixes"])
+
+
+## A summoning boss calls whoever the wave is made of.
+func _refill_pool(foes: Array[Dictionary]) -> void:
+	var ids := PackedStringArray()
+	for foe in foes:
+		if foe["rank"] == CharacterData.Role.MINION and not String(foe["id"]) in ids:
+			ids.append(String(foe["id"]))
+	if ids.is_empty():
+		for id in endless.squad(EndlessWaves.Squad.SWARM):
+			ids.append(String(id))
+	minion_pool = ids

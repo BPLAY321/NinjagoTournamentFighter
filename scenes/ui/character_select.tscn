@@ -1,10 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/character_select.gd" id="1_screen"]
-[ext_resource type="Script" path="res://scripts/ui/lantern_backdrop.gd" id="2_backdrop"]
 [ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
 [ext_resource type="Script" path="res://scripts/ui/glim_counter.gd" id="4_glims"]
-[ext_resource type="PackedScene" path="res://scenes/ui/fighter_stage.tscn" id="5_stage"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_stage.gd" id="5_stage"]
 [ext_resource type="Script" path="res://scripts/ui/fighter_browser.gd" id="6_browser"]
 
 [node name="CharacterSelect" type="Control"]
@@ -16,14 +15,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("2_backdrop")
+script = ExtResource("5_stage")
+view = &"roster"
 
 [node name="Safe" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -34,13 +35,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_safe")
 padding = 24
+mouse_filter = 2
 
 [node name="Page" type="VBoxContainer" parent="Safe"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 14
 
 [node name="Top" type="HBoxContainer" parent="Safe/Page"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 20
 
 [node name="Back" type="Button" parent="Safe/Page/Top"]
@@ -65,35 +69,18 @@ script = ExtResource("4_glims")
 
 [node name="Body" type="HBoxContainer" parent="Safe/Page"]
 layout_mode = 2
+mouse_filter = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 20
 
 [node name="Detail" type="PanelContainer" parent="Safe/Page/Body"]
-custom_minimum_size = Vector2(410, 0)
+custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_type_variation = &"NightPanel"
 
 [node name="Rows" type="VBoxContainer" parent="Safe/Page/Body/Detail"]
 layout_mode = 2
 theme_override_constants/separation = 5
-
-[node name="Preview" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 10
-
-[node name="Stage" parent="Safe/Page/Body/Detail/Rows/Preview" instance=ExtResource("5_stage")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 180)
-layout_mode = 2
-
-[node name="Stats" type="GridContainer" parent="Safe/Page/Body/Detail/Rows/Preview"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 0)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_constants/v_separation = 4
-columns = 1
 
 [node name="FighterName" type="Label" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
@@ -110,18 +97,33 @@ theme_override_font_sizes/font_size = 20
 text = "Title"
 clip_text = true
 
+[node name="Badges" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
 [node name="Kit" type="Label" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudText"
-theme_override_font_sizes/font_size = 20
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 19
 text = "Element"
-clip_text = true
+autowrap_mode = 3
+
+[node name="Stats" type="GridContainer" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 4
+columns = 2
 
 [node name="Bio" type="Label" parent="Safe/Page/Body/Detail/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 74)
+size_flags_vertical = 3
 layout_mode = 2
+theme_type_variation = &"PanelSmall"
 theme_override_font_sizes/font_size = 19
 text = "Bio"
 autowrap_mode = 3
@@ -143,10 +145,12 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HudText"
-theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = -4
+theme_override_font_sizes/font_size = 20
 text = "Everyday Robe"
 horizontal_alignment = 1
-clip_text = true
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="SuitNext" type="Button" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
 unique_name_in_owner = true
@@ -160,6 +164,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 text = "Choose"
+
+[node name="Gap" type="Control" parent="Safe/Page/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.62
+mouse_filter = 2
 
 [node name="Browser" type="TabContainer" parent="Safe/Page/Body"]
 unique_name_in_owner = true

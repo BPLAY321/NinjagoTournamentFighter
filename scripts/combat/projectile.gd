@@ -167,5 +167,5 @@ func _reflect(fighter: Fighter) -> void:
 	_turn_model()
 	_aim_mask.call_deferred()
 	fighter.gain_flare(8.0)
-	Sound.play(&"parry")
+	AudioManager.play(&"parry")
 	Vfx.ring(_arena.world, fighter.global_position, Color.WHITE, 1.8, 0.25)

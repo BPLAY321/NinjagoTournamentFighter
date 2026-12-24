@@ -89,7 +89,7 @@ func _order_fonts(code: String) -> void:
 	if theme == null or not FONT_FOR.has(code):
 		return
 	var first := load(FONT_FOR[code]) as Font
-	for type: StringName in [&"Label", &"InkBold", &"Button"]:
+	for type: StringName in [&"Label", &"PanelBold", &"Button"]:
 		var font := theme.get_font(&"font", type)
 		var order: Array[Font] = [first]
 		for other in font.fallbacks:
