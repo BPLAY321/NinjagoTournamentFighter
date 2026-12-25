@@ -135,20 +135,24 @@ jobs:
 
       - name: Play-test the game headlessly
         run: |
-          set -uo pipefail
-          # The log host is not readable from everywhere, so the tail of the log is repeated as an
-          # annotation whenever the test fails: the annotations API always answers.
-          tail_annotation() {
-            tr '\n' '|' < /tmp/test.log | tail -c 900 | sed 's/%/%25/g' | sed 's/\r//g'
+          # -e is on by default, and the log host cannot be reached from every network, so every
+          # interesting line is repeated as an annotation: that API always answers.
+          set +e
+          announce() {
+            echo "::error title=$1::$(echo "$2" | tr '\n' '|' | sed 's/%/%25/g' | tr -d '\r' | tail -c 950)"
           }
           timeout 1200 godot --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn 2>&1 | tee /tmp/test.log
           status=${PIPESTATUS[0]}
+          if [ -f /tmp/test.log ]; then
+            announce "Sections and heartbeat" "$(grep -E '^(==|  ·|STALLED)' /tmp/test.log | tail -n 10)"
+            announce "Last lines of the log" "$(tail -c 900 /tmp/test.log)"
+            announce "Errors" "$(grep -m 5 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading|FAILED' /tmp/test.log)"
+          fi
           if [ "$status" -ne 0 ]; then
-            echo "::error title=The smoke test stopped ($status)::$(tail_annotation)"
+            echo "::error title=The smoke test stopped ($status)::see the annotations above"
             exit "$status"
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load|Failed loading" /tmp/test.log; then
-            echo "::error title=The game printed script errors::$(grep -m 3 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log | tr '\n' '|' | sed 's/%/%25/g')"
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load|Failed loading" /tmp/test.log; then
             exit 1
           fi
 

@@ -12,6 +12,8 @@ var _checks: int = 0
 var _result: Dictionary = {}
 ## Which part of the run the tests are in, repeated by the heartbeat so a hang names itself.
 var _section: String = "starting"
+## A suite that has not finished in this many seconds is stuck, not slow: say where and give up.
+const STALL_AFTER := 300.0
 
 
 func _ready() -> void:
@@ -24,6 +26,15 @@ func _ready() -> void:
 	beat.timeout.connect(func() -> void: print("  · %s  (%.0fs)" % [_section, Time.get_ticks_msec() / 1000.0]))
 	add_child(beat)
 	beat.start()
+	var guard := Timer.new()
+	guard.wait_time = 1.0
+	guard.process_mode = Node.PROCESS_MODE_ALWAYS
+	guard.timeout.connect(func() -> void:
+		if Time.get_ticks_msec() / 1000.0 > STALL_AFTER:
+			print("STALLED in %s after %.0fs" % [_section, Time.get_ticks_msec() / 1000.0])
+			get_tree().quit(2))
+	add_child(guard)
+	guard.start()
 	Save.save_path = TEST_SAVE
 	Save.reset()
 	await _run()
