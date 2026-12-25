@@ -1109,7 +1109,7 @@ func _test_swarm_parts() -> void:
 	_check(far.stage.get_child_count() > 4, "the last swarm map builds its ruins")
 	far.director.stop()
 	far.director.fighting = true
-	far.director.endless = true
+	far.director.restless = true
 	far.director.time = SwarmDirector.WAVES * SwarmDirector.WAVE_TIME + 5.0
 	await _frames(4)
 	_check(not far.director.last_stand, "an endless run never reaches the last stand")

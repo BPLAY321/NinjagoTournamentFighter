@@ -87,7 +87,9 @@ static func bracket_for(chapter: ChapterData) -> Array[Dictionary]:
 	var detail := champion.display_name
 	if chapter.has_twin():
 		final.append(chapter.twin_champion)
-		detail = tr("%s and %s") % [champion.display_name, Roster.character(chapter.twin_champion).display_name]
+		# Static, so the whole-project translation call rather than tr().
+		detail = TranslationServer.translate("%s and %s") % [
+			champion.display_name, Roster.character(chapter.twin_champion).display_name]
 	return [
 		{"round": 1, "title": "Round 1", "detail": gang, "foes": [first, first, first, first]},
 		{"round": 1, "title": "", "detail": "", "foes": [first, second, first, second, first, first]},

@@ -27,7 +27,8 @@ const CROWD: Array[int] = [20, 28, 38, 48, 58, 70, 82, 94, 106, 118]
 var time: float = 0.0
 var last_stand: bool = false
 ## An endless run never reaches the last stand: the waves keep coming until the player falls.
-var endless: bool = false
+## (The plan generator on the wave director is already called `endless`, so this one is `restless`.)
+var restless: bool = false
 
 var _swarm: SwarmArena
 var _spawn_rest: float = 0.0
@@ -40,7 +41,7 @@ var _great_one: EnemyFighter
 func setup(arena: Arena) -> void:
 	_arena = arena
 	_swarm = arena as SwarmArena
-	endless = Game.mode == Game.Mode.SWARM and Game.swarm_endless
+	restless = Game.mode == Game.Mode.SWARM and Game.swarm_endless
 	minion_pool = arena.chapter.minions
 	var own := arena.player.data.id
 	for chapter in Roster.chapters:
@@ -94,7 +95,7 @@ func _begin_wave(number: int) -> void:
 	_swarm.crowd.speed_scale = scales["speed"]
 	_arena.announce(tr("Wave %d") % number, "The Mirror cracks open." if number == 1 else "")
 	AudioManager.play(&"wave")
-	round_changed.emit(number, 0 if endless else WAVES, "")
+	round_changed.emit(number, 0 if restless else WAVES, "")
 
 
 func _physics_process(delta: float) -> void:
@@ -102,7 +103,7 @@ func _physics_process(delta: float) -> void:
 		return
 	time += delta
 	if not last_stand:
-		if not endless and time >= WAVES * WAVE_TIME:
+		if not restless and time >= WAVES * WAVE_TIME:
 			_begin_last_stand()
 		elif int(time / WAVE_TIME) + 1 > wave:
 			_begin_wave(int(time / WAVE_TIME) + 1)
