@@ -266,7 +266,9 @@ func _build_wyrm() -> void:
 func _wyrm_point(t: float) -> Vector3:
 	var clamped := maxf(t, 0.0)
 	var angle := clamped * 4.6
-	var radius := minf(1.2 + clamped * 3.2, Arena.RADIUS - 3.0)
+	# The serpent coils out to the arena it is in, not to the size of a tournament ring.
+	var reach := owner_fighter.arena.radius if owner_fighter != null and owner_fighter.arena != null else Arena.RADIUS
+	var radius := minf(1.2 + clamped * 3.2, reach - 3.0)
 	return Vector3(sin(angle) * radius, 1.0 + sin(clamped * 6.0) * 0.55, cos(angle) * radius)
 
 

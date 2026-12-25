@@ -10,10 +10,20 @@ const SCREENS: Array[String] = [Game.MENU, Game.SELECT, Game.SHOP, Game.BRACKET,
 var _failures: int = 0
 var _checks: int = 0
 var _result: Dictionary = {}
+## Which part of the run the tests are in, repeated by the heartbeat so a hang names itself.
+var _section: String = "starting"
 
 
 func _ready() -> void:
 	seed(20261223)
+	# A fight that never ends would otherwise look like a very slow test. The heartbeat prints the
+	# section it is in, so the last line of the log says where the run stopped.
+	var beat := Timer.new()
+	beat.wait_time = 15.0
+	beat.process_mode = Node.PROCESS_MODE_ALWAYS
+	beat.timeout.connect(func() -> void: print("  · %s  (%.0fs)" % [_section, Time.get_ticks_msec() / 1000.0]))
+	add_child(beat)
+	beat.start()
 	Save.save_path = TEST_SAVE
 	Save.reset()
 	await _run()
@@ -24,29 +34,57 @@ func _ready() -> void:
 	get_tree().quit(1 if _failures > 0 else 0)
 
 
+func _begin(what: String) -> void:
+	_section = what
+	print("== %s  (%.1fs)" % [what, Time.get_ticks_msec() / 1000.0])
+
+
 func _run() -> void:
+	_begin("data")
 	_test_data()
+	_begin("audio")
 	_test_audio()
+	_begin("dojo_plans")
 	_test_dojo_plans()
+	_begin("save")
 	_test_save()
+	_begin("realm")
 	_test_realm()
+	_begin("brackets")
 	_test_brackets()
+	_begin("languages")
 	await _test_languages()
+	_begin("rigs")
 	await _test_rigs()
+	_begin("screens")
 	await _test_screens()
+	_begin("layouts")
 	await _test_layouts()
+	_begin("touch_controls")
 	await _test_touch_controls()
+	_begin("pads")
 	await _test_pads()
+	_begin("pad_menus")
 	await _test_pad_menus()
+	_begin("heavy")
 	await _test_heavy()
+	_begin("combat_rules")
 	await _test_combat_rules()
+	_begin("combos")
 	await _test_combos()
+	_begin("affixes")
 	await _test_affixes()
+	_begin("ultimates")
 	await _test_ultimates()
+	_begin("boss_patterns")
 	await _test_boss_patterns()
+	_begin("tournaments")
 	await _test_tournaments()
+	_begin("endless")
 	await _test_endless()
+	_begin("swarm_parts")
 	await _test_swarm_parts()
+	_begin("swarm")
 	await _test_swarm()
 
 

@@ -89,7 +89,10 @@ func _refresh() -> void:
 	_stage.show_fighter(data, Save.worn_suit(_viewing))
 	_name.text = data.display_name
 	Badge.fill(%Badges, data)
+	# The Workshop names the fighter's art as well as the element's temperament.
 	_hint.text = ElementLibrary.status_text(data.element)
+	if data.art != "":
+		_hint.text = tr(data.art) + "  ·  " + _hint.text
 	_fill_training()
 	_fill_wardrobe()
 	_fill_recruits()
