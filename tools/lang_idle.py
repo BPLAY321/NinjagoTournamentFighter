@@ -306,6 +306,11 @@ COURT = [
 
 # The screens and tables of the rebuilt realm.
 SCREEN_ROWS = [
+    ("The Idle Realm fills its chest with gold, EXP and materials for a day while you are away.",
+     "Сундук Угодья наполняется золотом, опытом и материалами за сутки, пока вас нет.",
+     "放置の間、宝箱は一日分のゴールド・EXP・素材をため続けます。",
+     "방치하는 동안 상자는 하루치 골드와 경험치, 재료를 채웁니다.",
+     "挂机期间，宝箱会积攒一整天的金币、经验与材料。"),
     ("A chest that fills with gold, EXP and materials while you are away.",
      "Сундук, который наполняется золотом, опытом и материалами, пока вас нет.",
      "留守の間にゴールド・EXP・素材がたまる宝箱。",

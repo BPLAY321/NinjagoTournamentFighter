@@ -107,6 +107,7 @@ func _on_beat() -> void:
 		_dirty = false
 		_refresh_wallet()
 		_refresh_hub()
+		_link_focus.call_deferred()
 
 
 # --- Building -----------------------------------------------------------------
@@ -379,6 +380,7 @@ func _rebuild_heroes() -> void:
 func _pick_hero(id: String, button: Button) -> void:
 	_picked_hero = id
 	AudioManager.play(&"tap")
+	_link_focus.call_deferred()
 	for sibling in _hero_list.get_children():
 		if sibling is Button:
 			(sibling as Button).button_pressed = sibling == button
@@ -471,6 +473,7 @@ func _pick_slot(slot: int) -> void:
 	_slot_picked = clampi(slot, 0, IdleData.SLOTS - 1)
 	AudioManager.play(&"tap")
 	_rebuild_formation()
+	_link_focus.call_deferred()
 
 
 func _rebuild_formation() -> void:
@@ -838,6 +841,7 @@ func _on_tab_changed(index: int) -> void:
 			_rebuild_arena()
 		TAB_ACHIEVEMENTS:
 			_rebuild_achievements()
+	_link_focus.call_deferred()
 
 
 func _go_tab(index: int) -> void:
@@ -856,57 +860,58 @@ func _tab_box() -> TabContainer:
 
 func _first_focus() -> Control:
 	var page: Control = _tabs.get_current_tab_control() if _tabs != null else null
-	var found: Control = UiFocus.first_in(page) if page != null else null
-	return found if found != null else _back
+	var found: Array[Control] = _selectable(page) if page != null else []
+	return found[0] if not found.is_empty() else _back
 
 
+## Shoulder buttons turn the page; the focus then moves to the first thing on the new page.
+func _on_page_turned() -> void:
+	_link_focus.call_deferred()
+	if GamepadManager.wants_focus():
+		(func() -> void:
+			var next := _first_focus()
+			if next != null:
+				next.grab_focus()).call_deferred()
+
+
+## Everything on the open page a stick can land on, in reading order.
+func _selectable(page: Node) -> Array[Control]:
+	var found: Array[Control] = []
+	for node in page.find_children("*", "Control", true, false):
+		var control := node as Control
+		if control == null or not control.is_visible_in_tree() or control.focus_mode != Control.FOCUS_ALL:
+			continue
+		if control is BaseButton:
+			if (control as BaseButton).disabled:
+				continue
+			found.append(control)
+		elif control is Range:
+			found.append(control)
+	found.sort_custom(func(a: Control, b: Control) -> bool:
+		if absf(a.global_position.y - b.global_position.y) > 10.0:
+			return a.global_position.y < b.global_position.y
+		return a.global_position.x < b.global_position.x)
+	return found
+
+
+## The whole page is linked in one grid, so a button added to a tab is reachable without a second
+## map to keep in step with it.
 func _link_focus() -> void:
 	if _tabs == null:
 		return
-	var page := _tabs.get_current_tab_control()
-	if page == null:
-		return
+	var page: Control = _tabs.get_current_tab_control()
 	var rows: Array = [[_back]]
-	match _tabs.current_tab:
-		TAB_HUB:
-			rows.append([_claim])
-		TAB_BATTLE:
-			rows.append([_battle_fight])
-			rows.append(_speed_buttons)
-			rows.append([_auto])
-		TAB_HEROES:
-			var hero_buttons: Array = []
-			for child in _hero_list.get_children():
-				if child is Button:
-					hero_buttons.append(child)
-			if not hero_buttons.is_empty():
-				rows.append(hero_buttons)
-			var detail: Array = []
-			for child in _hero_detail.get_children():
-				if child is Button:
-					detail.append(child)
-			if not detail.is_empty():
-				rows.append(detail)
-		TAB_FORMATION:
-			rows.append(_slot_buttons)
-			rows.append([_formation_aura])
-		TAB_SUMMON:
-			rows.append([_summon_one, _summon_ten])
-		TAB_ARENA:
-			var offers: Array = []
-			for child in _arena_offers.get_children():
-				if child is Button:
-					offers.append(child)
-			if not offers.is_empty():
-				rows.append(offers)
-		TAB_ACHIEVEMENTS:
-			var claims: Array = []
-			for row in _achievements.get_children():
-				for child in row.get_children():
-					if child is Button:
-						claims.append(child)
-			if not claims.is_empty():
-				rows.append(claims)
+	if page != null:
+		var line: Array = []
+		var last_y := -100000.0
+		for control: Control in _selectable(page):
+			if not line.is_empty() and absf(control.global_position.y - last_y) > 10.0:
+				rows.append(line)
+				line = []
+			line.append(control)
+			last_y = control.global_position.y
+		if not line.is_empty():
+			rows.append(line)
 	UiFocus.rows(rows)
 
 
