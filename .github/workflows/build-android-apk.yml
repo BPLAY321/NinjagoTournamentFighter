@@ -133,6 +133,17 @@ jobs:
       - name: Import the project
         run: godot --headless --path . --import
 
+      - name: Check every script for syntax errors
+        run: |
+          set +e
+          godot --headless --path . --script res://tests/script_check.gd 2>&1 | tee /tmp/check.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Scripts that will not compile::$(grep -E 'PARSE FAILED' /tmp/check.log | head -n 12 | tr '\n' '|' | tail -c 950)"
+            echo "::error title=What the parser said::$(grep -E -A3 'Parse Error' /tmp/check.log | head -n 24 | tr '\n' '|' | tail -c 950)"
+            exit 1
+          fi
+
       - name: Play-test the game headlessly
         run: |
           # -e is on by default, and the log host cannot be reached from every network, so every
