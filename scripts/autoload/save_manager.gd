@@ -5,7 +5,7 @@ signal glims_changed(total: int)
 signal roster_changed
 
 const SAVE_VERSION := 1
-const MAX_LEVEL := 10
+const MAX_LEVEL := 30
 const STATS: Array[String] = ["health", "power", "speed", "flare"]
 const STAT_NAMES: Dictionary = {
 	"health": "Wax", "power": "Heat", "speed": "Draught", "flare": "Flare",
@@ -52,7 +52,12 @@ func reset() -> void:
 	best_wave = 0
 	swarm_time = 0
 	swarm_wins = 0
-	settings = {"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true, "language": "", "swap_confirm": false}
+	settings = {
+		"music": 0.7, "sfx": 0.9, "vibration": true, "high_quality": true, "language": "", "swap_confirm": false,
+		# Phones: cap the frame rate to save battery and heat, and draw at a lower
+		# resolution when the GPU struggles. 0 fps means "as fast as it can".
+		"fps_limit": 60, "render_scale": 1.0, "swarm_endless": false,
+	}
 
 
 func load_game() -> void:
@@ -133,10 +138,20 @@ func _apply(data: Dictionary) -> void:
 	if data.get("settings") is Dictionary:
 		var saved: Dictionary = data["settings"]
 		for key: String in settings:
-			if (settings[key] is bool and saved.get(key) is bool) or (settings[key] is String and saved.get(key) is String):
-				settings[key] = saved[key]
-			elif settings[key] is float and (saved.get(key) is float or saved.get(key) is int):
-				settings[key] = clampf(float(saved[key]), 0.0, 1.0)
+			var value: Variant = saved.get(key)
+			if settings[key] is bool and value is bool:
+				settings[key] = value
+			elif settings[key] is String and value is String:
+				settings[key] = value
+			elif settings[key] is int and (value is float or value is int):
+				settings[key] = int(value)
+			elif settings[key] is float and (value is float or value is int):
+				settings[key] = float(value)
+		# JSON numbers arrive as floats, so everything is put back in range here.
+		settings["music"] = clampf(settings["music"], 0.0, 1.0)
+		settings["sfx"] = clampf(settings["sfx"], 0.0, 1.0)
+		settings["render_scale"] = clampf(settings["render_scale"], 0.5, 1.0)
+		settings["fps_limit"] = clampi(settings["fps_limit"], 0, 120)
 
 
 func _to_int(value: Variant, fallback: int) -> int:

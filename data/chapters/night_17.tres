@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 17
+title = "The Ash Census"
+blurb = "The dark stopped taking and started counting. Every lamp is now a line in a ledger, and you are in arrears."
+saga = 2
+backdrop = 9
+floor_sides = 8
+floor_color = Color(0.2902, 0.2588, 0.3216, 1)
+inlay_color = Color(0.7843, 0.6275, 0.2902, 1)
+sky_top = Color(0.04706, 0.04706, 0.09412, 1)
+sky_horizon = Color(0.1725, 0.1647, 0.2431, 1)
+key_light = Color(0.8471, 0.7529, 0.5647, 1)
+props = PackedStringArray("books", "jar", "books")
+hazard = 7
+hazard_interval = 7.0
+minions = PackedStringArray("blot", "inkpot_gunner")
+rival = &"clerk_verity"
+champion = &"the_tallyman"
+reward = 1430

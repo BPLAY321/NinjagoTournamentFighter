@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8471, 0.7686, 0.6588, 1)
+eyes = Color(0.6588, 0.9098, 0.7529, 1)
+hair_color = Color(0.2275, 0.2902, 0.1725, 1)
+hair_tip = Color(0.7529, 0.9098, 0.6902, 1)
+main = Color(0.1725, 0.3608, 0.2353, 1)
+second = Color(0.07843, 0.1569, 0.1098, 1)
+accent = Color(0.9412, 0.9725, 0.9255, 1)
+metal = Color(0.6039, 0.7529, 0.6275, 1)
+hair = PackedStringArray("cap", "braid", "crest")
+outfit = PackedStringArray("gown", "apron", "sleeves", "belt", "boots", "gloves", "horns")
+mood = &"fierce"
+build = 1.15
+
+[resource]
+script = ExtResource("1")
+id = &"graftmother_yew"
+display_name = "Graftmother Yew"
+title = "Matron of the Glass Orchard"
+bio = "She grafts the dead back onto the living, and is always disappointed in the result. The orchard is her opinion, made visible."
+art = "Grafting Day"
+ultimate_title = "Orchard of Kings"
+chapter = 18
+faction = "The Glasswrights"
+role = 2
+behaviour = 4
+element = 8
+ultimate = 5
+patterns = PackedStringArray("ring", "summon")
+scale = 1.4
+health = 160.0
+power = 15.5
+speed = 6.0
+defense = 21.0
+flare = 1.0
+price = 4400
+portrait = 44
+look = SubResource("look")
+weapon_model = &"scythe"

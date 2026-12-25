@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wickborn: Lantern Arena"
 config/description="An original 3D arena beat-'em-up about living paper lanterns."
-config/version="4.0.0"
+config/version="5.0.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/quit_on_go_back=false
@@ -29,6 +29,8 @@ Game="*res://scripts/autoload/game.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 GamepadManager="*res://scripts/autoload/gamepad_manager.gd"
 Backstage="*res://scripts/autoload/backstage.gd"
+Curtain="*res://scripts/autoload/curtain.gd"
+Realm="*res://scripts/autoload/realm.gd"
 
 [display]
 

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 24
+title = "The Ninth Gate"
+blurb = "Eight gates are broken and one is not. Whatever the census is building, it is behind the ninth."
+saga = 2
+backdrop = 4
+floor_sides = 4
+floor_color = Color(0.2902, 0.2667, 0.1961, 1)
+inlay_color = Color(0.8784, 0.7529, 0.4392, 1)
+sky_top = Color(0.03922, 0.03922, 0.06275, 1)
+sky_horizon = Color(0.1804, 0.1647, 0.1255, 1)
+key_light = Color(1, 0.9412, 0.7216, 1)
+props = PackedStringArray("statue", "bell", "crystal")
+hazard = 12
+hazard_interval = 5.4
+minions = PackedStringArray("pale_acolyte", "silver_double")
+rival = &"sentry_tern"
+champion = &"gatekeeper_nine"
+twin_champion = &"marshal_kestra_vane"
+reward = 1920

@@ -31,25 +31,26 @@ The build runs on every push to `main`, or by hand with **Run workflow**. It is 
 
 Guarding just before a hit lands parries it. The game can be played with a controller alone. Touch controls hide while you use one and come back when you touch the screen.
 
-- **Tournament:** 16 Nights, each with two minion waves, a rival and a champion.
+- **Tournament:** 32 Nights across three sagas, each with two minion waves, a rival and a champion. The four milestone Nights (20, 24, 28 and 32) end with two champions in the ring at once.
+- **Idle Realm:** lamps gather Glims while the game is closed, up to a store the player can deepen with lanterns. Keepers raise the rate, and everything is collected with one tap.
 - **Endless Dojo:** random squads that keep getting harder. A random boss arrives every 3 to 5 waves, and from wave 10 sometimes two at once. Bosses can be Frenzied, Ironclad or Storm-Charged.
-- **Abyssal Swarm:** ten waves with up to 118 foes at once. You steer, dash and use the Flare; your weapon and skills strike by themselves. Shards fill a bar, and each level lets you choose one of three cards. A skill at its last level awakens once you hold its relic. Elites and champions leave chests, and the last champion ends the night.
+- **Abyssal Swarm:** five arenas and an endless setting. Ten waves with up to 118 foes at once, or wave after wave until you fall. You steer, dash and use the Flare; your weapon and skills strike by themselves. Shards fill a bar, and each level lets you choose one of three cards. A skill at its last level awakens once you hold its relic. Elites and champions leave chests, and the last champion ends the night.
 - **Glims** drop from beaten fighters and broken props. Spend them on fighters, suits and training.
 
-There are 74 playable fighters, 32 kinds of minion, 7 suits, 14 elements and 8 Flares.
+There are 106 playable fighters, 32 kinds of minion, 7 suits, 14 elements and 8 Flares. Training goes to level 30 per stat.
 
 Fighters are grouped by weapon type:
 
 | Type | Fighters | Style |
 | --- | --- | --- |
-| Blades & Katanas | 9 | Fast combos and dashing slashes |
-| Greatweapons & Polearms | 15 | Slow, heavy sweeps |
-| Dual Weapons & Claws | 6 | Many quick hits, short dodge pause |
-| Ranged & Firearms | 9 | Shots at mid range |
-| Arcane & Catalysts | 13 | Spells that hit an area |
-| Gauntlets & Martial Arts | 9 | Very fast punches, uppercuts and ground slams |
-| Nunchaku & Chains | 7 | Spinning flurries that hit all around |
-| Spears & Lances | 6 | Long thrusts, sweeps and a dashing lunge |
+| Blades & Katanas | 10 | Fast combos and dashing slashes |
+| Greatweapons & Polearms | 22 | Slow, heavy sweeps |
+| Dual Weapons & Claws | 9 | Many quick hits, short dodge pause |
+| Ranged & Firearms | 15 | Shots at mid range |
+| Arcane & Catalysts | 21 | Spells that hit an area |
+| Gauntlets & Martial Arts | 11 | Very fast punches, uppercuts and ground slams |
+| Nunchaku & Chains | 9 | Spinning flurries that hit all around |
+| Spears & Lances | 9 | Long thrusts, sweeps and a dashing lunge |
 
 ## Work on it
 
@@ -79,7 +80,9 @@ To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add
 
 If a translation needs a character the fonts lack, the tests fail and name it. Run `tools/build_fonts.py` to add it.
 
-Progress is saved in `user://save_data.json`.
+Progress is saved in `user://save_data.json`. The Idle Realm keeps its own light in `user://idle_realm.json`, so idle progress can never spoil a fight's save.
+
+Pictures and sound can be tuned for older phones in Settings: a frame-rate cap (60, 30 or unlimited), a picture sharpness choice that draws the 3D view below the screen resolution, and the high quality switch for MSAA and shadows. A loading screen covers every change of scene, with a tip, while the next scene is built on a worker thread.
 
 ## Licences
 

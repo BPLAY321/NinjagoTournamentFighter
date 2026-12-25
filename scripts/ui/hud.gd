@@ -224,7 +224,8 @@ func _on_round(number: int, total: int, title: String) -> void:
 	_round_shown = number
 	_round_total = total
 	if _arena is SwarmArena:
-		_round.text = tr("Wave %d of %d") % [number, total]
+		# An endless run has no total to show, so the number stands on its own.
+		_round.text = tr("Wave %d of %d") % [number, total] if total > 0 else tr("Wave %d") % number
 		return
 	_round.text = tr("Round %d of %d") % [number, total] if total > 0 else tr("Wave %d") % number
 	_round.tooltip_text = title

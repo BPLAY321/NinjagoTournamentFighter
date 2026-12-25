@@ -66,8 +66,13 @@ func total_waves() -> int:
 	return _waves.size() if Game.mode == Game.Mode.TOURNAMENT else 0
 
 
+## Foes grow tougher night by night, but the curve flattens at the end of the run:
+## thirty-two Nights of steady growth would leave the last champion untouchable.
 static func tournament_scale(chapter_number: int) -> Dictionary:
-	return {"health": 1.0 + 0.13 * (chapter_number - 1), "power": 1.0 + 0.05 * (chapter_number - 1)}
+	return {
+		"health": minf(1.0 + 0.11 * (chapter_number - 1), 3.6),
+		"power": minf(1.0 + 0.045 * (chapter_number - 1), 2.2),
+	}
 
 
 ## The bracket for one Night: the gang, the rival with an escort, then the champion.
@@ -77,11 +82,17 @@ static func bracket_for(chapter: ChapterData) -> Array[Dictionary]:
 	var rival := Roster.character(chapter.rival)
 	var champion := Roster.character(chapter.champion)
 	var gang := rival.faction
+	# A milestone Night ends with two champions in the ring at once.
+	var final: Array = [chapter.champion]
+	var detail := champion.display_name
+	if chapter.has_twin():
+		final.append(chapter.twin_champion)
+		detail = tr("%s and %s") % [champion.display_name, Roster.character(chapter.twin_champion).display_name]
 	return [
 		{"round": 1, "title": "Round 1", "detail": gang, "foes": [first, first, first, first]},
 		{"round": 1, "title": "", "detail": "", "foes": [first, second, first, second, first, first]},
 		{"round": 2, "title": "Round 2", "detail": rival.display_name, "foes": [chapter.rival, first, second]},
-		{"round": 3, "title": "Final", "detail": champion.display_name, "foes": [chapter.champion]},
+		{"round": 3, "title": "Final", "detail": detail, "foes": final},
 	]
 
 

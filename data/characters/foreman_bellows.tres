@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.6902, 0.5412, 0.4, 1)
+eyes = Color(1, 0.5647, 0.251, 1)
+hair_color = Color(0.1255, 0.09412, 0.05882, 1)
+hair_tip = Color(0.4784, 0.2275, 0.09412, 1)
+main = Color(0.6039, 0.2902, 0.1255, 1)
+second = Color(0.1412, 0.08627, 0.06275, 1)
+accent = Color(0.9098, 0.8235, 0.7059, 1)
+metal = Color(0.4353, 0.3725, 0.3216, 1)
+hair = PackedStringArray("cap", "blunt", "short", "beard")
+outfit = PackedStringArray("armor", "apron", "trousers", "greaves", "bracers", "belt", "pauldrons")
+mood = &"fierce"
+build = 1.3
+
+[resource]
+script = ExtResource("1")
+id = &"foreman_bellows"
+display_name = "Foreman Bellows"
+title = "Master of the Hush Foundry"
+bio = "Every weapon in this story was hammered out in his foundry, and he has been paid for none of them. He intends to collect."
+art = "Hammer Down"
+ultimate_title = "Final Pour"
+chapter = 19
+faction = "The Hush Foundry"
+role = 2
+behaviour = 4
+element = 0
+ultimate = 1
+patterns = PackedStringArray("slam", "ring")
+scale = 1.42
+health = 168.0
+power = 16.0
+speed = 5.8
+defense = 23.0
+flare = 1.0
+price = 4600
+portrait = 45
+look = SubResource("look")
+weapon_model = &"hammer"

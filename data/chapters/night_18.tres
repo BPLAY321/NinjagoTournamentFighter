@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 18
+title = "The Glass Orchard"
+blurb = "Nothing grows here but glass, and the orchard has opinions about trespassers."
+saga = 2
+backdrop = 1
+floor_sides = 6
+floor_color = Color(0.1725, 0.2902, 0.2275, 1)
+inlay_color = Color(0.6588, 0.8471, 0.6275, 1)
+sky_top = Color(0.03137, 0.08627, 0.05882, 1)
+sky_horizon = Color(0.1333, 0.251, 0.1804, 1)
+key_light = Color(0.7843, 0.9412, 0.7529, 1)
+props = PackedStringArray("shroom", "jar", "crystal")
+hazard = 8
+hazard_interval = 6.8
+minions = PackedStringArray("shard_beetle", "lens_caster")
+rival = &"mill_sarsen"
+champion = &"graftmother_yew"
+reward = 1500

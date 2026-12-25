@@ -21,8 +21,11 @@ func _ready() -> void:
 		AudioManager.play(&"flare")
 		Game.start_endless())
 	%Swarm.pressed.connect(func() -> void:
-		AudioManager.play(&"flare")
-		Game.start_swarm())
+		AudioManager.play(&"tap")
+		Game.go_to(Game.SWARM_SELECT))
+	%Idle.pressed.connect(func() -> void:
+		AudioManager.play(&"open")
+		Game.go_to(Game.IDLE))
 	%SettingsButton.pressed.connect(func() -> void:
 		AudioManager.play(&"tap")
 		_settings.open())
@@ -41,12 +44,14 @@ func _first_focus() -> Control:
 
 func _link_focus() -> void:
 	UiFocus.rows([
-		[%Tournament], [%Endless, %Swarm], [%Fighters, %Workshop, %SettingsButton],
+		[%Tournament], [%Swarm], [%Idle], [%Endless, %Fighters, %Workshop, %SettingsButton],
 		$Safe/Columns/Menu/Languages.get_children(),
 	])
 
 
 func _retranslate() -> void:
+	if _record == null:
+		return
 	_record.text = tr("Nights won: %d of %d") % [Save.nights_cleared, Roster.chapters.size()]
 	if Save.best_wave > 0:
 		_record.text += "     " + tr("Best wave: %d") % Save.best_wave

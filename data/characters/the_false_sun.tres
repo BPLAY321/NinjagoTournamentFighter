@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9412, 0.8627, 0.7059, 1)
+eyes = Color(1, 0.9569, 0.7529, 1)
+hair_color = Color(0.4157, 0.3216, 0.1882, 1)
+hair_tip = Color(1, 0.9098, 0.6588, 1)
+main = Color(0.7843, 0.6588, 0.3765, 1)
+second = Color(0.2275, 0.1804, 0.102, 1)
+accent = Color(1, 0.9922, 0.9569, 1)
+metal = Color(0.8784, 0.7843, 0.4706, 1)
+hair = PackedStringArray("cap", "long", "crest")
+outfit = PackedStringArray("gown", "robe", "sleeves", "high_collar", "crown", "cape", "belt", "gloves")
+mood = &"calm"
+build = 1.35
+
+[resource]
+script = ExtResource("1")
+id = &"the_false_sun"
+display_name = "The False Sun"
+title = "The Second Dawn"
+bio = "The dark built a sun of its own out of every lamp it ever ate, and hung it where the old one used to be. It is warm. It is not light. It is very hungry, and it has been waiting for someone to come and see."
+art = "Radiant Claim"
+ultimate_title = "Eclipse by Daylight"
+chapter = 32
+faction = "The False Dawn"
+role = 2
+behaviour = 4
+element = 12
+ultimate = 4
+patterns = PackedStringArray("slam", "volley", "ring", "summon")
+scale = 1.5
+health = 190.0
+power = 17.0
+speed = 6.2
+defense = 25.0
+flare = 1.2
+price = 12000
+portrait = 58
+look = SubResource("look")
+weapon_model = &"staff"

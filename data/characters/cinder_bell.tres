@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7255, 0.5412, 0.3882, 1)
+eyes = Color(1, 0.6078, 0.3216, 1)
+hair_color = Color(0.1412, 0.102, 0.07843, 1)
+hair_tip = Color(0.4784, 0.2275, 0.1255, 1)
+main = Color(0.5412, 0.2706, 0.1333, 1)
+second = Color(0.1647, 0.102, 0.07451, 1)
+accent = Color(0.9098, 0.8039, 0.6902, 1)
+metal = Color(0.4902, 0.4196, 0.3725, 1)
+hair = PackedStringArray("cap", "blunt", "short", "beard")
+outfit = PackedStringArray("tunic", "trousers", "apron", "boots", "gloves", "bracers", "utility_belt")
+mood = &"fierce"
+build = 1.15
+
+[resource]
+script = ExtResource("1")
+id = &"cinder_bell"
+display_name = "Cinder Bell"
+title = "Bellows Boy of the Hush Foundry"
+bio = "He has stoked the same forge since the sun went out and has never once been allowed to name it."
+art = "Tongs and Iron"
+ultimate_title = "Stoke the Dark"
+chapter = 19
+faction = "The Hush Foundry"
+role = 1
+behaviour = 2
+element = 0
+ultimate = 1
+patterns = PackedStringArray()
+scale = 1.0
+health = 116.0
+power = 14.0
+speed = 6.4
+defense = 10.0
+flare = 1.0
+price = 1700
+portrait = 17
+look = SubResource("look")
+weapon_model = &"hammer"

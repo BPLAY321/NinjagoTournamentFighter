@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8118, 0.6235, 0.4784, 1)
+eyes = Color(0.8784, 0.6902, 0.3137, 1)
+hair_color = Color(0.1412, 0.102, 0.07843, 1)
+hair_tip = Color(0.6039, 0.2902, 0.1647, 1)
+main = Color(0.3529, 0.1647, 0.1882, 1)
+second = Color(0.102, 0.06275, 0.08627, 1)
+accent = Color(0.949, 0.8667, 0.7686, 1)
+metal = Color(0.6902, 0.5412, 0.2667, 1)
+hair = PackedStringArray("cap", "ponytail", "crest")
+outfit = PackedStringArray("coat_tails", "sleeves", "trousers", "cuffed_boots", "belt", "shoulder_cape", "epaulettes")
+mood = &"smug"
+build = 1.05
+
+[resource]
+script = ExtResource("1")
+id = &"charioteer_vex"
+display_name = "Charioteer Vex"
+title = "Winner of the Coffin Races"
+bio = "Has won every race since the sky closed, because the other drivers are in the coffins. She is very fast and very bored."
+art = "Lap of Honour"
+ultimate_title = "Dead Heat"
+chapter = 20
+faction = "The Coffin Races"
+role = 2
+behaviour = 4
+element = 2
+ultimate = 2
+patterns = PackedStringArray("charge", "ring")
+scale = 1.32
+health = 158.0
+power = 15.5
+speed = 7.4
+defense = 19.0
+flare = 1.0
+price = 4800
+portrait = 46
+look = SubResource("look")
+weapon_model = &"lance"

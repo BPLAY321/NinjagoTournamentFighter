@@ -42,66 +42,154 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Menu" type="VBoxContainer" parent="Safe/Columns"]
-custom_minimum_size = Vector2(440, 0)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Safe/Columns/Menu"]
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 84
+theme_override_font_sizes/font_size = 68
 text = "Wickborn"
 
 [node name="Tagline" type="Label" parent="Safe/Columns/Menu"]
 layout_mode = 2
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 text = "The sun is out. You are not."
 
 [node name="Gap" type="Control" parent="Safe/Columns/Menu"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Tournament" type="Button" parent="Safe/Columns/Menu"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 78)
-layout_mode = 2
-theme_override_font_sizes/font_size = 34
-text = "Tournament"
-
-[node name="Modes" type="HBoxContainer" parent="Safe/Columns/Menu"]
+[node name="Cards" type="VBoxContainer" parent="Safe/Columns/Menu"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Endless" type="Button" parent="Safe/Columns/Menu/Modes"]
+[node name="Tournament" type="Button" parent="Safe/Columns/Menu/Cards"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
-theme_override_font_sizes/font_size = 24
-text = "Endless Dojo"
 
-[node name="Swarm" type="Button" parent="Safe/Columns/Menu/Modes"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+[node name="Lines" type="VBoxContainer" parent="Safe/Columns/Menu/Cards/Tournament"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = 10.0
+offset_right = -22.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Name" type="Label" parent="Safe/Columns/Menu/Cards/Tournament/Lines"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 30
+text = "Tournament"
+horizontal_alignment = 0
+
+[node name="Note" type="Label" parent="Safe/Columns/Menu/Cards/Tournament/Lines"]
+layout_mode = 2
+theme_type_variation = &"PanelText"
+theme_override_font_sizes/font_size = 17
+text = "Thirty-two Nights, and a champion on every one."
+horizontal_alignment = 0
+
+[node name="Swarm" type="Button" parent="Safe/Columns/Menu/Cards"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
 theme_type_variation = &"QuietButton"
-theme_override_font_sizes/font_size = 24
+
+[node name="Lines" type="VBoxContainer" parent="Safe/Columns/Menu/Cards/Swarm"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = 10.0
+offset_right = -22.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Name" type="Label" parent="Safe/Columns/Menu/Cards/Swarm/Lines"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 32
 text = "Abyssal Swarm"
+horizontal_alignment = 0
+
+[node name="Note" type="Label" parent="Safe/Columns/Menu/Cards/Swarm/Lines"]
+layout_mode = 2
+theme_type_variation = &"PanelText"
+theme_override_font_sizes/font_size = 17
+text = "Ten waves, five arenas, no way out but through."
+horizontal_alignment = 0
+
+[node name="Idle" type="Button" parent="Safe/Columns/Menu/Cards"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+
+[node name="Lines" type="VBoxContainer" parent="Safe/Columns/Menu/Cards/Idle"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = 10.0
+offset_right = -22.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Name" type="Label" parent="Safe/Columns/Menu/Cards/Idle/Lines"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 32
+text = "Idle Realm"
+horizontal_alignment = 0
+
+[node name="Note" type="Label" parent="Safe/Columns/Menu/Cards/Idle/Lines"]
+layout_mode = 2
+theme_type_variation = &"PanelText"
+theme_override_font_sizes/font_size = 17
+text = "Lamps that gather light while you are away."
+horizontal_alignment = 0
 
 [node name="Row" type="HBoxContainer" parent="Safe/Columns/Menu"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
+[node name="Endless" type="Button" parent="Safe/Columns/Menu/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"QuietButton"
+text = "Endless Dojo"
+
 [node name="Fighters" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
@@ -109,7 +197,7 @@ text = "Fighters"
 
 [node name="Workshop" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
@@ -117,7 +205,7 @@ text = "Workshop"
 
 [node name="SettingsButton" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"

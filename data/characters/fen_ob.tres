@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7882, 0.7059, 0.6039, 1)
+eyes = Color(0.7843, 1, 0.6275, 1)
+hair_color = Color(0.2902, 0.2275, 0.1647, 1)
+hair_tip = Color(0.6588, 0.7843, 0.4157, 1)
+main = Color(0.2902, 0.3608, 0.2039, 1)
+second = Color(0.1176, 0.1412, 0.08627, 1)
+accent = Color(0.949, 0.9412, 0.8471, 1)
+metal = Color(0.5608, 0.6039, 0.4157, 1)
+hair = PackedStringArray("cap", "blunt", "short", "beard")
+outfit = PackedStringArray("coat", "trousers", "boots", "belt", "gloves", "scarf", "hood")
+mood = &"calm"
+build = 1.05
+
+[resource]
+script = ExtResource("1")
+id = &"fen_ob"
+display_name = "Fen Ob"
+title = "Last Lamplighter of the Fens"
+bio = "Still walks his round with a lamp that went out years ago, because the round is the point."
+art = "Round of Lights"
+ultimate_title = "Lamp Out"
+chapter = 31
+faction = "The Last Lamplighter"
+role = 1
+behaviour = 3
+element = 6
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 116.0
+power = 13.0
+speed = 7.8
+defense = 9.0
+flare = 1.0
+price = 2900
+portrait = 22
+look = SubResource("look")
+weapon_model = &"lantern"

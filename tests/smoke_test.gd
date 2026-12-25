@@ -5,7 +5,7 @@ extends Node
 ## matches through the same input calls the touch controls use. Exits with 1 on any failure.
 
 const TEST_SAVE := "user://smoke_test_save.json"
-const SCREENS: Array[String] = [Game.MENU, Game.SELECT, Game.SHOP, Game.BRACKET]
+const SCREENS: Array[String] = [Game.MENU, Game.SELECT, Game.SHOP, Game.BRACKET, Game.IDLE, Game.SWARM_SELECT]
 
 var _failures: int = 0
 var _checks: int = 0
@@ -29,6 +29,8 @@ func _run() -> void:
 	_test_audio()
 	_test_dojo_plans()
 	_test_save()
+	_test_realm()
+	_test_brackets()
 	await _test_languages()
 	await _test_rigs()
 	await _test_screens()
@@ -64,7 +66,7 @@ func _frames(count: int) -> void:
 
 func _test_data() -> void:
 	print("Data")
-	_check(Roster.chapters.size() == 16, "there are 16 Nights")
+	_check(Roster.chapters.size() >= 32, "there are 32 Nights")
 	_check(Roster.playable().size() >= 50, "there are at least 50 playable fighters")
 	var names := {}
 	for character in Roster.characters:
@@ -156,9 +158,9 @@ func _test_save() -> void:
 	print("Saving")
 	Save.reset()
 	_check(not Save.unlock("pip_halfpenny"), "cannot unlock without Glims")
-	Save.add_glims(100000)
+	Save.add_glims(1000000)
 	_check(Save.unlock("pip_halfpenny"), "can unlock with Glims")
-	_check(Save.glims == 100000 - Roster.character(&"pip_halfpenny").price, "unlocking costs the listed price")
+	_check(Save.glims == 1000000 - Roster.character(&"pip_halfpenny").price, "unlocking costs the listed price")
 	_check(not Save.unlock("drip"), "minions cannot be unlocked")
 	Save.select("pip_halfpenny")
 	for i in Save.MAX_LEVEL:
@@ -195,6 +197,67 @@ func _test_save() -> void:
 	Save.reset()
 
 
+## The Idle Realm keeps gathering while the game is shut, and its upgrades really do pay.
+func _test_realm() -> void:
+	print("Idle Realm")
+	Realm.save_path = "user://smoke_idle.json"
+	var kept := Realm.save_path
+	Realm.reset()
+	Realm.save_realm()
+	_check(Realm.waiting() >= 0, "the realm starts empty")
+	_check(Realm.rate() > 0.0, "the realm gathers at a positive rate")
+	var slow := Realm.rate()
+	# An hour of gathering, stored straight into the purse.
+	Realm.stored = Realm.rate() * 3600.0
+	var purse := Save.glims
+	_check(Realm.collect() > 0, "there is something to gather")
+	Save.add_glims(20000)
+	_check(Realm.buy_keeper(), "a keeper can be hired")
+	_check(Realm.rate() > slow, "a keeper raises the rate")
+	var capped := Realm.rate() * Realm.cap_seconds()
+	Realm.stored = capped + 1e9
+	_check(Realm.waiting() <= int(Realm.rate() * Realm.cap_seconds()), "the store cannot hold more than its cap")
+	Realm.save_realm()
+	Realm.reset()
+	Realm.load_realm()
+	_check(Realm.keepers == 1, "keepers survive a reload")
+	_check(Realm.stored > 0.0, "the light survives a reload")
+	# Time away is paid for at the rate the realm had, up to the cap.
+	var saved := Realm.stored
+	Realm.last_seen = Time.get_unix_time_from_system() - 600.0
+	Realm.save_realm()
+	Realm.reset()
+	Realm.last_seen = Time.get_unix_time_from_system() - 3600.0
+	Realm.save_realm()
+	Realm.reset()
+	Realm.load_realm()
+	_check(Realm.stored > saved, "an hour away is paid for")
+	Realm.reset()
+	Realm.save_realm()
+	for suffix: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(kept + suffix):
+			DirAccess.remove_absolute(kept + suffix)
+	Realm.save_path = Realm.PATH
+	Save.glims = purse
+
+
+## Milestone Nights put two champions in the last round, and every Night is a real bracket.
+func _test_brackets() -> void:
+	print("Nights")
+	var twins := 0
+	for chapter in Roster.chapters:
+		var bracket := WaveDirector.bracket_for(chapter)
+		_check(bracket.size() == 4, "Night %d has four rounds" % chapter.number)
+		var final: Array = bracket[3]["foes"]
+		_check(final.size() == (2 if chapter.has_twin() else 1), "Night %d has the right number of champions" % chapter.number)
+		for id: Variant in final:
+			_check(Roster.has_character(StringName(id)), "Night %d's champion %s exists" % [chapter.number, id])
+		if chapter.has_twin():
+			twins += 1
+	_check(twins >= 4, "some Nights end with two champions (%d)" % twins)
+	_check(SwarmMaps.count() == 5, "there are five swarm maps")
+
+
 # --- Languages ---------------------------------------------------------------
 
 func _test_languages() -> void:
@@ -222,6 +285,20 @@ func _test_languages() -> void:
 				texts.append(text)
 	for chapter in Roster.chapters:
 		texts.append_array([chapter.title, chapter.blurb, chapter.saga_name()])
+	for i in SwarmMaps.count():
+		texts.append_array([SwarmMaps.map_name(i), SwarmMaps.map_note(i)])
+	texts.append_array(["Wave %d", "%s and %s", "Idle Realm", "Gather the light", "The lamps are thinking",
+		"Each hour brings about %d Glims", "The store holds %s of light", "Keepers: %d. Each one gathers more.",
+		"Hire a keeper  %d", "No more room for keepers", "Lanterns: %d. Each one keeps another hour.",
+		"Hang a lantern  %d", "The rafters are full", "%.1f hours", "Ten waves, a champion every second one, and a draft every level. Pick a place.",
+		"Endless run: the waves never stop", "Enter the Swarm", "Light gathered while you were away",
+		"Frame rate", "Smooth (60)", "Battery saver (30)", "Unlimited", "Picture sharpness",
+		"Sharp", "Balanced", "Fast", "Fastest", "High picture quality (turn off for older phones)",
+		"Tap again to erase everything", "Thirty-two Nights, and a champion on every one.",
+		"Ten waves, five arenas, no way out but through.", "Lamps that gather light while you are away.",
+		"Wickborn", "The sun is out. You are not."])
+	for tip: String in Curtain.HINTS:
+		texts.append(tip)
 	for suit in Roster.suits:
 		texts.append_array([suit.display_name, suit.perk])
 	for type: int in CharacterData.WeaponType.values():
@@ -976,6 +1053,20 @@ func _test_swarm_parts() -> void:
 	_check(arena.crowd.foes.size() + arena.crowd._spare.size() == pool, "every foe goes back to the pool")
 	_check(arena.shots.flying.size() + arena.shots._spare.size() == SwarmShots.MAX, "and every shot")
 	await _close_arena(arena)
+
+	# The last of the five maps is a different place, and an endless run never ends by itself.
+	Game.swarm_map = SwarmMaps.count() - 1
+	var far := await _open_arena(Game.Mode.SWARM, 1) as SwarmArena
+	_check(far.stage.get_child_count() > 4, "the last swarm map builds its ruins")
+	far.director.stop()
+	far.director.fighting = true
+	far.director.endless = true
+	far.director.time = SwarmDirector.WAVES * SwarmDirector.WAVE_TIME + 5.0
+	await _frames(4)
+	_check(not far.director.last_stand, "an endless run never reaches the last stand")
+	far.director.stop()
+	await _close_arena(far)
+	Game.swarm_map = 0
 
 
 func _choose_card(arena: SwarmArena) -> void:

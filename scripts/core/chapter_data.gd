@@ -7,10 +7,10 @@ enum Backdrop {
 	FURNACES, SHELVES, MUSHROOMS, BIG_TOP, MIRRORS, MASTS, CANDLES, ECLIPSE,
 }
 
-@export_range(1, 16) var number: int = 1
+@export_range(1, 40) var number: int = 1
 @export var title: String = ""
 @export_multiline var blurb: String = ""
-@export_enum("The Long Night", "Afterglow") var saga: int = 0
+@export_enum("The Long Night", "Afterglow", "The Last Lantern") var saga: int = 0
 
 @export_group("Arena")
 @export var backdrop: Backdrop = Backdrop.STALLS
@@ -29,8 +29,18 @@ enum Backdrop {
 @export var minions: PackedStringArray = PackedStringArray()
 @export var rival: StringName
 @export var champion: StringName
+## A second champion who shares the last round on the hardest milestone Nights.
+@export var twin_champion: StringName
 @export var reward: int = 300
 
 
+## Milestone Nights throw two champions into the final round at once.
+func has_twin() -> bool:
+	return twin_champion != &"" and Roster.has_character(twin_champion)
+
+
+const SAGA_NAMES: Array[String] = ["The Long Night", "Afterglow", "The Last Lantern"]
+
+
 func saga_name() -> String:
-	return "The Long Night" if saga == 0 else "Afterglow"
+	return SAGA_NAMES[clampi(saga, 0, SAGA_NAMES.size() - 1)]

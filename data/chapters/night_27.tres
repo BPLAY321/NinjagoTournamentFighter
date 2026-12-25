@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 27
+title = "The Ivory Post"
+blurb = "The last post office, on the last route, where every letter is addressed to somebody who is not coming back."
+saga = 2
+backdrop = 7
+floor_sides = 4
+floor_color = Color(0.2902, 0.2745, 0.251, 1)
+inlay_color = Color(0.8471, 0.7843, 0.6902, 1)
+sky_top = Color(0.07843, 0.07059, 0.05882, 1)
+sky_horizon = Color(0.2275, 0.2118, 0.1882, 1)
+key_light = Color(0.9608, 0.9333, 0.8784, 1)
+props = PackedStringArray("crate", "drum", "lantern")
+hazard = 5
+hazard_interval = 4.9
+minions = PackedStringArray("signal_flagger", "kite_trooper")
+rival = &"hollis"
+champion = &"postmistress_rue"
+reward = 2130

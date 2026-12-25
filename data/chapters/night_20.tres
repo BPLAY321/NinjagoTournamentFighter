@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 20
+title = "The Coffin Races"
+blurb = "A race track with one rule: finish. The crowd has been waiting a long time for somebody who can run."
+saga = 2
+backdrop = 11
+floor_sides = 32
+floor_color = Color(0.2353, 0.1647, 0.2667, 1)
+inlay_color = Color(0.8471, 0.6275, 0.3137, 1)
+sky_top = Color(0.06275, 0.03137, 0.09412, 1)
+sky_horizon = Color(0.2275, 0.1255, 0.2196, 1)
+key_light = Color(1, 0.8157, 0.5647, 1)
+props = PackedStringArray("drum", "crate", "barrel")
+hazard = 1
+hazard_interval = 6.2
+minions = PackedStringArray("tumbler", "knife_juggler")
+rival = &"whip_cartwright"
+champion = &"charioteer_vex"
+twin_champion = &"big_ottoline"
+reward = 1640
