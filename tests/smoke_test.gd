@@ -427,7 +427,11 @@ func _test_factions() -> void:
 	print("Factions")
 	for faction in IdleData.FACTION_NAMES.size():
 		_check(IdleData.BEATS[faction] != faction, "every faction beats another")
-		_check(IdleData.BEATS[IdleData.BEATS[IdleData.BEATS[faction]]] == faction, "the triangle closes")
+		# Five factions cannot form a triangle: the advantage runs round all five and closes.
+		var walk := faction
+		for step in IdleData.FACTION_NAMES.size():
+			walk = IdleData.BEATS[walk]
+		_check(walk == faction, "the advantage runs all the way round from %s" % IdleData.FACTION_NAMES[faction])
 	var seen := {}
 	for character in Roster.playable():
 		var faction := IdleData.faction_of(character)
