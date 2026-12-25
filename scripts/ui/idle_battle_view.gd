@@ -205,6 +205,8 @@ func _process(delta: float) -> void:
 	var events := battle.step(delta)
 	for event: Dictionary in events:
 		_show(event)
+	if not events.is_empty():
+		_refresh_all()
 	if battle.over:
 		_finish()
 
@@ -228,8 +230,6 @@ func _show(event: Dictionary) -> void:
 			_flash(side)
 		"end":
 			pass
-	if not unit.is_empty():
-		_refresh(unit)
 
 
 func _float_number(side: int, slot: int, text: String, tone: Color) -> void:

@@ -743,20 +743,24 @@ func reset() -> void:
 	speed = 1
 
 
+## A new player gets a small squad to start with, so the hub is never an empty room.
+func seed_new_realm() -> void:
+	for id: String in ["tamsin_wick", "bodkin_rudd", "alice"]:
+		if Roster.has_character(StringName(id)):
+			offer(id, 0)
+	auto_squad()
+	save_idle()
+
+
 func load_idle() -> void:
 	reset()
 	if not FileAccess.file_exists(save_path):
-		# A new player gets a small squad to start with, so the hub is never an empty room.
-		for id: String in ["tamsin_wick", "bodkin_rudd", "alice"]:
-			if Roster.has_character(StringName(id)):
-				offer(id, 0)
-		auto_squad()
-		save_idle()
+		seed_new_realm()
 		return
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(save_path)) != OK or not (json.data is Dictionary):
 		push_warning("The idle realm file is damaged; starting it again.")
-		save_idle()
+		seed_new_realm()
 		return
 	var data: Dictionary = json.data
 	gold = maxf(0.0, float(data.get("gold", 0.0)))
@@ -782,10 +786,7 @@ func load_idle() -> void:
 	if afk_at <= 0.0:
 		afk_at = Time.get_unix_time_from_system()
 	if heroes.is_empty():
-		for id: String in ["tamsin_wick", "bodkin_rudd", "alice"]:
-			if Roster.has_character(StringName(id)):
-				offer(id, 0)
-		auto_squad()
+		seed_new_realm()
 
 
 func save_idle() -> bool:

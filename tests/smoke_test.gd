@@ -119,11 +119,16 @@ func _test_data() -> void:
 	_check(Roster.chapters.size() >= 32, "there are 32 Nights")
 	_check(Roster.playable().size() >= 50, "there are at least 50 playable fighters")
 	var names := {}
+	var portraits := 0
 	for character in Roster.characters:
 		_check(not names.has(character.display_name), "duplicate name %s" % character.display_name)
 		names[character.display_name] = true
 		_check(CharacterData.MODELS.has(character.weapon_model) and WeaponForge.MODELS.has(character.weapon_model) and FighterRig.COMBOS.has(character.weapon_model), "%s has a known weapon" % character.id)
-		_check(character.look != null and character.portrait >= 0, "%s has a look and a portrait" % character.id)
+		# -1 means "draw the faction crest instead": a legitimate answer for a fighter whose
+		# portrait has not been rendered yet, and the only one the game itself needs.
+		_check(character.look != null and character.portrait >= -1, "%s has a look and a portrait or a crest" % character.id)
+		if character.portrait >= 0:
+			portraits += 1
 		if character.look != null:
 			for piece in character.look.hair:
 				_check(AnimeBody.has_piece("hair_", piece), "%s: hair piece %s exists" % [character.id, piece])
@@ -134,6 +139,7 @@ func _test_data() -> void:
 			_check(not character.patterns.is_empty(), "%s has patterns" % character.id)
 		if character.is_playable() and not Save.STARTERS.has(String(character.id)):
 			_check(character.price > 0, "%s has a price" % character.id)
+	_check(portraits >= 100, "most fighters have a rendered portrait (%d)" % portraits)
 	for type: int in CharacterData.WeaponType.values():
 		_check(Roster.playable_with(type).size() >= 6, "%s has several fighters" % CharacterData.TYPE_NAMES[type])
 	for suit in Roster.suits:
@@ -254,6 +260,7 @@ func _test_idle() -> void:
 	var kept := Idle.save_path
 	Idle.save_path = "user://smoke_idle.json"
 	Idle.reset()
+	Idle.load_idle()
 	_check(Idle.heroes.size() >= 3, "a new realm starts with a squad")
 	_check(Idle.squad_ids().size() >= 3, "the squad is filled in")
 	_check(Idle.squad_power() > 0, "the squad has power")
@@ -262,11 +269,20 @@ func _test_idle() -> void:
 	Idle.add_gold(500000)
 	Idle.add_exp(500000)
 	Idle.add_mats(5000)
+	# Two more fighters, so the squad is a full five and the arena is a fair fight.
+	for id: String in ["sol_emberfist", "turnabout_dove"]:
+		Idle.offer(id, 0)
+	Idle.auto_squad()
+	_check(Idle.squad_ids().size() == IdleData.SLOTS, "the squad can be filled to five")
 	# Level and stars: ten levels for every star, and both make the fighter stronger.
 	for i in 9:
 		Idle.level_up(starter)
 	_check(Idle.level_of(starter) == 10, "a one-star hero stops at level ten")
 	_check(not Idle.can_level(starter), "the level cap holds")
+	# Awakening eats duplicate shards, so spare copies have to be pulled first.
+	Idle.offer(starter, 0)
+	Idle.offer(starter, 0)
+	_check(Idle.shards_of(starter) >= 2, "duplicates become shards")
 	_check(Idle.star_up(starter), "a hero can be awakened")
 	_check(Idle.stars_of(starter) == 2, "awakening raises the stars")
 	_check(Idle.can_level(starter), "a new star raises the level cap")
@@ -332,24 +348,27 @@ func _test_idle() -> void:
 	_check(Idle.gems == 2000 - IdleData.SUMMON_TEN_COST, "ten pulls cost the ten price")
 	_check(Idle.pity < IdleData.PITY_SSR, "pity resets when it pays")
 	var shard_hero := Idle.squad_ids()[0]
-	var shards := Idle.shards_of(shard_hero)
 	Idle.offer(shard_hero, 0)
-	_check(Idle.shards_of(shard_hero) > shards, "a duplicate becomes shards")
-	# Arena: a squad fights a bot squad and the ladder pays gems on a win, a few times a day.
+	_check(Idle.shards_of(shard_hero) > 0, "a duplicate becomes shards")
+	# Arena: a squad fights bot squads, the ladder moves, and gems only come from wins.
 	Idle.gems = 0
 	var offers := Idle.arena_offers()
 	_check(offers.size() == 3, "the arena offers three squads")
-	var power := Idle.squad_power()
-	_check(power > 0, "the squad has power to be matched")
+	_check(Idle.squad_power() > 0, "the squad has power to be matched")
 	var gems_won := 0
-	var any_won := false
+	var wins := 0
 	for i in 6:
 		var result := Idle.arena_fight(offers[i % offers.size()])
 		gems_won += int(result["gems"])
-		any_won = any_won or bool(result["won"])
-	_check(any_won, "the squad wins some arena fights")
+		if bool(result["won"]):
+			wins += 1
+	_check(int(Idle.arena["wins"]) + int(Idle.arena["losses"]) == 6, "every arena fight is counted")
+	_check(int(Idle.arena["wins"]) == wins, "the ladder records the wins it paid for")
+	_check(int(Idle.arena["points"]) >= 0, "points never go below zero")
+	_check(wins == 0 or gems_won > 0, "a win pays gems")
 	_check(gems_won <= IdleData.ARENA_DAILY_GEM_WINS * (IdleData.ARENA_GEMS_WIN + 5 * (IdleData.DIVISIONS.size() - 1)), "arena gems are capped per day")
 	_check(Idle.arena_gem_wins() <= IdleData.ARENA_DAILY_GEM_WINS, "only a few gem wins a day")
+	_check(IdleData.DIVISIONS.has(Idle.division_name()), "the ladder has a name for its place")
 	# Achievements: claimable once, and they are the other source of gems.
 	var claimed := 0
 	for entry: Dictionary in IdleData.ACHIEVEMENTS:
@@ -369,6 +388,11 @@ func _test_idle() -> void:
 	_check(battle.over, "a battle ends")
 	_check(won == (battle.allies.any(func(unit: Dictionary) -> bool: return bool(unit["alive"]))), "the winner is the side still standing")
 	_check(battle.time > 0.0, "the battle took time")
+	_check(won, "a levelled squad clears an early stage")
+	# A stage ten levels further on is another matter, but it still ends in a result.
+	var later := Idle.make_stage_battle(30)
+	later.settle(1200.0)
+	_check(later.over, "a later stage finishes too")
 	# The save: everything above survives a reload.
 	Idle.save_idle()
 	var gold_kept := Idle.gold

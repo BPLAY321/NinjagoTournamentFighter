@@ -22,6 +22,8 @@ var speed: float = 1.0
 var over: bool = false
 var won: bool = false
 var _random := RandomNumberGenerator.new()
+## The last amount of damage that landed, for the floating numbers.
+var _last_amount: float = 0.0
 
 
 func setup(squad: Array[Dictionary], enemy: Array[Dictionary], seed_value: int = 7) -> void:
@@ -168,17 +170,13 @@ func _act(actor: Dictionary) -> void:
 		var targets := _targets(enemy_side)
 		var victim: Dictionary = targets[_random.randi_range(0, targets.size() - 1)]
 		_strike(actor, victim, 1.0)
-		events.append({"kind": "hit", "side": int(actor["side"]), "slot": int(actor["slot"]), "target": int(victim["slot"]), "amount": int(_last_amount)})
-
-
-var _last_amount: float = 0.0
+		events.append({"kind": "hit", "side": int(victim["side"]), "slot": int(victim["slot"]), "from": int(actor["side"]), "amount": int(_last_amount)})
 
 
 func _strike(actor: Dictionary, victim: Dictionary, multiplier: float) -> void:
 	var roll := _random.randf_range(0.92, 1.08)
 	var raw := float(actor["atk"]) * multiplier * element_multiplier(int(actor["element"]), int(victim["element"])) * roll
 	_damage(victim, raw, int(actor["side"]))
-	_last_amount = raw
 
 
 func _damage(victim: Dictionary, raw: float, from_side: int) -> void:
@@ -217,9 +215,7 @@ func _ultimate(actor: Dictionary, enemy_side: int) -> void:
 	if role == "support":
 		for friend: Dictionary in _living(int(actor["side"])):
 			_heal(friend, float(actor["atk"]) * 1.1)
-		for friend: Dictionary in _living(int(actor["side"])):
 			friend["rage"] = minf(RAGE_MAX, float(friend["rage"]) + 12.0)
-		return
 	var targets := _targets(enemy_side)
 	match int(actor["ultimate"]):
 		0:  # Orbit: three quick hits wherever they land.
