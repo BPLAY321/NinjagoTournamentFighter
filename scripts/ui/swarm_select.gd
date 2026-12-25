@@ -34,7 +34,7 @@ func _build() -> void:
 	for side: String in ["left", "right"]:
 		safe.add_theme_constant_override("margin_" + side, 44)
 	for side: String in ["top", "bottom"]:
-		safe.add_theme_constant_override("margin_" + side, 26)
+		safe.add_theme_constant_override("margin_" + side, 20)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(safe)
 	var page := VBoxContainer.new()
@@ -131,7 +131,8 @@ func _link_focus() -> void:
 	var maps := UiFocus.all_in(_list)
 	for i in maps.size():
 		UiFocus.link(maps[i], SIDE_TOP, maps[i - 1] if i > 0 else _back)
-		UiFocus.link(maps[i], SIDE_BOTTOM, maps[mini(i + 1, maps.size() - 1)])
+		# The last map leads on to the endless switch, or the switch would have no way back up.
+		UiFocus.link(maps[i], SIDE_BOTTOM, maps[i + 1] if i + 1 < maps.size() else _endless)
 	UiFocus.link(_back, SIDE_BOTTOM, maps[0] if not maps.is_empty() else _start)
 	UiFocus.link(_endless, SIDE_TOP, maps[maps.size() - 1] if not maps.is_empty() else _back)
 	UiFocus.link(_endless, SIDE_BOTTOM, _start)
