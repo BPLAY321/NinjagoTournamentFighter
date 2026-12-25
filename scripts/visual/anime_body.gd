@@ -315,6 +315,21 @@ func wear_corset() -> void:
 			s.tube([Vector3(-0.022 * side, y, -0.114 - i * 0.0055), Vector3(0.022 * side, y + 0.040, -0.116 - i * 0.0055)], [0.0032, 0.0032], 5)
 
 
+## A fitted dress bodice with a white collar and a row of buttons down the front.
+func wear_dress_bodice() -> void:
+	_on_trunk().paint(look.main).cloth(W.WOVEN, 0.20)
+	s.loft(_bodice(0.925, 1.305, 0.005), 24, 2.3)
+	# A frilled white collar round the neckline.
+	s.paint(look.accent).cloth(W.LACE, 0.12)
+	s.loft([[1.268, 0.098, 0.086, 0.010], [1.296, 0.104, 0.092, 0.012], [1.318, 0.096, 0.084, 0.012]], 20, 2.0, 10, 0.05, false)
+	# Buttons down the front, and a waist seam.
+	s.paint(look.accent, Sculpt.CLOTH, 0.0, 0.4)
+	for i in 5:
+		s.ball(Vector3(0, 1.285 - i * 0.058, -0.108 - i * 0.004), Vector3(0.008, 0.008, 0.006), 7, 4)
+	s.paint(look.main.darkened(0.18)).cloth(W.HEM, 0.10)
+	s.loft([[0.928, 0.150 * _w, 0.120], [0.945, 0.148 * _w, 0.119]], 22, 2.3, 0, 0.0, false)
+
+
 func wear_vest() -> void:
 	_on_trunk().paint(look.accent).cloth(W.WOVEN, 0.22)
 	s.loft(_bodice(0.95, 1.31, 0.002), 22, 2.3)
@@ -710,9 +725,35 @@ func wear_thigh_straps() -> void:
 			s.loft([[0.535, 0.066 * g, 0.073 * g], [0.553, 0.068 * g, 0.075 * g]], 18, 2.0, 0, 0.0, false)
 			s.move(Vector3(0.09 * side + 0.080 * g, 0.575, 0.0), Vector3(0, 90, 0)).paint(look.second.darkened(0.2)).cloth(W.LEATHER)
 			s.loft([[-0.095, 0.008, 0.006], [-0.075, 0.016, 0.009], [0.045, 0.020, 0.011]], 10, 3.0)
-			s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
-			s.tube([Vector3(0, 0.045, 0), Vector3(0, 0.100, 0)], [0.007, 0.008], 6)
-			s.tube([Vector3(-0.022, 0.050, 0), Vector3(0.022, 0.050, 0)], [0.005, 0.005], 6)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.6)
+		s.tube([Vector3(0, 0.045, 0), Vector3(0, 0.100, 0)], [0.007, 0.008], 6)
+		s.tube([Vector3(-0.022, 0.050, 0), Vector3(0.022, 0.050, 0)], [0.005, 0.005], 6)
+	s.home()
+
+
+## Striped stockings from under the skirt to the ankle, with a band and a small bow on top.
+func wear_stockings() -> void:
+	for side in _sides():
+		_on_leg(side).paint(look.accent).cloth(W.STRIPE, 0.055)
+		s.loft([[0.115, 0.046, 0.050], [0.18, 0.050, 0.054], [0.28, 0.058, 0.062], [0.36, 0.064, 0.068], [0.45, 0.060, 0.066], [0.52, 0.066, 0.072], [0.575, 0.070, 0.076]], 18)
+		s.paint(look.main).cloth(W.HEM, 0.10)
+		s.loft([[0.540, 0.068, 0.074], [0.575, 0.072, 0.078]], 18, 2.0, 0, 0.0, false)
+		s.paint(look.main.darkened(0.10)).cloth(W.HEM, 0.08)
+		for bow in 2:
+			var dir := 1.0 if bow == 0 else -1.0
+			s.lock([Vector3(0, 0.556, -0.074), Vector3(0.030 * dir, 0.566, -0.084), Vector3(0.052 * dir, 0.552, -0.080)], 0.016, 0.3, Vector3.FORWARD, 0.5, 5)
+		s.ball(Vector3(0, 0.556, -0.076), Vector3(0.010, 0.010, 0.008), 8, 5)
+	s.home()
+
+
+## Black Mary Jane shoes: a low shoe with a strap and button across the instep.
+func wear_mary_janes() -> void:
+	for side in _sides():
+		_shoe(side, look.second, look.metal, 0.0, 1.0)
+		s.move(Vector3(0.09 * side, 0, 0)).bind(_foot_bone(side)).paint(look.second).cloth(W.LEATHER)
+		s.loft([[0.082, 0.052, 0.056], [0.104, 0.054, 0.058], [0.126, 0.052, 0.056]], 16, 2.0, 0, 0.0, false)
+		s.paint(look.metal, Sculpt.METAL, 0.0, 0.5)
+		s.ball(Vector3(0.052 * side, 0.104, -0.012), Vector3(0.008, 0.008, 0.006), 7, 4)
 	s.home()
 
 
@@ -1357,6 +1398,46 @@ func wear_headband() -> void:
 	s.loft([[0.058, 0.205, 0.214, 0.006], [0.078, 0.207, 0.216, 0.006], [0.100, 0.203, 0.212, 0.007]], 26, 2.0, 0, 0.0, false)
 	for side in _sides():
 		s.lock([Vector3(0.012 * side, 0.080, 0.198), Vector3(0.05 * side, 0.06, 0.30), Vector3(0.07 * side, -0.08, 0.40 + 0.03 * side)], 0.030, 0.3, Vector3.BACK, 0.4)
+
+
+## A ribbon headband with a bow on top: the band round the head, two loops, a knot and tails.
+## Painted in the dark colour, so it reads as a black ribbon over any hair.
+func wear_headband_bow() -> void:
+	var tone := look.second
+	_crown_at()
+	s.paint(tone).cloth(W.HEM, 0.12)
+	s.loft([[0.058, 0.205, 0.214, 0.006], [0.078, 0.207, 0.216, 0.006], [0.100, 0.203, 0.212, 0.007]], 26, 2.0, 0, 0.0, false)
+	for side in _sides():
+		s.hand = side
+		_crown_at()
+		s.bind(Bone.FRINGE)
+		for face in 2:
+			# The front of the loop, and the deeper fold behind it.
+			s.paint(tone if face == 0 else tone.darkened(0.35)).cloth(W.HEM if face == 0 else W.PLAIN, 0.20)
+			var grid: Array[PackedVector3Array] = []
+			for r in 7:
+				var t := r / 6.0
+				var tall := 0.018 + 0.056 * sin(t * PI * 0.62)
+				var at := Vector3((0.014 + 0.150 * t) * side, 0.214 + 0.050 * sin(t * PI * 0.75), 0.030 + 0.030 * t * t)
+				var row := PackedVector3Array()
+				for c in 5:
+					var u := c / 4.0 * 2.0 - 1.0
+					var belly := (1.0 - u * u) * 0.020 * sin(t * PI)
+					row.append(at + Vector3(0.010 * u * t * side, u * tall, (-belly if face == 0 else 0.016 + belly)))
+				grid.append(row)
+			s.sheet(grid, 0.006)
+		s.along([Bone.HEAD, Bone.HAIR]).paint(tone.darkened(0.08)).cloth(W.HEM, 0.16)
+		var tail: Array[PackedVector3Array] = []
+		for r in 6:
+			var t := r / 5.0
+			var at := Vector3((0.012 + 0.075 * t) * side, 0.206 - 0.30 * t * t, 0.070 + 0.170 * sin(t * PI * 0.55))
+			var wide := lerpf(0.014, 0.034, t)
+			tail.append(PackedVector3Array([at + Vector3(-wide, 0, 0), at + Vector3(0, -0.020 * t, 0.004), at + Vector3(wide, 0, 0)]))
+		s.sheet(tail, 0.006)
+	s.hand = 1.0
+	_crown_at()
+	s.paint(tone.lightened(0.06))
+	s.ball(Vector3(0, 0.214, 0.028), Vector3(0.024, 0.030, 0.026), 10, 6)
 
 
 func wear_top_hat() -> void:

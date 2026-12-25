@@ -546,7 +546,10 @@ func _pose_cloth(hips: Transform3D, chest: Transform3D, head: Transform3D) -> vo
 	_hang(AnimeBody.Bone.FRINGE, head, AnimeBody.Bone.HEAD, Vector3(clampf(back * 0.10 + breeze * 0.8 - _drag.y * 0.10, -0.10, 0.16), 0, clampf(_drag.x * 0.14 + breeze * 0.6, -0.14, 0.14)))
 	var hair := AnimeBody.Bone.HAIR
 	_hang(hair, head, AnimeBody.Bone.HEAD, Vector3(clampf(-maxf(back, 0.0) * 0.62 - _drag.y * 0.30 - _head_rot.x * 0.9 - _chest_rot.x * 0.8 + wind * 0.5, -1.2, 0.10), 0, _drag.x * 0.32 - _head_rot.z * 0.7))
-	_hang(AnimeBody.Bone.HAIR_TIP, _global(hair), hair, Vector3(clampf(-_late.z * 0.40 + whip.z * 0.55 + breeze * 1.8 + flutter, -0.9, 0.16), 0, _late.x * 0.30 + breeze * 0.8))
+	# Long hair and braids flow in a slow sinusoid wave, out of phase with the breeze.
+	var wave := sin(_time * 2.6) * 0.055
+	var swell := sin(_time * 2.6 + 1.3) * 0.045
+	_hang(AnimeBody.Bone.HAIR_TIP, _global(hair), hair, Vector3(clampf(-_late.z * 0.40 + whip.z * 0.55 + breeze * 1.8 + flutter + swell, -0.9, 0.16), 0, _late.x * 0.30 + breeze * 0.8 + wave))
 
 
 func _global(bone: int) -> Transform3D:

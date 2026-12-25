@@ -48,7 +48,7 @@ const MODELS: Dictionary = {
 	&"beast_claws": [WeaponType.FISTS, "Beast-Claw Gauntlets"],
 	&"piledrivers": [WeaponType.FISTS, "Clockwork Piledrivers"],
 	&"wind_gauntlets": [WeaponType.FISTS, "Whirlwind Gauntlets"],
-	&"nunchaku": [WeaponType.CHAIN, "Three-Section Nunchaku"],
+	&"nunchaku": [WeaponType.CHAIN, "Nunchaku"],
 	&"chain_flail": [WeaponType.CHAIN, "Chain Flail"],
 	&"braid_flail": [WeaponType.CHAIN, "Severed Braid"],
 	&"anchor_chain": [WeaponType.CHAIN, "Anchor Chain"],

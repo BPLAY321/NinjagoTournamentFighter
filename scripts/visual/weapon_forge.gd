@@ -58,9 +58,10 @@ static func chain(model: StringName, main: Color, metal: Color, glow: Color) -> 
 	var out: Array = []
 	match model:
 		&"nunchaku":
+			# Two handles only: the one in the hand, and this free one at the end of the chain.
 			for i in 2:
-				out.append([_piece(&"link", 0, main, metal, glow), 0.09])
-				out.append([_piece(&"rod", i, main, metal, glow), 0.44])
+				out.append([_piece(&"link", i, main, metal, glow), 0.09])
+			out.append([_piece(&"rod", 0, main, metal, glow), 0.44])
 		&"chain_flail":
 			for i in 9:
 				out.append([_piece(&"link", i % 2, main, metal, glow), 0.09])
@@ -426,7 +427,8 @@ func make_wind_gauntlets(side: float) -> void:
 	s.ball(Vector3(0, 0.074, -0.10), Vector3(0.022, 0.016, 0.022), 8, 5)
 
 
-## The first of three lacquered rods, held at its foot.
+## The held handle of a nunchaku: one lacquered rod, gripped near its foot. The chain carries
+## the second handle at its far end, so the weapon is two handles and a cord, never three.
 func make_nunchaku(_side: float) -> void:
 	_rod(-0.16, 0.27)
 

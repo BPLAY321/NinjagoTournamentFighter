@@ -2,8 +2,10 @@ class_name AnimeHair
 extends AnimeFigure
 ## Hairstyles. Every hair_<name> method can be named in FighterLook.hair and they combine freely:
 ## "cap" is the scalp, then a fringe (bangs, sweep, parted, blunt), then the back.
-## Hair is made of single curved blades. Their roots follow the head and their tips follow bones
-## of their own, so fringes, temple locks, tails and long hair all swing separately.
+## Hair is swept along smooth Catmull-Rom splines: curved blades (lock), round strands (tube)
+## and flat ribbons (sheet), all with smooth normals and weave UVs from Sculpt.surface. Their
+## roots follow the head and their tips follow bones of their own, so fringes, temple locks,
+## tails and long hair all swing separately.
 
 ## Hats that leave no room for hair on the crown.
 const HATS: Array[String] = ["hood", "tricorn", "top_hat", "straw_hat", "head_wrap", "headband"]
@@ -48,7 +50,7 @@ func _fall(turn: float, lift: float, drop: float, width: float, flare: float = 1
 		path.append(edge.lerp(tip, 0.50) + out * 0.016 + across * curl)
 	tip += out * curl * 0.5
 	path.append(tip)
-	s.lock(path, width, 0.42, out, 0.0, 9 if drop > 0.16 else 7)
+	s.lock(path, width, 0.42, out, 0.0, 14 if drop > 0.16 else 10)
 
 
 ## A lock of the fringe: over the brow from the parting, ending `below` the middle of the head.
@@ -57,7 +59,36 @@ func _over_brow(from: float, to: float, below: float, width: float, out: float =
 	var tip := _scalp(to, 0.0, out)
 	tip.y = -below
 	var way := Vector3(sin(deg_to_rad(to)), 0.12, -cos(deg_to_rad(to)))
-	s.lock([_scalp(from, 80.0, 1.01), _scalp(lerpf(from, to, 0.35), 54.0, 1.12), _scalp(lerpf(from, to, 0.75), 24.0, 1.16), tip], width, 0.40, way)
+	s.lock([_scalp(from, 80.0, 1.01), _scalp(lerpf(from, to, 0.35), 54.0, 1.12), _scalp(lerpf(from, to, 0.75), 24.0, 1.16), tip], width, 0.40, way, 0.0, 10)
+
+
+## A round strand swept along a smooth spline through `points`, tapering from `radius` to
+## `radius * taper`. For braids, tails and any lock that should read as a rope, not a blade.
+func _strand(points: Array, radius: float, sides: int = 8, taper: float = 0.45, steps: int = 28) -> void:
+	var path := Sculpt.smooth_path(points, steps)
+	var radii: Array = []
+	for i in path.size():
+		var t := float(i) / maxi(1, path.size() - 1)
+		radii.append(radius * lerpf(1.0, taper, t))
+	s.tube(Array(path), radii, sides)
+
+
+## A flat ribbon swept along a smooth spline through `points`, `width` wide at the root and
+## narrowing to `taper` of that at the tip. Two-sided, like a strip of cloth or a hair ribbon.
+func _ribbon(points: Array, width: float, out: Vector3, taper: float = 0.55, steps: int = 20) -> void:
+	var path := Sculpt.smooth_path(points, steps)
+	var grid: Array[PackedVector3Array] = []
+	var last := path.size() - 1
+	for i in path.size():
+		var t := float(i) / maxi(1, last)
+		var along_path := (path[mini(last, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var side := along_path.cross(out)
+		if side.length_squared() < 0.001:
+			side = along_path.cross(Vector3.RIGHT)
+		side = side.normalized()
+		var half := width * 0.5 * lerpf(1.0, taper, t)
+		grid.append(PackedVector3Array([path[i] - side * half, path[i], path[i] + side * half]))
+	s.sheet(grid, 0.004)
 
 
 ## The skullcap every hairstyle grows from, open around the face, with a layer of broad blades
@@ -67,12 +98,12 @@ func hair_cap() -> void:
 	s.end_color = s.color
 	s.outline = 0.0
 	var grid: Array[PackedVector3Array] = []
-	for r in 8:
+	for r in 12:
 		var row := PackedVector3Array()
-		for c in 20:
-			var turn := 360.0 * c / 20.0
+		for c in 28:
+			var turn := 360.0 * c / 28.0
 			var front := pow(maxf(0.0, cos(deg_to_rad(turn))), 0.6)
-			row.append(_scalp(turn, lerpf(lerpf(-31.0, 27.0, front), 89.0, r / 7.0), 1.03))
+			row.append(_scalp(turn, lerpf(lerpf(-31.0, 27.0, front), 89.0, r / 11.0), 1.03))
 		grid.append(row)
 	s.surface(grid, true, false, true)
 	if not ["short", "long", "wavy", "mane"].any(func(style: String) -> bool: return look.hair.has(style)):
@@ -269,28 +300,49 @@ func hair_twin_tails() -> void:
 		_fall(108.0 + i * 24.0, 48.0, 0.13 + 0.02 * (i % 2), 0.054, 1.02)
 
 
-## One thick plait over the back.
+## One thick plait down the back: a core tube with three strands woven round a smooth spline.
+## The spine is offset behind the back (z 0.21 to 0.28) so the plait never clips the torso,
+## skirt or legs, and it hangs from the HAIR bones so it swings and waves with the body.
 func hair_braid() -> void:
 	_hair()
 	for i in 7:
 		_fall(108.0 + i * 24.0, 50.0, 0.12, 0.050, 0.98)
-	for i in 10:
-		var t := i / 9.0
-		var y := -0.115 - i * 0.066
-		var z := 0.180 + 0.030 * sin(i * 0.5)
-		var size := lerpf(0.052, 0.028, t)
-		var side := 1.0 if i % 2 == 0 else -1.0
-		s.bend(Bone.HAIR, Bone.HAIR_TIP, 1.42, 1.02)
-		# Each turn of the plait is a leaf that crosses to the other side.
-		s.lock([Vector3(0.036 * side, y + 0.052, z + 0.004), Vector3(0.026 * side, y + 0.010, z + size * 0.55), Vector3(-0.012 * side, y - 0.044, z + 0.006)], size, 0.72, Vector3.BACK, 0.45, 5)
-	s.paint(look.main)
-	s.ball(Vector3(0, -0.765, 0.195), Vector3(0.026, 0.020, 0.026), 9, 5)
-	for i in 3:
-		s.lock([Vector3(0, -0.77, 0.195), Vector3(0.018 * (i - 1), -0.83, 0.210), Vector3(0.030 * (i - 1), -0.91 - 0.02 * (i % 2), 0.195)], 0.022, 0.6, Vector3.BACK)
+	# The spine of the plait: a gentle S-curve down the back, clear of everything behind her.
+	var spine: Array = []
+	for i in 9:
+		var t := i / 8.0
+		spine.append(Vector3(0.028 * sin(t * PI * 2.2), lerpf(0.06, -0.92, t), 0.21 + 0.06 * sin(t * PI * 0.9) + 0.05 * t))
+	var path := Sculpt.smooth_path(spine, 40)
+	s.along([Bone.HEAD, Bone.HAIR, Bone.HAIR_TIP])
+	# A core to fill the middle of the plait, so no daylight shows between the strands.
+	var core_radii: Array = []
+	for i in path.size():
+		core_radii.append(lerpf(0.034, 0.020, float(i) / (path.size() - 1)))
+	s.tube(Array(path), core_radii, 10)
+	# Three strands woven round the spine, three and a half turns from crown to tip.
+	for strand in 3:
+		var phase := TAU * strand / 3.0
+		var points: Array = []
+		var radii: Array = []
+		for i in path.size():
+			var t := float(i) / (path.size() - 1)
+			var turn := phase + t * PI * 7.0
+			var off := Vector3(cos(turn) * 0.0345, 0, sin(turn) * 0.024)
+			points.append(path[i] + off)
+			radii.append(lerpf(0.027, 0.016, t))
+		s.tube(points, radii, 8)
+	# Clasp and tassel at the tip.
+	var tip: Vector3 = path[path.size() - 1]
+	s.paint(look.metal, Sculpt.METAL)
+	s.ball(tip + Vector3(0, 0.012, 0), Vector3(0.030, 0.026, 0.030), 10, 6)
 	_hair()
-	s.bend(Bone.HAIR, Bone.HAIR_TIP, 1.42, 1.02)
+	s.along([Bone.HEAD, Bone.HAIR, Bone.HAIR_TIP])
 	for i in 3:
-		s.lock([Vector3(0, -0.775, 0.195), Vector3(0.020 * (i - 1), -0.84, 0.205), Vector3(0.012 * (i - 1), -0.93, 0.190)], 0.024, 0.7, Vector3.BACK)
+		var spread := (i - 1) * 0.020
+		_strand([tip + Vector3(spread * 0.4, -0.01, 0), tip + Vector3(spread, -0.07, 0.012), tip + Vector3(spread * 1.5, -0.13, 0.004)], 0.011, 6, 0.25, 10)
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		_ribbon([tip + Vector3(0.004 * side, -0.02, 0.006), tip + Vector3(0.030 * side, -0.09, 0.020), tip + Vector3(0.042 * side, -0.15, 0.010)], 0.030, Vector3.BACK, 0.35, 10)
 
 
 func hair_ponytail() -> void:
@@ -398,7 +450,7 @@ func hair_mane() -> void:
 			var root := _scalp(turn, 72.0 - row * 26.0, 0.96)
 			var length := 0.32 + row * 0.12 + 0.05 * ((i + row) % 3)
 			s.along(_swing(turn))
-			s.lock([root, root + out * 0.080 + Vector3(0, 0.022, 0.01), root + out * 0.120 + Vector3(0, -length * 0.45, 0.02), root + out * (0.150 + 0.03 * (i % 2)) + Vector3(0, -length, 0.05)], 0.056, 0.55, out, 0.0, 9)
+			s.lock([root, root + out * 0.080 + Vector3(0, 0.022, 0.01), root + out * 0.120 + Vector3(0, -length * 0.45, 0.02), root + out * (0.150 + 0.03 * (i % 2)) + Vector3(0, -length, 0.05)], 0.056, 0.55, out, 0.0, 12)
 	for i in 9:
 		var turn := -64.0 + i * 16.0
 		var side := signf(turn) if absf(turn) > 4.0 else 1.0
