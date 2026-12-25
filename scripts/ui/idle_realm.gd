@@ -30,6 +30,8 @@ var _chest_gold: Label
 var _chest_exp: Label
 var _chest_mats: Label
 var _claim: Button
+var _chest_pulse: Tween
+var _pulsing: bool = false
 var _squad_power: Label
 var _aura: Label
 var _featured_name: Label
@@ -262,6 +264,11 @@ func _build_hub(body: VBoxContainer) -> void:
 	_chest_mats = _line(chest, "", &"PanelText")
 	_claim = _button(chest, tr("Claim"), 52)
 	_claim.pressed.connect(_on_claim)
+	# The chest pulses while there is something in it: the one thing on this screen that wants a tap.
+	_chest_pulse = create_tween().set_loops()
+	_chest_pulse.tween_property(_claim, "modulate", Color(1.25, 1.18, 1.0, 1.0), 0.85).set_trans(Tween.TRANS_SINE)
+	_chest_pulse.tween_property(_claim, "modulate", Color(1, 1, 1, 1), 0.85).set_trans(Tween.TRANS_SINE)
+	_chest_pulse.pause()
 
 	var squad := _panel(right)
 	_line(squad, tr("Your squad"), &"PanelHeading", 26)
@@ -784,6 +791,13 @@ func _refresh_hub() -> void:
 	_chest_exp.text = "%s %s" % [tr("Hero EXP"), Screen.grouped(int(chest["exp"]))]
 	_chest_mats.text = "%s %s" % [tr("Awakening Materials"), Screen.grouped(int(chest["mats"]))]
 	_claim.disabled = Idle.chest_empty()
+	if _claim.disabled and _pulsing:
+		_pulsing = false
+		_chest_pulse.pause()
+		_claim.modulate = Color(1, 1, 1, 1)
+	elif not _claim.disabled and not _pulsing:
+		_pulsing = true
+		_chest_pulse.play()
 	_squad_power.text = tr("Squad power %d") % Idle.squad_power()
 	_aura.text = tr(String(Idle.aura()["text"]))
 	_refresh_featured()
