@@ -60,9 +60,9 @@ func cap_seconds() -> float:
 	return (BASE_HOURS + LANTERN_HOURS * lanterns) * 3600.0
 
 
-## How many Glims are waiting.
+## How many Glims are waiting. Nothing beyond the cap is ever paid, however the file was written.
 func waiting() -> int:
-	return int(stored)
+	return int(minf(stored, rate() * cap_seconds()))
 
 
 func is_full() -> bool:

@@ -271,16 +271,30 @@ func _test_realm() -> void:
 	Realm.load_realm()
 	_check(Realm.keepers == 1, "keepers survive a reload")
 	_check(Realm.stored > 0.0, "the light survives a reload")
-	# Time away is paid for at the rate the realm had, up to the cap.
-	var saved := Realm.stored
-	Realm.last_seen = Time.get_unix_time_from_system() - 600.0
-	Realm.save_realm()
-	Realm.reset()
-	Realm.last_seen = Time.get_unix_time_from_system() - 3600.0
-	Realm.save_realm()
-	Realm.reset()
-	Realm.load_realm()
-	_check(Realm.stored > saved, "an hour away is paid for")
+	# Time away is paid for at the rate the realm had, up to the cap. Saving always stamps "seen
+	# now", so the test writes an old realm file itself.
+	var away := func(hours: float) -> void:
+		var file := FileAccess.open(Realm.save_path, FileAccess.WRITE)
+		_check(file != null, "the realm file can be written")
+		if file == null:
+			return
+		file.store_string(JSON.stringify({
+			"version": 1,
+			"stored": 0.0,
+			"keepers": 1,
+			"lanterns": 0,
+			"last_seen": Time.get_unix_time_from_system() - hours * 3600.0,
+		}))
+		file.close()
+		Realm.load_realm()
+	away.call(1.0)
+	_check(Realm.stored > 0.0, "an hour away is paid for")
+	_check(Realm.waiting() >= int(Realm.rate() * 3599.0), "the whole hour is paid for")
+	# A year away pays the same as the cap: the realm is a trickle, not a bank.
+	var one_hour := Realm.stored
+	away.call(8760.0)
+	_check(is_equal_approx(Realm.stored, Realm.rate() * Realm.cap_seconds()), "a year away stops at the cap")
+	_check(Realm.stored >= one_hour, "a year away pays no less than an hour")
 	Realm.reset()
 	Realm.save_realm()
 	for suffix: String in ["", ".bak", ".tmp"]:

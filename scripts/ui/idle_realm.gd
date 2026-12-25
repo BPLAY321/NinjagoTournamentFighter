@@ -78,13 +78,13 @@ func _build() -> void:
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	safe.add_theme_constant_override("margin_left", 44)
 	safe.add_theme_constant_override("margin_right", 44)
-	safe.add_theme_constant_override("margin_top", 36)
-	safe.add_theme_constant_override("margin_bottom", 36)
+	safe.add_theme_constant_override("margin_top", 26)
+	safe.add_theme_constant_override("margin_bottom", 26)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(safe)
 	var page := VBoxContainer.new()
 	page.name = "Page"
-	page.add_theme_constant_override("separation", 14)
+	page.add_theme_constant_override("separation", 10)
 	safe.add_child(page)
 
 	var row := HBoxContainer.new()
@@ -118,7 +118,7 @@ func _build() -> void:
 
 	_lantern = Lampart.new()
 	_lantern.name = "Lamp"
-	_lantern.custom_minimum_size = Vector2(0, 300)
+	_lantern.custom_minimum_size = Vector2(0, 250)
 	_lantern.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(_lantern)
 
@@ -137,7 +137,7 @@ func _build() -> void:
 
 	var take := Button.new()
 	take.name = "Collect"
-	take.custom_minimum_size = Vector2(0, 78)
+	take.custom_minimum_size = Vector2(0, 70)
 	take.add_theme_font_size_override("font_size", 32)
 	take.text = tr("Gather the light")
 	left.add_child(take)

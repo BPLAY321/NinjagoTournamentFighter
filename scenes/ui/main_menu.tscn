@@ -35,7 +35,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_safe")
-padding = 44
+padding = 32
 
 [node name="Columns" type="HBoxContainer" parent="Safe"]
 layout_mode = 2
@@ -45,12 +45,12 @@ mouse_filter = 2
 custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Safe/Columns/Menu"]
 layout_mode = 2
 theme_type_variation = &"Title"
-theme_override_font_sizes/font_size = 68
+theme_override_font_sizes/font_size = 62
 text = "Wickborn"
 
 [node name="Tagline" type="Label" parent="Safe/Columns/Menu"]
@@ -67,11 +67,11 @@ mouse_filter = 2
 [node name="Cards" type="VBoxContainer" parent="Safe/Columns/Menu"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Tournament" type="Button" parent="Safe/Columns/Menu/Cards"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 
@@ -106,7 +106,7 @@ horizontal_alignment = 0
 
 [node name="Swarm" type="Button" parent="Safe/Columns/Menu/Cards"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 
@@ -141,7 +141,7 @@ horizontal_alignment = 0
 
 [node name="Idle" type="Button" parent="Safe/Columns/Menu/Cards"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_type_variation = &"QuietButton"
 
@@ -181,7 +181,7 @@ theme_override_constants/separation = 12
 
 [node name="Endless" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
@@ -189,7 +189,7 @@ text = "Endless Dojo"
 
 [node name="Fighters" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
@@ -197,7 +197,7 @@ text = "Fighters"
 
 [node name="Workshop" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"
@@ -205,7 +205,7 @@ text = "Workshop"
 
 [node name="SettingsButton" type="Button" parent="Safe/Columns/Menu/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"QuietButton"

@@ -157,7 +157,12 @@ jobs:
           if [ -f /tmp/test.log ]; then
             announce "Sections and heartbeat" "$(grep -E '^(==|  ·|STALLED)' /tmp/test.log | tail -n 10)"
             announce "Last lines of the log" "$(tail -c 900 /tmp/test.log)"
-            announce "Errors" "$(grep -m 5 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading|FAILED' /tmp/test.log)"
+            for range in 1-8 9-16 17-24 25-32; do
+              from=${range%-*}
+              to=${range#*-}
+              announce "Failures $range" "$(grep -E 'FAILED' /tmp/test.log | sed -n "${from},${to}p")"
+            done
+            announce "Errors" "$(grep -m 5 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log)"
           fi
           if [ "$status" -ne 0 ]; then
             echo "::error title=The smoke test stopped ($status)::see the annotations above"

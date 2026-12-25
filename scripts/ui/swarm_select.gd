@@ -34,13 +34,13 @@ func _build() -> void:
 	for side: String in ["left", "right"]:
 		safe.add_theme_constant_override("margin_" + side, 44)
 	for side: String in ["top", "bottom"]:
-		safe.add_theme_constant_override("margin_" + side, 36)
+		safe.add_theme_constant_override("margin_" + side, 26)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(safe)
 	var page := VBoxContainer.new()
 	page.name = "Page"
 	page.custom_minimum_size = Vector2(560, 0)
-	page.add_theme_constant_override("separation", 10)
+	page.add_theme_constant_override("separation", 8)
 	safe.add_child(page)
 
 	var row := HBoxContainer.new()
@@ -75,7 +75,7 @@ func _build() -> void:
 	_note.name = "Note"
 	_note.theme_type_variation = &"PanelText"
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note.custom_minimum_size = Vector2(0, 54)
+	_note.custom_minimum_size = Vector2(0, 46)
 	page.add_child(_note)
 
 	_endless = CheckButton.new()
@@ -86,7 +86,7 @@ func _build() -> void:
 
 	_start = Button.new()
 	_start.name = "Start"
-	_start.custom_minimum_size = Vector2(0, 74)
+	_start.custom_minimum_size = Vector2(0, 66)
 	_start.add_theme_font_size_override("font_size", 30)
 	_start.text = tr("Enter the Swarm")
 	page.add_child(_start)
