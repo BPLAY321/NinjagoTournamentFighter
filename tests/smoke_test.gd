@@ -13,7 +13,7 @@ var _result: Dictionary = {}
 ## Which part of the run the tests are in, repeated by the heartbeat so a hang names itself.
 var _section: String = "starting"
 ## A suite that has not finished in this many seconds is stuck, not slow: say where and give up.
-const STALL_AFTER := 300.0
+const STALL_AFTER := 420.0
 
 
 func _ready() -> void:

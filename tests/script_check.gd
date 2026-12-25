@@ -20,8 +20,10 @@ func _initialize() -> void:
 			bad += 1
 			print("PARSE FAILED: %s" % path)
 			continue
+		# A script that is already running -- every autoload -- cannot be recompiled in place, and
+		# that is not an error. load() above has compiled it either way.
 		var error := script.reload()
-		if error != OK:
+		if error != OK and error != ERR_ALREADY_IN_USE and error != ERR_LOCKED:
 			bad += 1
 			print("PARSE FAILED: %s (error %d)" % [path, error])
 	print("checked %d scripts, %d would not compile" % [paths.size(), bad])
