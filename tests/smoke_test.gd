@@ -1010,6 +1010,8 @@ func _test_tournaments() -> void:
 	var plans: Array[Array] = [
 		[1, "tamsin_wick", 0, false], [2, "bodkin_rudd", 1, false], [5, "juno_kiln", 4, true],
 		[8, "wren_halyard", 5, true], [12, "dot_trapeze", 7, true], [16, "dawn_sparrow", 10, true],
+		# A milestone Night: the last round puts two champions in the ring at once.
+		[20, "dawn_sparrow", 13, true],
 	]
 	for plan in plans:
 		var number: int = plan[0]
@@ -1023,6 +1025,9 @@ func _test_tournaments() -> void:
 			Save.selected = id
 			var before := Save.glims
 			var arena := await _open_arena(Game.Mode.TOURNAMENT, number)
+			if Roster.chapter(number).has_twin():
+				var waves: Array[Dictionary] = arena.director._waves
+				_check(waves[waves.size() - 1]["foes"].size() >= 2, "Night %d ends with two champions" % number)
 			if plan[3]:
 				arena.player.max_health *= 6.0
 				arena.player.heal(INF)
