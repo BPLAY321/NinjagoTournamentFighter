@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.949, 0.7529, 0.8, 1)
+eyes = Color(0.9412, 0.5412, 0.6588, 1)
+hair_color = Color(0.9725, 0.8627, 0.902, 1)
+hair_tip = Color(0.7843, 0.4157, 0.5412, 1)
+main = Color(0.949, 0.902, 0.9333, 1)
+second = Color(0.6588, 0.4157, 0.5333, 1)
+accent = Color(1, 0.9647, 0.9804, 1)
+metal = Color(0.9098, 0.7529, 0.4392, 1)
+hair = PackedStringArray("cap", "blunt", "short")
+outfit = PackedStringArray("tabard", "trousers", "boots", "cape", "gloves", "belt")
+mood = &"sleepy"
+build = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"djinn_rosy"
+display_name = "Rosy Djinn"
+title = "Rosy Chaos Djinn"
+bio = "Escaped from a lamp, an oven and one very long lecture. Has three wishes left and intends to spend them all on sweets and one good punch."
+art = "Stretch Punch"
+ultimate_title = "Vaporise"
+chapter = 14
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 2
+element = 0
+ultimate = 6
+patterns = PackedStringArray()
+scale = 1.14
+health = 148.0
+power = 15.0
+speed = 6.8
+defense = 12.0
+flare = 1.0
+price = 2500
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

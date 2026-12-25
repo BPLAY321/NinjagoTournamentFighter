@@ -57,7 +57,7 @@ func _ready() -> void:
 	camera.target = player
 	camera.snap_to_target()
 	AudioManager.set_arena(true)
-	AudioManager.play_music(&"battle")
+	AudioManager.play_music(&"abyssal_swarm")
 	Vfx.prewarm(world, Vector3(0, 0.2, -3), [player.data.element, ElementLibrary.Element.BRASS] as Array[int])
 	_warm_up()
 	director.setup(self)

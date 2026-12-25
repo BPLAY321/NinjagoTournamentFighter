@@ -20,7 +20,7 @@ const HINTS: Array[String] = [
 	"Level up Wax, Heat, Draught or Flare in the roster screen.",
 	"The Abyssal Swarm never ends. Surviving is the whole score.",
 	"In the swarm, keep moving. Standing still is how a crowd swallows you.",
-	"The Idle Realm keeps gathering Glims while you are away.",
+	"The Idle Realm fills its chest with gold, EXP and materials for a day while you are away.",
 	"Swap buttons any time in Settings if your pad feels backwards.",
 ]
 

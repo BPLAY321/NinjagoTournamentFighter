@@ -1,18 +1,23 @@
 class_name AnimeBody
 extends AnimeHair
-## Sculpts one fighter as a single skinned mesh: anatomy, layered hair and layered clothes.
+## Sculpts one fighter: anatomy and clothes in one skinned mesh, and the hair in a second one.
 ## AnimeFigure holds the body, AnimeHair the hairstyles; this script holds the painted face and the
 ## wardrobe. Every wear_<name> method can be named in FighterLook.outfit or SuitData.extra.
+##
+## Hair is baked on its own so the rig can hang every strand under one HeadHairAnchor. Nothing
+## that grows out of a head is ever welded to the torso.
 
 const W := Sculpt.Weave
 
 static var _bodies: Dictionary = {}
 static var _faces: Dictionary = {}
+static var _hairs: Dictionary = {}
 
 
 static func clear() -> void:
 	_bodies.clear()
 	_faces.clear()
+	_hairs.clear()
 
 
 static func _maker(p_look: FighterLook, p_glow: Color, p_crest: int) -> AnimeBody:
@@ -29,6 +34,15 @@ static func body(key: String, p_look: FighterLook, p_glow: Color, p_crest: int =
 		maker._build()
 		_bodies[key] = maker.s.bake()
 	return _bodies[key]
+
+
+## The hair on its own, in the same space as the body: one mesh for every strand, lock and plait.
+static func hair_mesh(key: String, p_look: FighterLook, p_glow: Color, p_crest: int = 0) -> ArrayMesh:
+	if not _hairs.has(key):
+		var maker := _maker(p_look, p_glow, p_crest)
+		maker._build_hair()
+		_hairs[key] = maker.s.bake()
+	return _hairs[key]
 
 
 ## The painted face, relative to the middle of the head.
@@ -63,6 +77,13 @@ func _build() -> void:
 		s.home()
 		s.hand = 1.0
 		call("wear_" + piece)
+	proportion()
+
+
+## The same three hair layers, baked as their own mesh.
+func _build_hair() -> void:
+	_w = look.build
+	_curve = look.figure()
 	for piece in look.hair:
 		s.home()
 		s.hand = 1.0

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9098, 0.7608, 0.6275, 1)
+eyes = Color(0.1647, 0.1333, 0.2, 1)
+hair_color = Color(0.07059, 0.06275, 0.102, 1)
+hair_tip = Color(0.2902, 0.2392, 0.3882, 1)
+main = Color(0.2941, 0.1843, 0.4784, 1)
+second = Color(0.1333, 0.08627, 0.2118, 1)
+accent = Color(0.9373, 0.9098, 0.9725, 1)
+metal = Color(0.7843, 0.6902, 0.4392, 1)
+hair = PackedStringArray("cap", "bangs", "short")
+outfit = PackedStringArray("robe", "sash", "trousers", "gloves", "boots", "scabbard")
+mood = &"calm"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"scholar_violet"
+display_name = "Violet Scholar"
+title = "Awakened Scholar"
+bio = "Reads two books at once and remembers three. When the fight starts he closes the book, which is the only warning anyone gets."
+art = "Bookmark Palm"
+ultimate_title = "Latent Thunderclap"
+chapter = 21
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 0
+element = 13
+ultimate = 1
+patterns = PackedStringArray()
+scale = 1.0
+health = 124.0
+power = 15.0
+speed = 7.8
+defense = 9.0
+flare = 1.0
+price = 2200
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

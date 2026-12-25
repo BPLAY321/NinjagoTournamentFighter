@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9255, 0.7765, 0.6431, 1)
+eyes = Color(0.1647, 0.1412, 0.1333, 1)
+hair_color = Color(0.102, 0.08627, 0.07843, 1)
+hair_tip = Color(0.251, 0.2196, 0.1843, 1)
+main = Color(0.5412, 0.1843, 0.2275, 1)
+second = Color(0.1647, 0.07843, 0.09412, 1)
+accent = Color(0.9922, 0.949, 0.8941, 1)
+metal = Color(0.7843, 0.6275, 0.3137, 1)
+hair = PackedStringArray("cap", "spikes", "sides")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "boots", "belt", "bracers")
+mood = &"fierce"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"chords_steel"
+display_name = "Chords of Steel"
+title = "Chords of Steel"
+bio = "Practises his voice in the stairwell because the stairwell complains less than the office. When he shouts, the room agrees with him."
+art = "Sonic Fists"
+ultimate_title = "Courtroom Crescendo"
+chapter = 14
+faction = "The Turnabout Court"
+role = 0
+behaviour = 0
+element = 9
+ultimate = 1
+patterns = PackedStringArray()
+scale = 1.0
+health = 122.0
+power = 15.0
+speed = 8.4
+defense = 9.0
+flare = 1.0
+price = 2100
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

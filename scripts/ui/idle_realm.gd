@@ -1,273 +1,937 @@
 extends Screen
-## The Idle Realm: a quiet room where lamps gather Glims on their own. The player collects
-## what has gathered and spends it on keepers (more Glims per second) and lanterns (more hours
-## kept while away). Built in code so it needs no art beyond the theme.
+## The Idle Realm, in the shape of a gacha team RPG: a hub with the featured fighter and the AFK
+## chest, and tabs for the campaign, the roster, the formation, the Astral Gate, the ranked arena
+## and the achievements. Everything is built in code, so it needs no art beyond the theme.
+##
+## Gold, Hero EXP and Awakening Materials come from the chest and from battles. Astral Gems only
+## ever come from achievements and the arena -- never from idling.
 
-const CARD_MIN := Vector2(0, 116)
+const TAB_HUB := 0
+const TAB_BATTLE := 1
+const TAB_HEROES := 2
+const TAB_FORMATION := 3
+const TAB_SUMMON := 4
+const TAB_ARENA := 5
+const TAB_ACHIEVEMENTS := 6
+const TAB_NAMES: Array[String] = ["Hub", "Battle", "Heroes", "Formation", "Summon", "Arena", "Achievements"]
+## How many heroes the roster list shows at once: enough to see a squad, not enough to lag a phone.
+const LIST_LIMIT := 40
 
-var _lantern: Lampart
+var _tabs: TabContainer
 var _back: Button
-var _keeper_text: Label
-var _lantern_text: Label
-var _waiting: Label
-var _rate: Label
-var _fill: Label
-var _glow: Label
-var _keepers: Button
-var _lanterns: Button
-var _take: Button
-
-
-## The lantern drawn behind the numbers: a slow flame and a halo of motes.
-class Lampart extends Control:
-	var light: Color = Color("f0a850")
-	var glow: Color = Color("ffd8a0")
-	var time: float = 0.0
-	var amount: float = 0.0
-
-	func _process(delta: float) -> void:
-		time += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		var middle := size * 0.5
-		var unit := minf(size.x, size.y) * 0.5
-		var swell := 0.92 + 0.08 * sin(time * 1.7) + 0.04 * sin(time * 3.1)
-		# Halo.
-		for i in 7:
-			var radius := unit * (0.34 + 0.085 * i) * swell
-			draw_circle(middle, radius, Color(glow, 0.030 * (7 - i) / 7.0 * (0.6 + amount)))
-		# Motes drifting up out of the flame.
-		for i in 14:
-			var phase := fmod(time * (0.16 + 0.05 * (i % 5)) + i * 0.37, 1.0)
-			var across := sin(i * 2.3 + time * 0.6) * unit * 0.30
-			var at := middle + Vector2(across, unit * (0.36 - phase * 1.1))
-			draw_circle(at, unit * 0.016 * (1.0 - phase), Color(glow, 0.7 * (1.0 - phase) * (0.4 + amount)))
-		# The lantern body: a paper shell with ribs and a brass cap.
-		var body := Rect2(middle - Vector2(unit * 0.26, unit * 0.24), Vector2(unit * 0.52, unit * 0.56))
-		draw_rect(body, Color(light, 0.22 + 0.16 * amount), true)
-		draw_rect(body, Color(glow, 0.55), false, unit * 0.012)
-		for i in 5:
-			var y := body.position.y + body.size.y * (i + 1) / 6.0
-			draw_line(Vector2(body.position.x, y), Vector2(body.end.x, y), Color(glow, 0.20), unit * 0.006)
-		var flame := middle + Vector2(0, unit * 0.10)
-		for i in 5:
-			var tall := unit * (0.10 - i * 0.016) * (1.0 + 0.12 * sin(time * 6.0 + i))
-			draw_circle(flame + Vector2(0, -i * tall * 0.5), tall, Color(glow, 0.16 + 0.05 * i))
-		draw_line(middle - Vector2(0, unit * 0.30), middle - Vector2(0, unit * 0.36), Color(glow, 0.7), unit * 0.012)
-		draw_circle(middle - Vector2(0, unit * 0.38), unit * 0.030, Color(light, 0.9))
+var _gold: Label
+var _exp: Label
+var _mats: Label
+var _gems: Label
+## Hub.
+var _stage_label: Label
+var _chest_time: Label
+var _chest_gold: Label
+var _chest_exp: Label
+var _chest_mats: Label
+var _claim: Button
+var _squad_power: Label
+var _aura: Label
+var _featured_name: Label
+var _featured_note: Label
+## Battle.
+var _battle_stage: Label
+var _battle_note: Label
+var _battle_fight: Button
+var _auto: CheckButton
+var _speed_buttons: Array[Button] = []
+var _battle_result: Label
+## Heroes.
+var _hero_list: VBoxContainer
+var _hero_detail: VBoxContainer
+var _hero_note: Label
+var _picked_hero: String = ""
+## Formation.
+var _slot_buttons: Array[Button] = []
+var _slot_picked: int = 0
+var _formation_note: Label
+var _formation_aura: Label
+var _assign_list: VBoxContainer
+## Summon.
+var _summon_note: Label
+var _summon_one: Button
+var _summon_ten: Button
+var _summon_results: VBoxContainer
+## Arena.
+var _arena_note: Label
+var _arena_points: Label
+var _arena_offers: VBoxContainer
+var _arena_result: Label
+## Achievements.
+var _achievements: VBoxContainer
+var _achievement_note: Label
+var _battle_view: Control
+var _dirty: bool = false
 
 
 func _ready() -> void:
-	AudioManager.play_music(&"menu")
+	AudioManager.play_music(&"idle_lobby")
 	_build()
 	_back.pressed.connect(_go_back)
-	_take.pressed.connect(_on_collect)
-	_keepers.pressed.connect(_on_keeper)
-	_lanterns.pressed.connect(_on_lantern)
-	Realm.changed.connect(_refresh)
-	_refresh()
-	%Stage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
+	Idle.changed.connect(_on_idle_changed)
+	# The wallet and the chest are the only things that move on their own: a slow beat is plenty,
+	# and a light one keeps a phone from heating up while the player reads a menu.
+	var beat := Timer.new()
+	beat.wait_time = 0.5
+	beat.timeout.connect(_on_beat)
+	add_child(beat)
+	beat.start()
+	_refresh_wallet()
+	_refresh_hub()
+	_refresh_battle()
+	_show_featured()
 	arrive()
-	UiMotion.cascade(page(), 0.07, 0.2)
+	UiMotion.cascade(_tabs.get_current_tab_control(), 0.05, 0.15)
+	_rebuild_heroes()
+	_rebuild_formation()
+	_rebuild_achievements()
+	_refresh_summon()
+	_rebuild_arena()
 
+
+func _hints() -> Array:
+	return [[&"ui_accept", "Select"], [&"ui_cancel", "Back"], [&"tab_left", "Page"]]
+
+
+func _on_idle_changed() -> void:
+	_dirty = true
+
+
+func _on_beat() -> void:
+	if _dirty:
+		_dirty = false
+		_refresh_wallet()
+		_refresh_hub()
+
+
+# --- Building -----------------------------------------------------------------
 
 func _build() -> void:
 	var safe := MarginContainer.new()
 	safe.name = "Safe"
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 44)
-	safe.add_theme_constant_override("margin_right", 44)
-	safe.add_theme_constant_override("margin_top", 26)
-	safe.add_theme_constant_override("margin_bottom", 26)
+	safe.add_theme_constant_override("margin_left", 22)
+	safe.add_theme_constant_override("margin_right", 22)
+	safe.add_theme_constant_override("margin_top", 12)
+	safe.add_theme_constant_override("margin_bottom", 12)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(safe)
 	var page := VBoxContainer.new()
 	page.name = "Page"
-	page.add_theme_constant_override("separation", 10)
+	page.add_theme_constant_override("separation", 8)
 	safe.add_child(page)
 
-	var row := HBoxContainer.new()
-	row.name = "Row"
-	row.add_theme_constant_override("separation", 10)
-	page.add_child(row)
-	var back := Button.new()
-	back.name = "Back"
-	back.text = tr("Back")
-	back.theme_type_variation = &"QuietButton"
-	back.custom_minimum_size = Vector2(150, 58)
-	row.add_child(back)
-	_back = back
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	page.add_child(top)
+	_back = Button.new()
+	_back.name = "Back"
+	_back.text = tr("Back")
+	_back.theme_type_variation = &"QuietButton"
+	_back.custom_minimum_size = Vector2(130, 50)
+	top.add_child(_back)
 	var heading := Label.new()
-	heading.theme_type_variation = &"Title"
-	heading.add_theme_font_size_override("font_size", 54)
+	heading.theme_type_variation = &"Heading"
 	heading.text = tr("Idle Realm")
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(heading)
+	top.add_child(heading)
+	_gold = _coin(top, &"Gold")
+	_exp = _coin(top, &"Exp")
+	_mats = _coin(top, &"Mats")
+	_gems = _coin(top, &"Gems")
 
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 26)
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(columns)
-
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(520, 0)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 12)
-	columns.add_child(left)
-
-	_lantern = Lampart.new()
-	_lantern.name = "Lamp"
-	_lantern.custom_minimum_size = Vector2(0, 250)
-	_lantern.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_lantern)
-
-	_waiting = Label.new()
-	_waiting.name = "Waiting"
-	_waiting.theme_type_variation = &"Title"
-	_waiting.add_theme_font_size_override("font_size", 66)
-	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(_waiting)
-
-	_glow = Label.new()
-	_glow.name = "Gather"
-	_glow.theme_type_variation = &"PanelText"
-	_glow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(_glow)
-
-	var take := Button.new()
-	take.name = "Collect"
-	take.custom_minimum_size = Vector2(0, 70)
-	take.add_theme_font_size_override("font_size", 32)
-	take.text = tr("Gather the light")
-	left.add_child(take)
-	_take = take
-
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(520, 0)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 16)
-	columns.add_child(right)
-
-	var rate_card := _card(right, "Rate")
-	_rate = _label(rate_card, "Rate")
-	_fill = _label(rate_card, "Fill")
-
-	_keepers = _upgrade(right, "Keeper")
-	_lanterns = _upgrade(right, "Lantern")
+	_tabs = TabContainer.new()
+	_tabs.name = "Pages"
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.add_theme_constant_override("side_margin", 0)
+	page.add_child(_tabs)
+	for name in TAB_NAMES:
+		var scroll := ScrollContainer.new()
+		scroll.name = name
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
+		var body := VBoxContainer.new()
+		body.name = "Body"
+		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body.add_theme_constant_override("separation", 8)
+		scroll.add_child(body)
+		_tabs.add_child(scroll)
+	_tabs.set_tab_title(TAB_HUB, tr("Hub"))
+	_tabs.set_tab_title(TAB_BATTLE, tr("Battle"))
+	_tabs.set_tab_title(TAB_HEROES, tr("Heroes"))
+	_tabs.set_tab_title(TAB_FORMATION, tr("Formation"))
+	_tabs.set_tab_title(TAB_SUMMON, tr("Summon"))
+	_tabs.set_tab_title(TAB_ARENA, tr("Arena"))
+	_tabs.set_tab_title(TAB_ACHIEVEMENTS, tr("Achievements"))
+	_build_hub(_body(TAB_HUB))
+	_build_battle(_body(TAB_BATTLE))
+	_build_heroes(_body(TAB_HEROES))
+	_build_formation(_body(TAB_FORMATION))
+	_build_summon(_body(TAB_SUMMON))
+	_build_arena(_body(TAB_ARENA))
+	_build_achievements(_body(TAB_ACHIEVEMENTS))
+	_tabs.tab_changed.connect(_on_tab_changed)
+	_tabs.current_tab = TAB_HUB
 
 
-## A small panel with a heading; returns its body VBox.
-func _card(parent: Control, id: String) -> VBoxContainer:
+func _body(index: int) -> VBoxContainer:
+	return _tabs.get_child(index).get_node("Body") as VBoxContainer
+
+
+func _coin(parent: Control, which: StringName) -> Label:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	parent.add_child(box)
+	var title := Label.new()
+	title.theme_type_variation = &"PanelSmall"
+	match which:
+		&"Gold":
+			title.text = tr("Gold")
+		&"Exp":
+			title.text = tr("EXP")
+		&"Mats":
+			title.text = tr("Mats")
+		_:
+			title.text = tr("Gems")
+	box.add_child(title)
+	var value := Label.new()
+	value.theme_type_variation = &"PanelBold"
+	value.custom_minimum_size = Vector2(84, 0)
+	box.add_child(value)
+	return value
+
+
+func _panel(parent: Control) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	panel.name = id + "Panel"
 	panel.theme_type_variation = &"RowPanel"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(panel)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 8)
+	body.add_theme_constant_override("separation", 6)
 	panel.add_child(body)
 	return body
 
 
-func _label(parent: Control, id: String) -> Label:
-	var line := Label.new()
-	line.name = id
-	line.theme_type_variation = &"PanelText"
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(line)
-	return line
+func _line(parent: Control, text: String, variation: StringName = &"PanelText", size: int = 0) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = variation
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if size > 0:
+		label.add_theme_font_size_override(&"font_size", size)
+	parent.add_child(label)
+	return label
 
 
-func _upgrade(parent: Control, id: String) -> Button:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"RowPanel"
-	parent.add_child(panel)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 8)
-	panel.add_child(body)
-	var line := _label(body, id + "Text")
-	if id == "Keeper":
-		_keeper_text = line
-	else:
-		_lantern_text = line
+func _button(parent: Control, text: String, height: int = 46) -> Button:
 	var button := Button.new()
-	button.name = id
-	button.custom_minimum_size = Vector2(0, 62)
-	button.theme_type_variation = &"QuietButton"
-	button.add_theme_font_size_override("font_size", 24)
-	body.add_child(button)
+	button.text = text
+	button.custom_minimum_size = Vector2(0, height)
+	button.add_theme_font_size_override(&"font_size", 22)
+	parent.add_child(button)
 	return button
 
 
-func page() -> Node:
-	return get_node_or_null("Safe/Page")
+# --- Hub ----------------------------------------------------------------------
+
+func _build_hub(body: VBoxContainer) -> void:
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 14)
+	body.add_child(columns)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 8)
+	columns.add_child(left)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 8)
+	columns.add_child(right)
+
+	var chest := _panel(left)
+	_line(chest, tr("AFK Chest"), &"PanelHeading", 26)
+	_stage_label = _line(chest, "", &"PanelBold", 22)
+	_chest_time = _line(chest, "", &"PanelSmall")
+	_chest_gold = _line(chest, "", &"PanelText")
+	_chest_exp = _line(chest, "", &"PanelText")
+	_chest_mats = _line(chest, "", &"PanelText")
+	_claim = _button(chest, tr("Claim"), 52)
+	_claim.pressed.connect(_on_claim)
+
+	var squad := _panel(right)
+	_line(squad, tr("Your squad"), &"PanelHeading", 26)
+	_squad_power = _line(squad, "", &"PanelBold", 22)
+	_aura = _line(squad, "", &"PanelText")
+	_featured_name = _line(squad, "", &"PanelBold", 24)
+	_featured_note = _line(squad, "", &"PanelSmall")
+
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 8)
+	body.add_child(nav)
+	var shortcuts: Array = [
+		[tr("Battle"), TAB_BATTLE], [tr("Heroes"), TAB_HEROES], [tr("Formation"), TAB_FORMATION],
+		[tr("Summon"), TAB_SUMMON], [tr("Arena"), TAB_ARENA], [tr("Achievements"), TAB_ACHIEVEMENTS],
+	]
+	for pair: Array in shortcuts:
+		var button := _button(nav, String(pair[0]), 44)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.theme_type_variation = &"QuietButton"
+		button.pressed.connect(_go_tab.bind(int(pair[1])))
 
 
-func _hints() -> Array:
-	return [[&"ui_accept", "Select"], [&"ui_cancel", "Back"]]
+# --- Battle -------------------------------------------------------------------
+
+func _build_battle(body: VBoxContainer) -> void:
+	var panel := _panel(body)
+	_battle_stage = _line(panel, "", &"PanelHeading", 30)
+	_battle_note = _line(panel, "", &"PanelText")
+	_battle_fight = _button(panel, tr("Fight the stage"), 58)
+	_battle_fight.pressed.connect(_on_fight)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 8)
+	panel.add_child(tools)
+	for rate in 3:
+		var button := _button(tools, "%dx" % (rate + 1), 46)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.theme_type_variation = &"QuietButton"
+		button.pressed.connect(_set_speed.bind(rate + 1))
+		_speed_buttons.append(button)
+	_auto = CheckButton.new()
+	_auto.text = tr("Auto-advance stage")
+	_auto.button_pressed = Idle.auto_stage
+	_auto.toggled.connect(func(on: bool) -> void: Idle.auto_stage = on)
+	panel.add_child(_auto)
+	var stepping := HBoxContainer.new()
+	stepping.add_theme_constant_override("separation", 8)
+	panel.add_child(stepping)
+	var back_stage := _button(stepping, tr("Earlier stage"), 46)
+	back_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_stage.theme_type_variation = &"QuietButton"
+	back_stage.pressed.connect(_step_stage.bind(-1))
+	var next_stage := _button(stepping, tr("Later stage"), 46)
+	next_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_stage.theme_type_variation = &"QuietButton"
+	next_stage.pressed.connect(_step_stage.bind(1))
+	_battle_result = _line(panel, "", &"PanelBold", 22)
+
+
+# --- Heroes -------------------------------------------------------------------
+
+func _build_heroes(body: VBoxContainer) -> void:
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 12)
+	body.add_child(columns)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(430, 0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	columns.add_child(scroll)
+	_hero_list = VBoxContainer.new()
+	_hero_list.add_theme_constant_override("separation", 6)
+	_hero_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_hero_list)
+	_hero_detail = VBoxContainer.new()
+	_hero_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hero_detail.add_theme_constant_override("separation", 8)
+	columns.add_child(_hero_detail)
+	_hero_note = _line(body, "", &"PanelSmall")
+
+
+func _rebuild_heroes() -> void:
+	if _hero_list == null:
+		return
+	for child in _hero_list.get_children():
+		child.queue_free()
+	var ids: Array[String] = []
+	for id: String in Idle.heroes:
+		ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool: return Idle.power_of(a) > Idle.power_of(b))
+	var shown := 0
+	for id: String in ids:
+		if shown >= LIST_LIMIT:
+			break
+		var character := Roster.character(StringName(id))
+		if character == null:
+			continue
+		var stars := ""
+		for i in Idle.stars_of(id):
+			stars += "★"
+		var button := Button.new()
+		button.text = "%s  Lv %d  %s" % [character.display_name, Idle.level_of(id), stars]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(0, 44)
+		button.add_theme_font_size_override(&"font_size", 20)
+		button.add_theme_color_override("font_color", IdleData.rarity_color(IdleData.rarity_of(character)))
+		button.pressed.connect(_pick_hero.bind(id, button))
+		_hero_list.add_child(button)
+		shown += 1
+	if _picked_hero == "" and not ids.is_empty():
+		_picked_hero = ids[0]
+	_show_hero()
+	_hero_note.text = tr("%d heroes, showing %d") % [ids.size(), mini(ids.size(), LIST_LIMIT)]
+
+
+func _pick_hero(id: String, button: Button) -> void:
+	_picked_hero = id
+	AudioManager.play(&"tap")
+	for sibling in _hero_list.get_children():
+		if sibling is Button:
+			(sibling as Button).button_pressed = sibling == button
+	_show_hero()
+
+
+func _show_hero() -> void:
+	if _hero_detail == null:
+		return
+	for child in _hero_detail.get_children():
+		child.queue_free()
+	var character := Roster.character(StringName(_picked_hero))
+	if character == null or not Idle.owns(_picked_hero):
+		_line(_hero_detail, tr("Pick a hero"), &"PanelHeading", 26)
+		return
+	var rarity := IdleData.rarity_of(character)
+	var head := _line(_hero_detail, character.display_name, &"PanelHeading", 30)
+	head.add_theme_color_override("font_color", IdleData.rarity_color(rarity))
+	_line(_hero_detail, "%s  ·  %s" % [tr(character.title), IdleData.rarity_name(rarity)], &"PanelSmall")
+	_line(_hero_detail, tr("Level %d of %d") % [Idle.level_of(_picked_hero), Idle.level_cap(_picked_hero)], &"PanelBold", 22)
+	var stats := Idle.hero_stats(_picked_hero)
+	_line(_hero_detail, tr("Health %d   Attack %d   Defence %d") % [roundi(stats["hp"]), roundi(stats["atk"]), roundi(stats["defence"])], &"PanelText")
+	_line(_hero_detail, tr("Power %d") % Idle.power_of(_picked_hero), &"PanelBold")
+	var cost := Idle.level_cost(_picked_hero)
+	var level_button := _button(_hero_detail, tr("Level up  %d gold, %d EXP") % [int(cost["gold"]), int(cost["exp"])], 48)
+	level_button.disabled = not Idle.can_level(_picked_hero)
+	level_button.pressed.connect(_on_level)
+	var star_cost := Idle.star_cost(_picked_hero)
+	var star_button := _button(_hero_detail, tr("Star up  %d materials, %d shards") % [int(star_cost["mats"]), int(star_cost["shards"])], 48)
+	star_button.disabled = not Idle.can_star(_picked_hero)
+	star_button.pressed.connect(_on_star)
+	_line(_hero_detail, tr("Shards: %d of the %d needed") % [Idle.shards_of(_picked_hero), int(star_cost["shards"])], &"PanelSmall")
+	var gear := Idle.gear_of(_picked_hero)
+	var gear_row := HBoxContainer.new()
+	gear_row.add_theme_constant_override("separation", 6)
+	_hero_detail.add_child(gear_row)
+	for slot in IdleData.GEAR_SLOTS.size():
+		var piece := Button.new()
+		piece.text = "%s %d" % [tr(IdleData.GEAR_SLOTS[slot]), int(gear[slot])]
+		piece.custom_minimum_size = Vector2(0, 44)
+		piece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		piece.add_theme_font_size_override(&"font_size", 18)
+		piece.theme_type_variation = &"QuietButton"
+		piece.disabled = not Idle.can_gear(_picked_hero, slot)
+		piece.pressed.connect(_on_gear.bind(slot))
+		gear_row.add_child(piece)
+	var featured := _button(_hero_detail, tr("Show in the hub"), 44)
+	featured.theme_type_variation = &"QuietButton"
+	featured.pressed.connect(func() -> void:
+		Idle.set_featured(_picked_hero)
+		_show_featured())
+
+
+# --- Formation ----------------------------------------------------------------
+
+func _build_formation(body: VBoxContainer) -> void:
+	var panel := _panel(body)
+	_line(panel, tr("Two in front, three behind"), &"PanelHeading", 26)
+	var rows := HBoxContainer.new()
+	rows.add_theme_constant_override("separation", 8)
+	panel.add_child(rows)
+	for slot in IdleData.SLOTS:
+		var button := _button(rows, IdleData.SLOT_NAMES[slot], 62)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_pick_slot.bind(slot))
+		_slot_buttons.append(button)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 8)
+	panel.add_child(tools)
+	var auto := _button(tools, tr("Fill the empty slots"), 46)
+	auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auto.theme_type_variation = &"QuietButton"
+	auto.pressed.connect(func() -> void:
+		Idle.auto_squad()
+		_rebuild_formation())
+	_formation_aura = _line(panel, "", &"PanelBold", 22)
+	_formation_note = _line(panel, "", &"PanelSmall")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 190)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	body.add_child(scroll)
+	_assign_list = VBoxContainer.new()
+	_assign_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_assign_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(_assign_list)
+
+
+func _pick_slot(slot: int) -> void:
+	_slot_picked = clampi(slot, 0, IdleData.SLOTS - 1)
+	AudioManager.play(&"tap")
+	_rebuild_formation()
+
+
+func _rebuild_formation() -> void:
+	if _assign_list == null:
+		return
+	for slot in IdleData.SLOTS:
+		var id := Idle.squad[slot]
+		var character: CharacterData = Roster.character(StringName(id)) if id != "" else null
+		var name := tr("Empty") if character == null else "%s  Lv %d" % [character.display_name, Idle.level_of(id)]
+		_slot_buttons[slot].text = "%s%s" % [IdleData.SLOT_NAMES[slot], "\n" + name]
+		_slot_buttons[slot].theme_type_variation = &"Button" if slot == _slot_picked else &"QuietButton"
+	var aura := Idle.aura()
+	_formation_aura.text = tr(String(aura["text"]))
+	_formation_note.text = tr("Filling %s") % IdleData.SLOT_NAMES[_slot_picked]
+	for child in _assign_list.get_children():
+		child.queue_free()
+	var ids: Array[String] = []
+	for id: String in Idle.heroes:
+		ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool: return Idle.power_of(a) > Idle.power_of(b))
+	var shown := 0
+	for id: String in ids:
+		if shown >= LIST_LIMIT:
+			break
+		var character := Roster.character(StringName(id))
+		if character == null:
+			continue
+		var label := "%s  Lv %d  ·  %s" % [character.display_name, Idle.level_of(id), IdleData.faction_name(IdleData.faction_of(character))]
+		var button := _button(_assign_list, label, 42)
+		button.theme_type_variation = &"QuietButton"
+		button.add_theme_font_size_override(&"font_size", 19)
+		button.pressed.connect(_assign.bind(id))
+		if Idle.squad.has(id):
+			button.add_theme_color_override("font_color", IdleData.rarity_color(IdleData.rarity_of(character)))
+		shown += 1
+
+
+func _assign(id: String) -> void:
+	Idle.set_slot(_slot_picked, id)
+	AudioManager.play(&"tap")
+	_rebuild_formation()
+
+
+# --- Summon -------------------------------------------------------------------
+
+func _build_summon(body: VBoxContainer) -> void:
+	var panel := _panel(body)
+	_line(panel, tr("Astral Gate"), &"PanelHeading", 28)
+	_line(panel, tr("R: 56%   SR: 28%   SSR: 13%   UR: 3%"), &"PanelText")
+	_line(panel, tr("Gems come from achievements and the arena, never from idling."), &"PanelSmall")
+	_summon_note = _line(panel, "", &"PanelBold", 22)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	panel.add_child(row)
+	_summon_one = _button(row, "", 56)
+	_summon_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summon_one.pressed.connect(_on_summon.bind(1))
+	_summon_ten = _button(row, "", 56)
+	_summon_ten.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summon_ten.pressed.connect(_on_summon.bind(10))
+	_summon_results = VBoxContainer.new()
+	_summon_results.add_theme_constant_override("separation", 4)
+	body.add_child(_summon_results)
+
+
+func _refresh_summon() -> void:
+	if _summon_one == null:
+		return
+	_summon_one.text = tr("Summon once  %d") % IdleData.SUMMON_COST
+	_summon_ten.text = tr("Summon ten  %d") % IdleData.SUMMON_TEN_COST
+	_summon_one.disabled = not Idle.can_summon(1)
+	_summon_ten.disabled = not Idle.can_summon(10)
+	_summon_note.text = tr("Pity: %d of %d pulls towards a UR") % [Idle.pity, IdleData.PITY_UR]
+
+
+func _on_summon(count: int) -> void:
+	var results := Idle.summon(count)
+	if results.is_empty():
+		AudioManager.play(&"deny")
+		return
+	AudioManager.play(&"glim")
+	for child in _summon_results.get_children():
+		child.queue_free()
+	for offer: Dictionary in results:
+		var rarity := int(offer["rarity"])
+		var variant := String(IdleData.VARIANTS[int(offer["variant"])])
+		var text := "%s  %s" % [IdleData.rarity_name(rarity), String(offer["name"])]
+		if variant != "":
+			text = "%s  %s %s" % [IdleData.rarity_name(rarity), variant, String(offer["name"])]
+		var suffix := tr("new") if String(offer["kind"]) == "new" else "+%d %s" % [int(offer["shards"]), tr("shards")]
+		var line := _line(_summon_results, "%s   %s" % [text, suffix], &"PanelText", 20)
+		line.add_theme_color_override("font_color", IdleData.rarity_color(rarity))
+	_refresh_summon()
+	_refresh_wallet()
+	_rebuild_heroes()
+	_rebuild_formation()
+	_save()
+
+
+# --- Arena --------------------------------------------------------------------
+
+func _build_arena(body: VBoxContainer) -> void:
+	var panel := _panel(body)
+	_line(panel, tr("Ranked Arena"), &"PanelHeading", 28)
+	_arena_points = _line(panel, "", &"PanelBold", 22)
+	_arena_note = _line(panel, "", &"PanelSmall")
+	_arena_offers = VBoxContainer.new()
+	_arena_offers.add_theme_constant_override("separation", 6)
+	panel.add_child(_arena_offers)
+	_arena_result = _line(panel, "", &"PanelBold", 22)
+
+
+func _rebuild_arena() -> void:
+	if _arena_offers == null:
+		return
+	_arena_points.text = tr("Division: %s   Points: %d   Wins: %d") % [tr(Idle.division_name()), int(Idle.arena.get("points", 0)), int(Idle.arena.get("wins", 0))]
+	_arena_note.text = tr("Gems won today: %d of %d") % [Idle.arena_gem_wins(), IdleData.ARENA_DAILY_GEM_WINS]
+	for child in _arena_offers.get_children():
+		child.queue_free()
+	if Idle.squad_ids().is_empty():
+		_line(_arena_offers, tr("Set a squad before you fight"), &"PanelText")
+		return
+	var offers := Idle.arena_offers()
+	for offer: Dictionary in offers:
+		var button := _button(_arena_offers, tr("Fight a squad of %d power") % int(offer["power"]), 50)
+		button.theme_type_variation = &"QuietButton"
+		button.pressed.connect(_on_arena_fight.bind(offer))
+
+
+func _on_arena_fight(offer: Dictionary) -> void:
+	var result := Idle.arena_fight(offer)
+	AudioManager.play(&"win" if bool(result["won"]) else &"lose")
+	var points := int(result["points"])
+	_arena_result.text = tr("You won: +%d points, +%d Gems") % [points, int(result["gems"])] if bool(result["won"]) else tr("You lost: %d points") % absi(points)
+	_rebuild_arena()
+	_refresh_wallet()
+	_save()
+
+
+# --- Achievements -------------------------------------------------------------
+
+func _build_achievements(body: VBoxContainer) -> void:
+	_achievement_note = _line(body, "", &"PanelBold", 22)
+	_achievements = VBoxContainer.new()
+	_achievements.add_theme_constant_override("separation", 6)
+	body.add_child(_achievements)
+
+
+func _rebuild_achievements() -> void:
+	if _achievements == null:
+		return
+	for child in _achievements.get_children():
+		child.queue_free()
+	_achievement_note.text = tr("%d achievements are ready to claim") % Idle.claimable_achievements()
+	for entry: Dictionary in IdleData.ACHIEVEMENTS:
+		var id := String(entry["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_achievements.add_child(row)
+		var text := _line(row, tr(String(entry["title"])), &"PanelText", 20)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var progress := mini(Idle.achievement_progress(id), int(entry["goal"]))
+		var counter := Label.new()
+		counter.theme_type_variation = &"PanelSmall"
+		counter.text = "%d / %d" % [progress, int(entry["goal"])]
+		counter.custom_minimum_size = Vector2(110, 0)
+		row.add_child(counter)
+		var claim := Button.new()
+		claim.custom_minimum_size = Vector2(180, 40)
+		claim.add_theme_font_size_override(&"font_size", 18)
+		claim.theme_type_variation = &"QuietButton"
+		if Idle.achievement_claimed(id):
+			claim.text = tr("Claimed")
+			claim.disabled = true
+		elif Idle.achievement_done(id):
+			claim.text = tr("Claim %d Gems") % int(entry["gems"])
+		else:
+			claim.text = tr("Locked")
+			claim.disabled = true
+		claim.pressed.connect(_on_claim_achievement.bind(id))
+		row.add_child(claim)
+
+
+func _on_claim_achievement(id: String) -> void:
+	if Idle.claim_achievement(id) > 0:
+		AudioManager.play(&"buy")
+		_rebuild_achievements()
+		_refresh_wallet()
+		_refresh_summon()
+
+
+# --- Actions ------------------------------------------------------------------
+
+func _on_claim() -> void:
+	var got := Idle.claim_chest()
+	if int(got["gold"]) <= 0:
+		AudioManager.play(&"deny")
+		return
+	AudioManager.play(&"glim")
+	_battle_result.text = tr("Chest claimed: %d gold, %d EXP, %d materials") % [int(got["gold"]), int(got["exp"]), int(got["mats"])]
+	_refresh_wallet()
+	_refresh_hub()
+	_rebuild_heroes()
+	_show_hero()
+	_rebuild_formation()
+	_save()
+
+
+func _on_fight() -> void:
+	var battle := Idle.make_stage_battle()
+	if battle.allies.is_empty():
+		AudioManager.play(&"deny")
+		_battle_result.text = tr("Set a squad before you fight")
+		return
+	_open_battle(battle, tr("Stage %s") % IdleData.stage_label(Idle.stage))
+
+
+func _open_battle(battle: IdleBattle, headline: String) -> void:
+	if _battle_view != null:
+		_battle_view.queue_free()
+	_battle_view = preload("res://scripts/ui/idle_battle_view.gd").new()
+	add_child(_battle_view)
+	_battle_view.finished.connect(_on_battle_finished)
+	_battle_view.open(battle, headline)
+
+
+func _on_battle_finished(won: bool) -> void:
+	_battle_view = null
+	if won:
+		var reward := Idle.clear_stage()
+		_battle_result.text = tr("Stage cleared: +%d gold, +%d EXP, +%d materials") % [int(reward["gold"]), int(reward["exp"]), int(reward["mats"])]
+		AudioManager.play(&"win")
+	else:
+		_battle_result.text = tr("The stage holds. Make the squad stronger.")
+		AudioManager.play(&"lose")
+	GamepadManager.open_scope(self, _first_focus)
+	_refresh_wallet()
+	_refresh_hub()
+	_refresh_battle()
+	_rebuild_heroes()
+	_rebuild_formation()
+	_rebuild_achievements()
+	_save()
+
+
+func _set_speed(rate: int) -> void:
+	Idle.speed = clampi(rate, 1, 3)
+	_refresh_battle()
+
+
+func _step_stage(step: int) -> void:
+	Idle.set_stage(Idle.stage + step)
+	_refresh_battle()
+
+
+func _on_level() -> void:
+	if Idle.level_up(_picked_hero):
+		AudioManager.play(&"buy")
+	else:
+		AudioManager.play(&"deny")
+	_rebuild_heroes()
+	_rebuild_formation()
+	_refresh_wallet()
+	_save()
+
+
+func _on_star() -> void:
+	if Idle.star_up(_picked_hero):
+		AudioManager.play(&"boss_arrive")
+		_rebuild_achievements()
+	else:
+		AudioManager.play(&"deny")
+	_rebuild_heroes()
+	_rebuild_formation()
+	_refresh_wallet()
+	_save()
+
+
+func _on_gear(slot: int) -> void:
+	if Idle.gear_up(_picked_hero, slot):
+		AudioManager.play(&"buy")
+	else:
+		AudioManager.play(&"deny")
+	_show_hero()
+	_refresh_wallet()
+	_save()
+
+
+# --- Refreshing ---------------------------------------------------------------
+
+func _refresh_wallet() -> void:
+	_gold.text = Screen.grouped(int(Idle.gold))
+	_exp.text = Screen.grouped(int(Idle.hero_exp))
+	_mats.text = Screen.grouped(int(Idle.mats))
+	_gems.text = Screen.grouped(Idle.gems)
+
+
+func _refresh_hub() -> void:
+	if _claim == null:
+		return
+	var chest := Idle.chest()
+	_stage_label.text = tr("Campaign stage %s") % IdleData.stage_label(Idle.stage)
+	var seconds := int(chest["seconds"])
+	_chest_time.text = tr("Gathering for %d h %d min") % [seconds / 3600, (seconds % 3600) / 60]
+	if bool(chest["full"]):
+		_chest_time.text = tr("The chest is full: claim it")
+	_chest_gold.text = "%s %s" % [tr("Upgrade Gold"), Screen.grouped(int(chest["gold"]))]
+	_chest_exp.text = "%s %s" % [tr("Hero EXP"), Screen.grouped(int(chest["exp"]))]
+	_chest_mats.text = "%s %s" % [tr("Awakening Materials"), Screen.grouped(int(chest["mats"]))]
+	_claim.disabled = Idle.chest_empty()
+	_squad_power.text = tr("Squad power %d") % Idle.squad_power()
+	_aura.text = tr(String(Idle.aura()["text"]))
+	_refresh_featured()
+
+
+func _refresh_featured() -> void:
+	var id := Idle.featured
+	var character: CharacterData = Roster.character(StringName(id)) if id != "" else null
+	if character == null:
+		_featured_name.text = tr("No hero yet")
+		_featured_note.text = tr("Summon one from the Astral Gate")
+		return
+	_featured_name.text = character.display_name
+	_featured_note.text = tr("%s, level %d of %d") % [tr(character.title), Idle.level_of(id), Idle.level_cap(id)]
+
+
+func _show_featured() -> void:
+	_refresh_featured()
+	var id := Idle.featured
+	if id == "" or not Idle.owns(id):
+		return
+	var character := Roster.character(StringName(id))
+	if character == null:
+		return
+	var stage := get_node_or_null("Stage")
+	if stage != null and stage.has_method("show_fighter"):
+		stage.show_fighter(character, Save.worn_suit(id))
+
+
+func _refresh_battle() -> void:
+	if _battle_stage == null:
+		return
+	_battle_stage.text = tr("Stage %s") % IdleData.stage_label(Idle.stage)
+	var boss := IdleData.is_boss_stage(Idle.stage)
+	_battle_note.text = tr("Boss stage: five enemies, one of them a champion") if boss else tr("Five enemies, two in front and three behind")
+	for i in _speed_buttons.size():
+		_speed_buttons[i].theme_type_variation = &"Button" if i + 1 == Idle.speed else &"QuietButton"
+	_auto.button_pressed = Idle.auto_stage
+
+
+func _on_tab_changed(index: int) -> void:
+	AudioManager.play(&"tap")
+	match index:
+		TAB_HUB:
+			_refresh_hub()
+		TAB_BATTLE:
+			_refresh_battle()
+		TAB_HEROES:
+			_rebuild_heroes()
+		TAB_FORMATION:
+			_rebuild_formation()
+		TAB_SUMMON:
+			_refresh_summon()
+		TAB_ARENA:
+			_rebuild_arena()
+		TAB_ACHIEVEMENTS:
+			_rebuild_achievements()
+
+
+func _go_tab(index: int) -> void:
+	_tabs.current_tab = clampi(index, 0, _tabs.get_tab_count() - 1)
+
+
+func _save() -> void:
+	Idle.save_idle()
+
+
+# --- Screen hooks -------------------------------------------------------------
+
+func _tab_box() -> TabContainer:
+	return _tabs
 
 
 func _first_focus() -> Control:
-	return _take
+	var page: Control = _tabs.get_current_tab_control() if _tabs != null else null
+	var found: Control = UiFocus.first_in(page) if page != null else null
+	return found if found != null else _back
 
 
 func _link_focus() -> void:
-	UiFocus.rows([[_back], [_take, _keepers, _lanterns]])
+	if _tabs == null:
+		return
+	var page := _tabs.get_current_tab_control()
+	if page == null:
+		return
+	var rows: Array = [[_back]]
+	match _tabs.current_tab:
+		TAB_HUB:
+			rows.append([_claim])
+		TAB_BATTLE:
+			rows.append([_battle_fight])
+			rows.append(_speed_buttons)
+			rows.append([_auto])
+		TAB_HEROES:
+			var hero_buttons: Array = []
+			for child in _hero_list.get_children():
+				if child is Button:
+					hero_buttons.append(child)
+			if not hero_buttons.is_empty():
+				rows.append(hero_buttons)
+			var detail: Array = []
+			for child in _hero_detail.get_children():
+				if child is Button:
+					detail.append(child)
+			if not detail.is_empty():
+				rows.append(detail)
+		TAB_FORMATION:
+			rows.append(_slot_buttons)
+			rows.append([_formation_aura])
+		TAB_SUMMON:
+			rows.append([_summon_one, _summon_ten])
+		TAB_ARENA:
+			var offers: Array = []
+			for child in _arena_offers.get_children():
+				if child is Button:
+					offers.append(child)
+			if not offers.is_empty():
+				rows.append(offers)
+		TAB_ACHIEVEMENTS:
+			var claims: Array = []
+			for row in _achievements.get_children():
+				for child in row.get_children():
+					if child is Button:
+						claims.append(child)
+			if not claims.is_empty():
+				rows.append(claims)
+	UiFocus.rows(rows)
 
 
 func _retranslate() -> void:
-	if not is_node_ready() or _waiting == null:
+	if not is_node_ready() or _tabs == null:
 		return
 	_back.text = tr("Back")
-	_take.text = tr("Gather the light")
-	_refresh()
-
-
-func _refresh() -> void:
-	if _waiting == null:
-		return
-	var amount := Realm.waiting()
-	_waiting.text = str(amount)
-	_glow.text = tr("Light gathered while you were away") if amount > 0 else tr("The lamps are thinking")
-	_lantern.amount = clampf(float(amount) / 600.0, 0.0, 1.0)
-	_take.disabled = amount <= 0
-	_rate.text = tr("Each hour brings about %d Glims") % roundi(Realm.per_hour())
-	_fill.text = tr("The store holds %s of light") % _hours(Realm.fill_hours())
-	_keeper_text.text = tr("Keepers: %d. Each one gathers more.") % Realm.keepers
-	_keepers.text = tr("Hire a keeper  %d") % Realm.keeper_cost() if Realm.can_buy_keepers() else tr("No more room for keepers")
-	_keepers.disabled = not Realm.can_buy_keepers() or Save.glims < Realm.keeper_cost()
-	_lantern_text.text = tr("Lanterns: %d. Each one keeps another hour.") % Realm.lanterns
-	_lanterns.text = tr("Hang a lantern  %d") % Realm.lantern_cost() if Realm.can_buy_lanterns() else tr("The rafters are full")
-	_lanterns.disabled = not Realm.can_buy_lanterns() or Save.glims < Realm.lantern_cost()
-
-
-func _hours(value: float) -> String:
-	return tr("%.1f hours") % value
-
-
-func _on_collect() -> void:
-	var amount := Realm.collect()
-	if amount > 0:
-		Save.add_glims(amount)
-		AudioManager.play(&"glim")
-		UiMotion.glide_in(_waiting, Vector2(0, 12), 0.3)
-	_refresh()
-
-
-func _on_keeper() -> void:
-	if Realm.buy_keeper():
-		AudioManager.play(&"buy")
-		_refresh()
-
-
-func _on_lantern() -> void:
-	if Realm.buy_lantern():
-		AudioManager.play(&"buy")
-		_refresh()
+	_tabs.set_tab_title(TAB_HUB, tr("Hub"))
+	_tabs.set_tab_title(TAB_BATTLE, tr("Battle"))
+	_tabs.set_tab_title(TAB_HEROES, tr("Heroes"))
+	_tabs.set_tab_title(TAB_FORMATION, tr("Formation"))
+	_tabs.set_tab_title(TAB_SUMMON, tr("Summon"))
+	_tabs.set_tab_title(TAB_ARENA, tr("Arena"))
+	_tabs.set_tab_title(TAB_ACHIEVEMENTS, tr("Achievements"))
+	_auto.text = tr("Auto-advance stage")
+	_refresh_hub()
+	_refresh_battle()
+	_refresh_summon()
+	_rebuild_heroes()
+	_rebuild_formation()
+	_rebuild_arena()
+	_rebuild_achievements()
 
 
 func _go_back() -> void:
 	AudioManager.play(&"back")
-	Realm.save_realm()
-	Save.save_game()
+	Idle.save_idle()
 	Game.go_to(Game.MENU)

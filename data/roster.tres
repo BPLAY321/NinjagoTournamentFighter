@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RosterManifest" load_steps=182 format=3]
+[gd_resource type="Resource" script_class="RosterManifest" load_steps=213 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/roster_manifest.gd" id="manifest"]
 [ext_resource type="Script" path="res://scripts/core/character_data.gd" id="cd"]
@@ -182,8 +182,70 @@
 [ext_resource type="Resource" path="res://data/suits/comet.tres" id="s_comet"]
 [ext_resource type="Resource" path="res://data/suits/wyrmlight.tres" id="s_wyrmlight"]
 
+[ext_resource type="Resource" path="res://data/characters/sol_emberfist.tres" id="c_sol_emberfist"]
+
+[ext_resource type="Resource" path="res://data/characters/prince_varga.tres" id="c_prince_varga"]
+
+[ext_resource type="Resource" path="res://data/characters/sage_verdigris.tres" id="c_sage_verdigris"]
+
+[ext_resource type="Resource" path="res://data/characters/monk_sixdots.tres" id="c_monk_sixdots"]
+
+[ext_resource type="Resource" path="res://data/characters/chrono_lavender.tres" id="c_chrono_lavender"]
+
+[ext_resource type="Resource" path="res://data/characters/scholar_violet.tres" id="c_scholar_violet"]
+
+[ext_resource type="Resource" path="res://data/characters/titan_verdant.tres" id="c_titan_verdant"]
+
+[ext_resource type="Resource" path="res://data/characters/scout_ferra.tres" id="c_scout_ferra"]
+
+[ext_resource type="Resource" path="res://data/characters/deity_violet.tres" id="c_deity_violet"]
+
+[ext_resource type="Resource" path="res://data/characters/emperor_frost.tres" id="c_emperor_frost"]
+
+[ext_resource type="Resource" path="res://data/characters/perfect_chrysalis.tres" id="c_perfect_chrysalis"]
+
+[ext_resource type="Resource" path="res://data/characters/djinn_rosy.tres" id="c_djinn_rosy"]
+
+[ext_resource type="Resource" path="res://data/characters/blitz_amber.tres" id="c_blitz_amber"]
+
+[ext_resource type="Resource" path="res://data/characters/ranger_scarlet.tres" id="c_ranger_scarlet"]
+
+[ext_resource type="Resource" path="res://data/characters/hermit_shell.tres" id="c_hermit_shell"]
+
+[ext_resource type="Resource" path="res://data/characters/tri_eye_ascetic.tres" id="c_tri_eye_ascetic"]
+
+[ext_resource type="Resource" path="res://data/characters/timeskip_haith.tres" id="c_timeskip_haith"]
+
+[ext_resource type="Resource" path="res://data/characters/crimson_justice.tres" id="c_crimson_justice"]
+
+[ext_resource type="Resource" path="res://data/characters/fusion_paragon.tres" id="c_fusion_paragon"]
+
+[ext_resource type="Resource" path="res://data/characters/president_verse.tres" id="c_president_verse"]
+
+[ext_resource type="Resource" path="res://data/characters/sunshine_ribbon.tres" id="c_sunshine_ribbon"]
+
+[ext_resource type="Resource" path="res://data/characters/amethyst_edge.tres" id="c_amethyst_edge"]
+
+[ext_resource type="Resource" path="res://data/characters/sugar_rush.tres" id="c_sugar_rush"]
+
+[ext_resource type="Resource" path="res://data/characters/turnabout_dove.tres" id="c_turnabout_dove"]
+
+[ext_resource type="Resource" path="res://data/characters/kurain_medium.tres" id="c_kurain_medium"]
+
+[ext_resource type="Resource" path="res://data/characters/prodigy_lash.tres" id="c_prodigy_lash"]
+
+[ext_resource type="Resource" path="res://data/characters/mood_analyst.tres" id="c_mood_analyst"]
+
+[ext_resource type="Resource" path="res://data/characters/chords_steel.tres" id="c_chords_steel"]
+
+[ext_resource type="Resource" path="res://data/characters/trick_deck.tres" id="c_trick_deck"]
+
+[ext_resource type="Resource" path="res://data/characters/forensic_sky.tres" id="c_forensic_sky"]
+
+[ext_resource type="Resource" path="res://data/characters/crimson_cravat.tres" id="c_crimson_cravat"]
+
 [resource]
 script = ExtResource("manifest")
-characters = Array[ExtResource("cd")]([ExtResource("c_tamsin_wick"), ExtResource("c_bodkin_rudd"), ExtResource("c_pip_halfpenny"), ExtResource("c_grandmother_oil"), ExtResource("c_snuff_larkin"), ExtResource("c_madam_tallow"), ExtResource("c_market_tough"), ExtResource("c_drip"), ExtResource("c_marrow_quince"), ExtResource("c_nettle_pike"), ExtResource("c_old_grafter"), ExtResource("c_scrap_picker"), ExtResource("c_rust_reaper"), ExtResource("c_odile_brine"), ExtResource("c_prompter_gill"), ExtResource("c_the_understudy"), ExtResource("c_stagehand"), ExtResource("c_chorus_drowner"), ExtResource("c_isk_pleat"), ExtResource("c_deckle_brandt"), ExtResource("c_fold_king_oru"), ExtResource("c_crease_guard"), ExtResource("c_pulp_bruiser"), ExtResource("c_juno_kiln"), ExtResource("c_scarab_mott"), ExtResource("c_vitra"), ExtResource("c_shard_beetle"), ExtResource("c_lens_caster"), ExtResource("c_lune_dapple"), ExtResource("c_sister_hush"), ExtResource("c_cantor_umbrel"), ExtResource("c_dust_chorister"), ExtResource("c_moth_archer"), ExtResource("c_tully_marsh"), ExtResource("c_reeve_sphagna"), ExtResource("c_baron_sedge"), ExtResource("c_bog_bailiff"), ExtResource("c_peat_hulk"), ExtResource("c_wren_halyard"), ExtResource("c_corporal_updraft"), ExtResource("c_marshal_kestra_vane"), ExtResource("c_kite_trooper"), ExtResource("c_signal_flagger"), ExtResource("c_dolo_flint"), ExtResource("c_pit_boss_klink"), ExtResource("c_foreman_slagg"), ExtResource("c_coal_hauler"), ExtResource("c_slag_giant"), ExtResource("c_quill_vesper"), ExtResource("c_footnote"), ExtResource("c_the_redactor"), ExtResource("c_blot"), ExtResource("c_inkpot_gunner"), ExtResource("c_bracken_cap"), ExtResource("c_whip_chanterelle"), ExtResource("c_speaker_morel"), ExtResource("c_sporeling"), ExtResource("c_backbencher"), ExtResource("c_dot_trapeze"), ExtResource("c_big_ottoline"), ExtResource("c_ringmaster_voltane"), ExtResource("c_tumbler"), ExtResource("c_knife_juggler"), ExtResource("c_ivo_glint"), ExtResource("c_novice_perrin"), ExtResource("c_backwards_bel"), ExtResource("c_abbot_nobody"), ExtResource("c_pale_acolyte"), ExtResource("c_silver_double"), ExtResource("c_halley_marlin"), ExtResource("c_tugboat_gus"), ExtResource("c_netcutter_io"), ExtResource("c_harbourmistress_quasar"), ExtResource("c_deck_comet"), ExtResource("c_harpooner"), ExtResource("c_sir_candelabro"), ExtResource("c_page_paraffin"), ExtResource("c_the_snuffer_king"), ExtResource("c_wax_footman"), ExtResource("c_wax_halberdier"), ExtResource("c_dawn_sparrow"), ExtResource("c_nocturne"), ExtResource("c_herald_umbra"), ExtResource("c_mother_eclipse"), ExtResource("c_gloamer"), ExtResource("c_umbral_hulk"), ExtResource("c_alice"), ExtResource("c_augustin_vale"), ExtResource("c_cinderella"), ExtResource("c_gretel"), ExtResource("c_hansel"), ExtResource("c_maud_cinder"), ExtResource("c_nine_heron"), ExtResource("c_pied_piper"), ExtResource("c_puss_in_boots"), ExtResource("c_red_riding_hood"), ExtResource("c_snow_queen"), ExtResource("c_snow_white"), ExtResource("c_teo_thunderhand"), ExtResource("c_undine"), ExtResource("c_the_beast"), ExtResource("c_sun_wukong"), ExtResource("c_rapunzel"), ExtResource("c_pinocchio"), ExtResource("c_mulan"), ExtResource("c_aladdin"), ExtResource("c_clerk_verity"), ExtResource("c_the_tallyman"), ExtResource("c_mill_sarsen"), ExtResource("c_graftmother_yew"), ExtResource("c_cinder_bell"), ExtResource("c_foreman_bellows"), ExtResource("c_whip_cartwright"), ExtResource("c_charioteer_vex"), ExtResource("c_chorister_neap"), ExtResource("c_choirmaster_brine"), ExtResource("c_errand_of_ash"), ExtResource("c_the_unwritten"), ExtResource("c_wick_lad"), ExtResource("c_ember_mother_siskin"), ExtResource("c_sentry_tern"), ExtResource("c_gatekeeper_nine"), ExtResource("c_cook_marlow"), ExtResource("c_fieldmarshal_wick"), ExtResource("c_ringer_asp"), ExtResource("c_bellringer_ossuary"), ExtResource("c_hollis"), ExtResource("c_postmistress_rue"), ExtResource("c_knight_brann"), ExtResource("c_cinder_queen_mab"), ExtResource("c_cogwright_pell"), ExtResource("c_regulator_auric"), ExtResource("c_undersecretary_pale"), ExtResource("c_speaker_umbrage"), ExtResource("c_fen_ob"), ExtResource("c_lamplighter_grim"), ExtResource("c_dawn_sile"), ExtResource("c_the_false_sun")])
+characters = Array[ExtResource("cd")]([ExtResource("c_crimson_cravat"), ExtResource("c_forensic_sky"), ExtResource("c_trick_deck"), ExtResource("c_chords_steel"), ExtResource("c_mood_analyst"), ExtResource("c_prodigy_lash"), ExtResource("c_kurain_medium"), ExtResource("c_turnabout_dove"), ExtResource("c_sugar_rush"), ExtResource("c_amethyst_edge"), ExtResource("c_sunshine_ribbon"), ExtResource("c_president_verse"), ExtResource("c_fusion_paragon"), ExtResource("c_crimson_justice"), ExtResource("c_timeskip_haith"), ExtResource("c_tri_eye_ascetic"), ExtResource("c_hermit_shell"), ExtResource("c_ranger_scarlet"), ExtResource("c_blitz_amber"), ExtResource("c_djinn_rosy"), ExtResource("c_perfect_chrysalis"), ExtResource("c_emperor_frost"), ExtResource("c_deity_violet"), ExtResource("c_scout_ferra"), ExtResource("c_titan_verdant"), ExtResource("c_scholar_violet"), ExtResource("c_chrono_lavender"), ExtResource("c_monk_sixdots"), ExtResource("c_sage_verdigris"), ExtResource("c_prince_varga"), ExtResource("c_sol_emberfist"), ExtResource("c_tamsin_wick"), ExtResource("c_bodkin_rudd"), ExtResource("c_pip_halfpenny"), ExtResource("c_grandmother_oil"), ExtResource("c_snuff_larkin"), ExtResource("c_madam_tallow"), ExtResource("c_market_tough"), ExtResource("c_drip"), ExtResource("c_marrow_quince"), ExtResource("c_nettle_pike"), ExtResource("c_old_grafter"), ExtResource("c_scrap_picker"), ExtResource("c_rust_reaper"), ExtResource("c_odile_brine"), ExtResource("c_prompter_gill"), ExtResource("c_the_understudy"), ExtResource("c_stagehand"), ExtResource("c_chorus_drowner"), ExtResource("c_isk_pleat"), ExtResource("c_deckle_brandt"), ExtResource("c_fold_king_oru"), ExtResource("c_crease_guard"), ExtResource("c_pulp_bruiser"), ExtResource("c_juno_kiln"), ExtResource("c_scarab_mott"), ExtResource("c_vitra"), ExtResource("c_shard_beetle"), ExtResource("c_lens_caster"), ExtResource("c_lune_dapple"), ExtResource("c_sister_hush"), ExtResource("c_cantor_umbrel"), ExtResource("c_dust_chorister"), ExtResource("c_moth_archer"), ExtResource("c_tully_marsh"), ExtResource("c_reeve_sphagna"), ExtResource("c_baron_sedge"), ExtResource("c_bog_bailiff"), ExtResource("c_peat_hulk"), ExtResource("c_wren_halyard"), ExtResource("c_corporal_updraft"), ExtResource("c_marshal_kestra_vane"), ExtResource("c_kite_trooper"), ExtResource("c_signal_flagger"), ExtResource("c_dolo_flint"), ExtResource("c_pit_boss_klink"), ExtResource("c_foreman_slagg"), ExtResource("c_coal_hauler"), ExtResource("c_slag_giant"), ExtResource("c_quill_vesper"), ExtResource("c_footnote"), ExtResource("c_the_redactor"), ExtResource("c_blot"), ExtResource("c_inkpot_gunner"), ExtResource("c_bracken_cap"), ExtResource("c_whip_chanterelle"), ExtResource("c_speaker_morel"), ExtResource("c_sporeling"), ExtResource("c_backbencher"), ExtResource("c_dot_trapeze"), ExtResource("c_big_ottoline"), ExtResource("c_ringmaster_voltane"), ExtResource("c_tumbler"), ExtResource("c_knife_juggler"), ExtResource("c_ivo_glint"), ExtResource("c_novice_perrin"), ExtResource("c_backwards_bel"), ExtResource("c_abbot_nobody"), ExtResource("c_pale_acolyte"), ExtResource("c_silver_double"), ExtResource("c_halley_marlin"), ExtResource("c_tugboat_gus"), ExtResource("c_netcutter_io"), ExtResource("c_harbourmistress_quasar"), ExtResource("c_deck_comet"), ExtResource("c_harpooner"), ExtResource("c_sir_candelabro"), ExtResource("c_page_paraffin"), ExtResource("c_the_snuffer_king"), ExtResource("c_wax_footman"), ExtResource("c_wax_halberdier"), ExtResource("c_dawn_sparrow"), ExtResource("c_nocturne"), ExtResource("c_herald_umbra"), ExtResource("c_mother_eclipse"), ExtResource("c_gloamer"), ExtResource("c_umbral_hulk"), ExtResource("c_alice"), ExtResource("c_augustin_vale"), ExtResource("c_cinderella"), ExtResource("c_gretel"), ExtResource("c_hansel"), ExtResource("c_maud_cinder"), ExtResource("c_nine_heron"), ExtResource("c_pied_piper"), ExtResource("c_puss_in_boots"), ExtResource("c_red_riding_hood"), ExtResource("c_snow_queen"), ExtResource("c_snow_white"), ExtResource("c_teo_thunderhand"), ExtResource("c_undine"), ExtResource("c_the_beast"), ExtResource("c_sun_wukong"), ExtResource("c_rapunzel"), ExtResource("c_pinocchio"), ExtResource("c_mulan"), ExtResource("c_aladdin"), ExtResource("c_clerk_verity"), ExtResource("c_the_tallyman"), ExtResource("c_mill_sarsen"), ExtResource("c_graftmother_yew"), ExtResource("c_cinder_bell"), ExtResource("c_foreman_bellows"), ExtResource("c_whip_cartwright"), ExtResource("c_charioteer_vex"), ExtResource("c_chorister_neap"), ExtResource("c_choirmaster_brine"), ExtResource("c_errand_of_ash"), ExtResource("c_the_unwritten"), ExtResource("c_wick_lad"), ExtResource("c_ember_mother_siskin"), ExtResource("c_sentry_tern"), ExtResource("c_gatekeeper_nine"), ExtResource("c_cook_marlow"), ExtResource("c_fieldmarshal_wick"), ExtResource("c_ringer_asp"), ExtResource("c_bellringer_ossuary"), ExtResource("c_hollis"), ExtResource("c_postmistress_rue"), ExtResource("c_knight_brann"), ExtResource("c_cinder_queen_mab"), ExtResource("c_cogwright_pell"), ExtResource("c_regulator_auric"), ExtResource("c_undersecretary_pale"), ExtResource("c_speaker_umbrage"), ExtResource("c_fen_ob"), ExtResource("c_lamplighter_grim"), ExtResource("c_dawn_sile"), ExtResource("c_the_false_sun")])
 chapters = Array[ExtResource("ch")]([ExtResource("n_01"), ExtResource("n_02"), ExtResource("n_03"), ExtResource("n_04"), ExtResource("n_05"), ExtResource("n_06"), ExtResource("n_07"), ExtResource("n_08"), ExtResource("n_09"), ExtResource("n_10"), ExtResource("n_11"), ExtResource("n_12"), ExtResource("n_13"), ExtResource("n_14"), ExtResource("n_15"), ExtResource("n_16"), ExtResource("n_17"), ExtResource("n_18"), ExtResource("n_19"), ExtResource("n_20"), ExtResource("n_21"), ExtResource("n_22"), ExtResource("n_23"), ExtResource("n_24"), ExtResource("n_25"), ExtResource("n_26"), ExtResource("n_27"), ExtResource("n_28"), ExtResource("n_29"), ExtResource("n_30"), ExtResource("n_31"), ExtResource("n_32")])
 suits = Array[ExtResource("sd")]([ExtResource("s_everyday"), ExtResource("s_festival"), ExtResource("s_brassplate"), ExtResource("s_nightwatch"), ExtResource("s_harvest"), ExtResource("s_comet"), ExtResource("s_wyrmlight")])

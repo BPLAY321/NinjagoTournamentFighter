@@ -30,7 +30,7 @@ AudioManager="*res://scripts/autoload/audio_manager.gd"
 GamepadManager="*res://scripts/autoload/gamepad_manager.gd"
 Backstage="*res://scripts/autoload/backstage.gd"
 Curtain="*res://scripts/autoload/curtain.gd"
-Realm="*res://scripts/autoload/realm.gd"
+Idle="*res://scripts/autoload/idle.gd"
 
 [display]
 

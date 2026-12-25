@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8784, 0.7216, 0.5804, 1)
+eyes = Color(0.1176, 0.1176, 0.1176, 1)
+hair_color = Color(0.05882, 0.05882, 0.05882, 1)
+hair_tip = Color(0.2275, 0.2275, 0.2275, 1)
+main = Color(0.2275, 0.4157, 0.2275, 1)
+second = Color(0.1176, 0.1804, 0.1176, 1)
+accent = Color(0.9569, 0.9569, 0.9255, 1)
+metal = Color(0.7843, 0.6902, 0.4392, 1)
+hair = PackedStringArray("cap", "slick", "short")
+outfit = PackedStringArray("tunic", "sash", "trousers", "boots", "bracers", "gloves")
+mood = &"fierce"
+build = 1.02
+
+[resource]
+script = ExtResource("1")
+id = &"tri_eye_ascetic"
+display_name = "Tri-Eye Ascetic"
+title = "Tri-Eye Ascetic"
+bio = "Sees one more thing than everyone else and has never once been grateful for it. Trains alone, on a hill, with a sash that matches nothing."
+art = "Three Corners"
+ultimate_title = "Tri-Beam Smash"
+chapter = 29
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 2
+element = 12
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.04
+health = 128.0
+power = 15.0
+speed = 7.6
+defense = 10.0
+flare = 1.0
+price = 2100
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

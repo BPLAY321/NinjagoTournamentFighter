@@ -7,7 +7,22 @@ const SONGS: Dictionary = {
 	&"menu": "res://assets/audio/music/menu.ogg",
 	&"battle": "res://assets/audio/music/battle.ogg",
 	&"boss": "res://assets/audio/music/boss.ogg",
+	&"main_hub": "res://assets/audio/bgm/main_hub.ogg",
+	&"idle_lobby": "res://assets/audio/bgm/idle_lobby.ogg",
+	&"idle_battle": "res://assets/audio/bgm/idle_battle.ogg",
+	&"action_crimson": "res://assets/audio/bgm/action_crimson.ogg",
+	&"action_martial": "res://assets/audio/bgm/action_martial.ogg",
+	&"courtroom": "res://assets/audio/bgm/courtroom.ogg",
+	&"boss_theme": "res://assets/audio/bgm/boss_theme.ogg",
+	&"abyssal_swarm": "res://assets/audio/bgm/abyssal_swarm.ogg",
 }
+## Which fight music a fighter's element calls for: fire and light burn, wind and storm march,
+## water, ice, moon and the void argue their case in a dark courtroom.
+const ELEMENT_SONGS: Array[StringName] = [
+	&"action_crimson", &"action_martial", &"action_crimson", &"courtroom", &"courtroom", &"action_martial",
+	&"action_martial", &"courtroom", &"courtroom", &"action_crimson", &"action_martial",
+	&"action_crimson", &"action_crimson", &"courtroom",
+]
 const SFX_PATH := "res://assets/audio/sfx/%s_%d.wav"
 ## How many recordings there are of each sound. One is picked at random every time.
 const SFX: Dictionary = {
@@ -96,6 +111,9 @@ func _publish(made: Dictionary) -> void:
 
 
 func _publish_song(song: StringName, stream: AudioStream) -> void:
+	# A freshly added track imports without a loop point, and every song here has to loop.
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
 	_songs[song] = stream
 	if song == _song:
 		_start_song()
@@ -180,6 +198,33 @@ func play_music(song: StringName) -> void:
 
 func current_song() -> StringName:
 	return _song
+
+
+## The track for a mode, and for the fight inside it: "hub", "idle", "idle_battle", "arena",
+## "swarm". A boss overrides everything, and an element picks the flavour of the fight music.
+func music_for(mode: StringName, element: int = -1, boss: bool = false) -> StringName:
+	if boss:
+		return &"boss_theme"
+	match mode:
+		&"hub":
+			return &"main_hub"
+		&"idle":
+			return &"idle_lobby"
+		&"idle_battle":
+			return &"idle_battle"
+		&"swarm":
+			return &"abyssal_swarm"
+		&"arena":
+			if element >= 0 and element < ELEMENT_SONGS.size():
+				return ELEMENT_SONGS[element]
+			return &"action_crimson"
+		_:
+			return &"menu"
+
+
+## Plays the track the mode calls for, crossfading if another one is playing.
+func set_mode(mode: StringName, element: int = -1, boss: bool = false) -> void:
+	play_music(music_for(mode, element, boss))
 
 
 func _start_song() -> void:

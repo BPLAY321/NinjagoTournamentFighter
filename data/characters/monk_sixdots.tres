@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.902, 0.7373, 0.5804, 1)
+eyes = Color(0.1843, 0.1647, 0.1412, 1)
+hair_color = Color(0.08627, 0.07843, 0.06275, 1)
+hair_tip = Color(0.2275, 0.2, 0.1725, 1)
+main = Color(0.8784, 0.5412, 0.2275, 1)
+second = Color(0.5608, 0.302, 0.1176, 1)
+accent = Color(1, 0.9529, 0.8627, 1)
+metal = Color(0.9098, 0.7529, 0.4784, 1)
+hair = PackedStringArray("cap", "blunt", "short")
+outfit = PackedStringArray("tunic", "sash", "trousers", "bracers", "boots", "gloves")
+mood = &"smug"
+build = 0.92
+
+[resource]
+script = ExtResource("1")
+id = &"monk_sixdots"
+display_name = "Six Dots"
+title = "Solar Shaolin Striker"
+bio = "Six dots, one for each time he was told he was too short for this. He has been counting ever since, and he is up to six."
+art = "Six-Dot Palm"
+ultimate_title = "Cutting Disc"
+chapter = 14
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 0
+element = 12
+ultimate = 2
+patterns = PackedStringArray()
+scale = 0.94
+health = 116.0
+power = 14.0
+speed = 8.6
+defense = 8.0
+flare = 1.0
+price = 1900
+portrait = -1
+look = SubResource("look")
+weapon_model = &"wind_gauntlets"

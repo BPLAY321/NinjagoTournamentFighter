@@ -8,7 +8,7 @@ extends Screen
 
 
 func _ready() -> void:
-	AudioManager.play_music(&"menu")
+	AudioManager.play_music(&"main_hub")
 	_stage.show_fighter(Save.selected_character(), Save.worn_suit(Save.selected))
 	_fighter.text = Save.selected_character().display_name
 	%FighterTitle.text = Save.selected_character().title

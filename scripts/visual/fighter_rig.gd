@@ -126,6 +126,8 @@ var _sway := Vector3.ZERO
 ## The same, a moment later: what the tips of hair and coat-tails still follow.
 var _late := Vector3.ZERO
 var _hands: Array[MeshInstance3D] = []
+## The single parent of every hair piece, sitting where the head is.
+var _hair_anchor: Node3D
 
 
 ## Sculpts a fighter ahead of time, so that nothing stutters when they walk in later. Takes a
@@ -134,7 +136,10 @@ static func prepare(character: CharacterData) -> void:
 	if character == null:
 		return
 	var look := character.look if character.look != null else FighterLook.new()
-	AnimeBody.body("%s:everyday" % character.id, look, ElementLibrary.color(character.element), Factions.emblem(character.faction))
+	var glow := ElementLibrary.color(character.element)
+	var crest := Factions.emblem(character.faction)
+	AnimeBody.body("%s:everyday" % character.id, look, glow, crest)
+	AnimeBody.hair_mesh("%s:everyday" % character.id, look, glow, crest)
 
 
 func build(character: CharacterData, suit: SuitData = null) -> void:
@@ -172,6 +177,18 @@ func build(character: CharacterData, suit: SuitData = null) -> void:
 	body.skeleton = NodePath("..")
 	body.extra_cull_margin = 1.0
 	_parts.append(body)
+	# Every strand of hair lives here and nowhere else, hung off the head rather than the body.
+	_hair_anchor = MeshKit.pivot(_bones, "HeadHairAnchor")
+	_hair_anchor.position = AnimeFigure.head_center()
+	var hair := MeshInstance3D.new()
+	hair.name = "Hair"
+	hair.mesh = AnimeBody.hair_mesh(key, look, glow, Factions.emblem(character.faction))
+	hair.skin = AnimeBody.skin()
+	hair.position = -AnimeFigure.head_center()
+	hair.extra_cull_margin = 1.0
+	_hair_anchor.add_child(hair)
+	hair.skeleton = hair.get_path_to(_bones)
+	_parts.append(hair)
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
 	_face.mesh = AnimeBody.face(key, look)
@@ -328,6 +345,15 @@ func _tick_ghosts(delta: float) -> void:
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bones.add_child(body)
 	body.skeleton = NodePath("..")
+	var hair_node := _bones.get_node_or_null(^"HeadHairAnchor/Hair") as MeshInstance3D
+	if hair_node != null and hair_node.mesh != null:
+		var hair := MeshInstance3D.new()
+		hair.mesh = hair_node.mesh
+		hair.skin = AnimeBody.skin()
+		hair.material_override = tone
+		hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bones.add_child(hair)
+		hair.skeleton = NodePath("..")
 	for hand: Node3D in [_right, _left]:
 		var weapon := hand.get_node_or_null(^"Weapon") as MeshInstance3D
 		if weapon != null:
@@ -347,6 +373,11 @@ func telegraph(seconds: float) -> void:
 	_telegraph_left = seconds
 	_telegraph_total = maxf(seconds, 0.05)
 	_telegraph.visible = true
+
+
+## Where hats, masks and hair effects are attached.
+func hair_anchor() -> Node3D:
+	return _hair_anchor
 
 
 func head_position() -> Vector3:

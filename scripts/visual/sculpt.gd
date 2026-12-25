@@ -301,6 +301,58 @@ func lock(points: Array, width: float, thickness: float = 0.45, out: Vector3 = V
 
 const _BLADE: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.52, 0.72), Vector2(0.0, 1.10), Vector2(-0.52, 0.72), Vector2(-1.0, 0.0), Vector2(0.0, -0.45)]
 
+## A rounded crescent: plump on top, hollow underneath, the way a lock of hair sits on a head.
+const CRESCENT: Array[Vector2] = [
+	Vector2(0.92, 0.10), Vector2(0.62, 0.72), Vector2(0.0, 1.0), Vector2(-0.62, 0.72), Vector2(-0.92, 0.10),
+	Vector2(-0.58, -0.30), Vector2(0.0, -0.50), Vector2(0.58, -0.30),
+]
+## A soft diamond, for strands that should read as a rope seen from any side.
+const DIAMOND: Array[Vector2] = [
+	Vector2(1.0, 0.0), Vector2(0.52, 0.62), Vector2(0.0, 0.88), Vector2(-0.52, 0.62), Vector2(-1.0, 0.0),
+	Vector2(-0.52, -0.62), Vector2(0.0, -0.88), Vector2(0.52, -0.62),
+]
+## A half round, for strands that lie flat against the head.
+const DOME: Array[Vector2] = [
+	Vector2(1.0, 0.0), Vector2(0.72, 0.62), Vector2(0.0, 0.86), Vector2(-0.72, 0.62), Vector2(-1.0, 0.0),
+	Vector2(-0.62, -0.12), Vector2(0.62, -0.12),
+]
+
+
+## Sweeps `profile` along the smooth spline through `points`: one clean strand with rounded
+## shoulders, swelling just below the root and narrowing to a soft point (`taper`) or a cut end
+## (`blunt`). `width` is across the strand, `depth` is its thickness away from `out`.
+func sweep(points: Array, profile: Array[Vector2], width: float, depth: float, out: Vector3, taper: float = 0.35, steps: int = 14, blunt: float = 0.0) -> void:
+	var path := smooth_path(points, steps)
+	if path.size() < 3:
+		return
+	var grid: Array[PackedVector3Array] = []
+	var last := path.size() - 1
+	for i in path.size():
+		var t := float(i) / last
+		var along_path := (path[mini(last, i + 1)] - path[maxi(0, i - 1)]).normalized()
+		var side := along_path.cross(out)
+		if side.length_squared() < 0.001:
+			side = along_path.cross(Vector3.RIGHT)
+		side = side.normalized()
+		var top := side.cross(along_path).normalized()
+		if top.dot(out) < 0.0:
+			top = -top
+		# Full at the root, a gentle swell below it, then a long even taper to the tip.
+		var swell := (0.74 + 0.26 * sin(minf(t * 2.4, 1.0) * PI * 0.5)) * (1.0 - (1.0 - taper) * pow(t, 1.6) * (1.0 - blunt * 0.85))
+		var row := PackedVector3Array()
+		for corner: Vector2 in profile:
+			row.append(path[i] + side * corner.x * width * swell + top * corner.y * depth * swell)
+		grid.append(row)
+	surface(grid, true, true, blunt > 0.05)
+
+
+## Moves everything added so far, for splitting a figure into parts that sit under their own node.
+func shift(by: Vector3) -> Sculpt:
+	for i in _vertices.size():
+		_vertices[i] += by
+	return self
+
+
 
 ## Ellipsoid.
 func ball(at: Vector3, radii: Vector3, sides: int = 10, rows: int = 6) -> void:

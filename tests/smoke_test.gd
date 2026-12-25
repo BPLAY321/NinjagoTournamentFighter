@@ -60,7 +60,8 @@ func _run() -> void:
 	_begin("save")
 	_test_save()
 	_begin("realm")
-	_test_realm()
+	_test_idle()
+	_test_factions()
 	_begin("brackets")
 	_test_brackets()
 	_begin("languages")
@@ -246,62 +247,193 @@ func _test_save() -> void:
 	Save.reset()
 
 
-## The Idle Realm keeps gathering while the game is shut, and its upgrades really do pay.
-func _test_realm() -> void:
+## The Idle Realm: the chest fills while the game is shut, heroes really do get stronger, and
+## Astral Gems only ever come from achievements and the arena.
+func _test_idle() -> void:
 	print("Idle Realm")
-	Realm.save_path = "user://smoke_idle.json"
-	var kept := Realm.save_path
-	Realm.reset()
-	Realm.save_realm()
-	_check(Realm.waiting() >= 0, "the realm starts empty")
-	_check(Realm.rate() > 0.0, "the realm gathers at a positive rate")
-	var slow := Realm.rate()
-	# An hour of gathering, stored straight into the purse.
-	Realm.stored = Realm.rate() * 3600.0
-	var purse := Save.glims
-	_check(Realm.collect() > 0, "there is something to gather")
-	Save.add_glims(20000)
-	_check(Realm.buy_keeper(), "a keeper can be hired")
-	_check(Realm.rate() > slow, "a keeper raises the rate")
-	var capped := Realm.rate() * Realm.cap_seconds()
-	Realm.stored = capped + 1e9
-	_check(Realm.waiting() <= int(Realm.rate() * Realm.cap_seconds()), "the store cannot hold more than its cap")
-	Realm.save_realm()
-	Realm.reset()
-	Realm.load_realm()
-	_check(Realm.keepers == 1, "keepers survive a reload")
-	_check(Realm.stored > 0.0, "the light survives a reload")
-	# Time away is paid for at the rate the realm had, up to the cap. Saving always stamps "seen
-	# now", so the test writes an old realm file itself.
+	var kept := Idle.save_path
+	Idle.save_path = "user://smoke_idle.json"
+	Idle.reset()
+	_check(Idle.heroes.size() >= 3, "a new realm starts with a squad")
+	_check(Idle.squad_ids().size() >= 3, "the squad is filled in")
+	_check(Idle.squad_power() > 0, "the squad has power")
+	var starter := Idle.squad_ids()[0]
+	var before := Idle.power_of(starter)
+	Idle.add_gold(500000)
+	Idle.add_exp(500000)
+	Idle.add_mats(5000)
+	# Level and stars: ten levels for every star, and both make the fighter stronger.
+	for i in 9:
+		Idle.level_up(starter)
+	_check(Idle.level_of(starter) == 10, "a one-star hero stops at level ten")
+	_check(not Idle.can_level(starter), "the level cap holds")
+	_check(Idle.star_up(starter), "a hero can be awakened")
+	_check(Idle.stars_of(starter) == 2, "awakening raises the stars")
+	_check(Idle.can_level(starter), "a new star raises the level cap")
+	Idle.level_up(starter)
+	_check(Idle.power_of(starter) > before, "level and stars raise the power")
+	_check(Idle.gear_up(starter, 0), "gear can be forged")
+	_check(Idle.gear_of(starter)[0] == 1, "gear holds its level")
+	# The chest: an hour away is paid, a week away stops at the day cap, and it never holds gems.
+	Idle.save_idle()
 	var away := func(hours: float) -> void:
-		var file := FileAccess.open(Realm.save_path, FileAccess.WRITE)
-		_check(file != null, "the realm file can be written")
+		var file := FileAccess.open(Idle.save_path, FileAccess.READ)
+		_check(file != null, "the realm file can be read")
 		if file == null:
 			return
-		file.store_string(JSON.stringify({
-			"version": 1,
-			"stored": 0.0,
-			"keepers": 1,
-			"lanterns": 0,
-			"last_seen": Time.get_unix_time_from_system() - hours * 3600.0,
-		}))
+		var data: Dictionary = JSON.parse_string(file.get_as_text())
 		file.close()
-		Realm.load_realm()
+		data["afk_at"] = Time.get_unix_time_from_system() - hours * 3600.0
+		data["banked"] = {"gold": 0.0, "exp": 0.0, "mats": 0.0}
+		var writer := FileAccess.open(Idle.save_path, FileAccess.WRITE)
+		writer.store_string(JSON.stringify(data))
+		writer.close()
+		Idle.load_idle()
 	away.call(1.0)
-	_check(Realm.stored > 0.0, "an hour away is paid for")
-	_check(Realm.waiting() >= int(Realm.rate() * 3599.0), "the whole hour is paid for")
-	# A year away pays the same as the cap: the realm is a trickle, not a bank.
-	var one_hour := Realm.stored
-	away.call(8760.0)
-	_check(is_equal_approx(Realm.stored, Realm.rate() * Realm.cap_seconds()), "a year away stops at the cap")
-	_check(Realm.stored >= one_hour, "a year away pays no less than an hour")
-	Realm.reset()
-	Realm.save_realm()
+	var hour := Idle.chest()
+	_check(int(hour["gold"]) > 0, "an hour away fills the chest")
+	_check(int(hour["exp"]) > 0, "an hour away brings EXP")
+	_check(not hour.has("gems"), "the chest never holds gems")
+	_check(Idle.afk_seconds() > 3590.0, "the whole hour counts")
+	away.call(24.0 * 7.0)
+	var week := Idle.chest()
+	_check(is_equal_approx(Idle.afk_seconds(), IdleData.AFK_CAP), "a week away stops at the day cap")
+	_check(int(week["gold"]) >= int(hour["gold"]), "a week away pays no less than an hour")
+	var wallet := Idle.gold
+	var gems_before := Idle.gems
+	var got := Idle.claim_chest()
+	_check(int(got["gold"]) > 0, "the chest can be claimed")
+	_check(Idle.gold > wallet, "claiming adds gold")
+	_check(Idle.gems == gems_before, "claiming adds no gems")
+	_check(Idle.chest_empty(), "the chest is empty after a claim")
+	# Progression, stage rewards and the day cap.
+	Idle.stage = 1
+	Idle.best_stage = 1
+	var reward := Idle.clear_stage()
+	_check(Idle.best_stage == 1, "clearing stage one records it")
+	_check(Idle.stage == 2, "auto-advance moves to the next stage")
+	_check(int(reward["gold"]) > 0, "a stage pays gold")
+	Idle.auto_stage = false
+	_clear_idle_stage()
+	_check(Idle.stage == 2, "with auto-advance off the stage stays")
+	Idle.auto_stage = true
+	_check(IdleData.stage_label(1) == "1-1" and IdleData.stage_label(11) == "2-1", "stages are labelled chapter-wave")
+	_check(IdleData.is_boss_stage(10) and not IdleData.is_boss_stage(9), "every tenth stage is a boss")
+	var foes := IdleData.stage_enemies(10)
+	_check(foes.size() == IdleData.SLOTS, "a stage fields five")
+	_check(bool(foes[0]["boss"]), "a boss stage has a boss")
+	var again := IdleData.stage_enemies(10)
+	_check(String(foes[1]["id"]) == String(again[1]["id"]), "a stage is the same every time")
+	# The gate: a pull always costs gems, and a duplicate becomes shards.
+	Idle.gems = 2000
+	var pulls := Idle.summon(10)
+	_check(pulls.size() == 10, "ten pulls come back")
+	_check(Idle.summons == 10, "pulls are counted")
+	_check(Idle.gems == 2000 - IdleData.SUMMON_TEN_COST, "ten pulls cost the ten price")
+	_check(Idle.pity < IdleData.PITY_SSR, "pity resets when it pays")
+	var shard_hero := Idle.squad_ids()[0]
+	var shards := Idle.shards_of(shard_hero)
+	Idle.offer(shard_hero, 0)
+	_check(Idle.shards_of(shard_hero) > shards, "a duplicate becomes shards")
+	# Arena: a squad fights a bot squad and the ladder pays gems on a win, a few times a day.
+	Idle.gems = 0
+	var offers := Idle.arena_offers()
+	_check(offers.size() == 3, "the arena offers three squads")
+	var power := Idle.squad_power()
+	_check(power > 0, "the squad has power to be matched")
+	var gems_won := 0
+	var any_won := false
+	for i in 6:
+		var result := Idle.arena_fight(offers[i % offers.size()])
+		gems_won += int(result["gems"])
+		any_won = any_won or bool(result["won"])
+	_check(any_won, "the squad wins some arena fights")
+	_check(gems_won <= IdleData.ARENA_DAILY_GEM_WINS * (IdleData.ARENA_GEMS_WIN + 5 * (IdleData.DIVISIONS.size() - 1)), "arena gems are capped per day")
+	_check(Idle.arena_gem_wins() <= IdleData.ARENA_DAILY_GEM_WINS, "only a few gem wins a day")
+	# Achievements: claimable once, and they are the other source of gems.
+	var claimed := 0
+	for entry: Dictionary in IdleData.ACHIEVEMENTS:
+		var id := String(entry["id"])
+		if Idle.achievement_done(id) and not Idle.achievement_claimed(id):
+			Idle.claim_achievement(id)
+			claimed += 1
+	_check(claimed > 0, "some achievements are already done")
+	var twice := Idle.claim_achievement("first_clear")
+	_check(twice == 0, "an achievement pays only once")
+	_check(Idle.achievement_claimed("first_clear"), "a claimed achievement stays claimed")
+	# A battle plays out, ends, and one side is left standing.
+	var battle := Idle.make_stage_battle(3)
+	_check(battle.allies.size() == Idle.squad_ids().size(), "the battle fields the squad")
+	_check(battle.foes.size() == IdleData.SLOTS, "the battle fields five enemies")
+	var won := battle.settle(1200.0)
+	_check(battle.over, "a battle ends")
+	_check(won == (battle.allies.any(func(unit: Dictionary) -> bool: return bool(unit["alive"]))), "the winner is the side still standing")
+	_check(battle.time > 0.0, "the battle took time")
+	# The save: everything above survives a reload.
+	Idle.save_idle()
+	var gold_kept := Idle.gold
+	var stage_kept := Idle.stage
+	var level_kept := Idle.level_of(starter)
+	var squad_kept := Idle.squad_ids()
+	Idle.reset()
+	Idle.load_idle()
+	_check(is_equal_approx(Idle.gold, gold_kept), "gold survives a reload")
+	_check(Idle.stage == stage_kept, "the stage survives a reload")
+	_check(Idle.level_of(starter) == level_kept, "levels survive a reload")
+	_check(Idle.squad_ids() == squad_kept, "the squad survives a reload")
+	# A damaged file must not take the realm down with it.
+	var broken := FileAccess.open(Idle.save_path, FileAccess.WRITE)
+	broken.store_string("{not json")
+	broken.close()
+	Idle.load_idle()
+	_check(Idle.squad_ids().size() >= 3, "a damaged file starts over")
+	Idle.reset()
 	for suffix: String in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(kept + suffix):
 			DirAccess.remove_absolute(kept + suffix)
-	Realm.save_path = Realm.PATH
-	Save.glims = purse
+	Idle.save_path = kept
+
+
+func _clear_idle_stage() -> void:
+	Idle.clear_stage()
+
+
+## The five factions, the advantage triangle and the team auras.
+func _test_factions() -> void:
+	print("Factions")
+	for faction in IdleData.FACTION_NAMES.size():
+		_check(IdleData.BEATS[faction] != faction, "every faction beats another")
+		_check(IdleData.BEATS[IdleData.BEATS[IdleData.BEATS[faction]]] == faction, "the triangle closes")
+	var seen := {}
+	for character in Roster.playable():
+		var faction := IdleData.faction_of(character)
+		_check(faction >= 0 and faction < IdleData.FACTION_NAMES.size(), "%s belongs to a faction" % character.display_name)
+		seen[faction] = int(seen.get(faction, 0)) + 1
+	_check(seen.size() == IdleData.FACTION_NAMES.size(), "all five factions have fighters")
+	var strong := IdleData.aura_of({0: 5})
+	_check(is_equal_approx(float(strong["bonus"]), 0.18), "five of a kind is the best aura")
+	_check(float(IdleData.aura_of({0: 2})["bonus"]) < float(IdleData.aura_of({0: 3})["bonus"]), "three is better than two")
+	_check(float(IdleData.aura_of({})["bonus"]) == 0.0, "an empty squad has no aura")
+	_check(IdleData.faction_of_element(ElementLibrary.Element.FLAME) == IdleData.Faction.CRIMSON, "flame is Crimson")
+	_check(IdleData.faction_of_element(ElementLibrary.Element.GALE) == IdleData.Faction.VERDANT, "gale is Verdant")
+	_check(IdleBattle.element_multiplier(ElementLibrary.Element.FLAME, ElementLibrary.Element.GALE) > 1.0, "fire burns wind")
+	_check(IdleBattle.element_multiplier(ElementLibrary.Element.GALE, ElementLibrary.Element.FLAME) < 1.0, "wind does not burn fire")
+	var front := 0
+	var back := 0
+	for character in Roster.playable():
+		if IdleData.prefers_front(character):
+			front += 1
+		else:
+			back += 1
+	_check(front > 0 and back > 0, "the front line is decided by the weapon (%d front, %d back)" % [front, back])
+	_check(IdleData.faction_of_element(ElementLibrary.Element.VOID) == IdleData.Faction.ABYSS, "the void belongs to the Abyss")
+	# Rarity comes from price, and the ladder from points.
+	var rarities := {}
+	for character in Roster.playable():
+		rarities[IdleData.rarity_of(character)] = true
+	_check(rarities.size() >= 3, "the roster spans several rarities")
+	_check(IdleData.DIVISIONS.size() == 6, "there are six divisions")
+	_check(IdleData.DIVISION_AT.size() == IdleData.DIVISIONS.size(), "every division has a threshold")
 
 
 ## Milestone Nights put two champions in the last round, and every Night is a real bracket.
@@ -350,15 +482,13 @@ func _test_languages() -> void:
 		texts.append_array([chapter.title, chapter.blurb, chapter.saga_name()])
 	for i in SwarmMaps.count():
 		texts.append_array([SwarmMaps.map_name(i), SwarmMaps.map_note(i)])
-	texts.append_array(["Wave %d", "%s and %s", "Idle Realm", "Gather the light", "The lamps are thinking",
-		"Each hour brings about %d Glims", "The store holds %s of light", "Keepers: %d. Each one gathers more.",
-		"Hire a keeper  %d", "No more room for keepers", "Lanterns: %d. Each one keeps another hour.",
-		"Hang a lantern  %d", "The rafters are full", "%.1f hours", "Ten waves, a champion every second one, and a draft every level. Pick a place.",
-		"Endless run: the waves never stop", "Enter the Swarm", "Light gathered while you were away",
+	texts.append_array(_idle_texts())
+	texts.append_array(["Wave %d", "%s and %s", "Idle Realm", "Ten waves, a champion every second one, and a draft every level. Pick a place.",
+		"Endless run: the waves never stop", "Enter the Swarm",
 		"Frame rate", "Smooth (60)", "Battery saver (30)", "Unlimited", "Picture sharpness",
 		"Sharp", "Balanced", "Fast", "Fastest", "High picture quality (turn off for older phones)",
 		"Tap again to erase everything", "Thirty-two Nights, and a champion on every one.",
-		"Ten waves, five arenas, no way out but through.", "Lamps that gather light while you are away.",
+		"Ten waves, five arenas, no way out but through.", "A chest that fills with gold, EXP and materials while you are away.",
 		"Wickborn", "The sun is out. You are not."])
 	for tip: String in Curtain.HINTS:
 		texts.append(tip)
@@ -407,6 +537,53 @@ func _test_languages() -> void:
 	LocalizationManager.apply_saved()
 	_check(LocalizationManager.language == LocalizationManager.match_locale(OS.get_locale()), "an unknown language falls back to the phone's")
 	LocalizationManager.choose(picked)
+
+
+## Every word the rebuilt Idle Realm shows: its screens, and the tables behind them.
+func _idle_texts() -> Array[String]:
+	var texts: Array[String] = [
+		"Hub", "Battle", "Heroes", "Formation", "Summon", "Arena", "Achievements",
+		"Gold", "EXP", "Mats", "Gems", "AFK Chest", "Claim", "Upgrade Gold", "Hero EXP", "Awakening Materials",
+		"Campaign stage %s", "Gathering for %d h %d min", "The chest is full: claim it", "Squad power %d",
+		"Your squad", "The enemy", "Nobody here", "No hero yet", "Summon one from the Astral Gate",
+		"%s, level %d of %d", "Fight the stage", "Auto-advance stage", "Earlier stage", "Later stage",
+		"Stage %s", "Boss stage: five enemies, one of them a champion", "Five enemies, two in front and three behind",
+		"%d heroes, showing %d", "Pick a hero", "Level %d of %d", "Health %d   Attack %d   Defence %d", "Power %d",
+		"Level up  %d gold, %d EXP", "Star up  %d materials, %d shards", "Shards: %d of the %d needed",
+		"Show in the hub", "Two in front, three behind", "Fill the empty slots", "Filling %s", "Empty",
+		"Astral Gate", "R: 56%   SR: 28%   SSR: 13%   UR: 3%",
+		"Gems come from achievements and the arena, never from idling.",
+		"Summon once  %d", "Summon ten  %d", "Pity: %d of %d pulls towards a UR", "new", "shards",
+		"Ranked Arena", "Division: %s   Points: %d   Wins: %d", "Gems won today: %d of %d",
+		"Set a squad before you fight", "Fight a squad of %d power", "You won: +%d points, +%d Gems",
+		"You lost: %d points", "%d achievements are ready to claim", "Claimed", "Claim %d Gems", "Locked",
+		"Chest claimed: %d gold, %d EXP, %d materials", "Stage cleared: +%d gold, +%d EXP, +%d materials",
+		"The stage holds. Make the squad stronger.", "Skip", "Continue", "Victory", "Defeat",
+		"The formations close.", "The stage is yours", "Your squad was beaten", "%s falls",
+		"%s unleashes %s", "%s unleashes an Ultimate", "Down",
+	]
+	for name: String in IdleData.FACTION_NAMES:
+		texts.append(name)
+	for name: String in IdleData.SLOT_NAMES:
+		texts.append(name)
+	for name: String in IdleData.GEAR_SLOTS:
+		texts.append(name)
+	for name: String in IdleData.DIVISIONS:
+		texts.append(name)
+	for name: String in IdleData.VARIANTS:
+		if name != "":
+			texts.append(name)
+	for entry: Dictionary in IdleData.ACHIEVEMENTS:
+		texts.append(String(entry["title"]))
+	for id: String in ["Five of one faction: +18% health and attack", "Four of one faction: +12% health and attack",
+			"Three of one faction: +7% health and attack", "Two of one faction: +3% health and attack",
+			"Mixed squad: no faction aura"]:
+		texts.append(id)
+	texts.append(String(IdleData.aura_of({0: 3})["text"]))
+	texts.append(String(IdleData.aura_of({0: 5})["text"]))
+	texts.append(String(IdleData.aura_of({0: 1})["text"]))
+	texts.append(String(IdleData.aura_of({})["text"]))
+	return texts
 
 
 # --- Visuals and menus -------------------------------------------------------

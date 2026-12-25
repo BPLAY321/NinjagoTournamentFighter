@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9412, 0.8, 0.7216, 1)
+eyes = Color(0.2902, 0.1843, 0.3529, 1)
+hair_color = Color(0.2275, 0.1333, 0.2824, 1)
+hair_tip = Color(0.5412, 0.3529, 0.6588, 1)
+main = Color(0.1647, 0.1333, 0.2118, 1)
+second = Color(0.0902, 0.07843, 0.1255, 1)
+accent = Color(0.949, 0.9255, 0.9725, 1)
+metal = Color(0.7216, 0.6275, 0.7843, 1)
+hair = PackedStringArray("cap", "long", "parted")
+outfit = PackedStringArray("shirt_sleeves", "vest", "skirt", "stockings", "mary_janes", "neck_bow")
+mood = &"calm"
+build = 0.98
+
+[resource]
+script = ExtResource("1")
+id = &"amethyst_edge"
+display_name = "Amethyst Edge"
+title = "Amethyst Blade"
+bio = "Reads the last page first, which is why nobody lends her books. Carries two knives and a poem she will not finish, and defends both equally."
+art = "Twin Chapter"
+ultimate_title = "Last Page First"
+chapter = 21
+faction = "The Literature Club"
+role = 0
+behaviour = 3
+element = 7
+ultimate = 2
+patterns = PackedStringArray()
+scale = 0.98
+health = 122.0
+power = 15.0
+speed = 8.0
+defense = 9.0
+flare = 1.0
+price = 2200
+portrait = -1
+look = SubResource("look")
+weapon_model = &"twin_blades"

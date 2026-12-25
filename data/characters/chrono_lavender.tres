@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.949, 0.7961, 0.6588, 1)
+eyes = Color(0.4196, 0.3529, 0.6275, 1)
+hair_color = Color(0.1647, 0.1294, 0.251, 1)
+hair_tip = Color(0.7216, 0.6588, 0.8627, 1)
+main = Color(0.2275, 0.2078, 0.3137, 1)
+second = Color(0.1098, 0.1059, 0.1569, 1)
+accent = Color(0.949, 0.9255, 0.8784, 1)
+metal = Color(0.6902, 0.7137, 0.7843, 1)
+hair = PackedStringArray("cap", "parted", "short")
+outfit = PackedStringArray("jacket", "trousers", "boots", "gloves", "belt", "scabbard")
+mood = &"calm"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"chrono_lavender"
+display_name = "Lavender Vanguard"
+title = "Chrono Vanguard"
+bio = "Came back from a war that has not happened yet to stop it, and found the same war waiting with her name on it. Fights it anyway, with a jacket that survived the trip."
+art = "Rush Cascade"
+ultimate_title = "Burning Departure"
+chapter = 18
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 3
+element = 1
+ultimate = 2
+patterns = PackedStringArray()
+scale = 1.0
+health = 122.0
+power = 15.0
+speed = 8.8
+defense = 9.0
+flare = 1.0
+price = 2300
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

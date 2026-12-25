@@ -9,6 +9,7 @@
 The results in assets/audio are committed, so builds never need this script.
 """
 import pathlib
+import random
 import sys
 
 import numpy as np
@@ -787,12 +788,292 @@ def write_effects():
     print(f"{len(list(folder.glob('*.wav')))} effects, {total / RATE:.1f} s")
 
 
-SONGS = {"menu": compose_menu, "battle": compose_battle, "boss": compose_boss}
+# --- The eight looping tracks of the modes ------------------------------------
+# One composer, eight settings: key, mode, tempo, progression, palette and drum feel. Every track
+# is played by the same instruments as the three older songs, so the game still sounds like one
+# game, and every one of them loops: sounds that run past the end wrap round to the start.
+
+SCALES = {
+    "major": [0, 2, 4, 5, 7, 9, 11],
+    "minor": [0, 2, 3, 5, 7, 8, 10],
+    "dorian": [0, 2, 3, 5, 7, 9, 10],
+    "phrygian": [0, 1, 3, 5, 7, 8, 10],
+    "lydian": [0, 2, 4, 6, 7, 9, 11],
+}
+
+# Each track: tempo, bars, tonic (a low MIDI note), mode, the harmony as scale degrees per bar
+# (one chord a bar, cycling), the drum feel, and what is playing.
+TRACKS = {
+    "main_hub": dict(
+        bpm=96, bars=24, root=50, mode="major", feel="warm", seed=11,
+        progression=[0, 4, 5, 3, 0, 4, 3, 4],
+        colors=dict(piano=0.9, pluck=0.35, bell=0.55, pad=0.8, strings=0.5, bass=0.6, drum=0.35,
+                    lead=0.0, choir=0.35, guitar=0.0),
+        hall=2.8, loud=0.115, drive=1.05,
+    ),
+    "idle_lobby": dict(
+        bpm=112, bars=24, root=53, mode="lydian", feel="cozy", seed=23,
+        progression=[0, 5, 3, 4, 0, 5, 1, 4],
+        colors=dict(piano=0.55, pluck=0.9, bell=0.7, pad=0.6, strings=0.25, bass=0.55, drum=0.5,
+                    lead=0.0, choir=0.0, guitar=0.3),
+        hall=1.9, loud=0.12, drive=1.0,
+    ),
+    "idle_battle": dict(
+        bpm=138, bars=32, root=45, mode="minor", feel="pop", seed=37,
+        progression=[0, 0, 5, 6, 0, 3, 5, 4],
+        colors=dict(piano=0.3, pluck=0.85, bell=0.4, pad=0.5, strings=0.85, bass=0.9, drum=1.0,
+                    lead=0.55, choir=0.2, guitar=0.35),
+        hall=1.6, loud=0.135, drive=1.25,
+    ),
+    "action_crimson": dict(
+        bpm=152, bars=32, root=40, mode="minor", feel="drive", seed=53,
+        progression=[0, 0, 3, 4, 0, 5, 3, 4],
+        colors=dict(piano=0.2, pluck=0.3, bell=0.25, pad=0.6, strings=1.0, bass=1.0, drum=1.0,
+                    lead=0.8, choir=0.75, guitar=0.7),
+        hall=2.2, loud=0.14, drive=1.4,
+    ),
+    "action_martial": dict(
+        bpm=160, bars=32, root=48, mode="phrygian", feel="march", seed=67,
+        progression=[0, 0, 1, 0, 4, 4, 1, 0],
+        colors=dict(piano=0.15, pluck=0.55, bell=0.3, pad=0.45, strings=0.7, bass=0.9, drum=1.0,
+                    lead=0.85, choir=0.3, guitar=0.85),
+        hall=1.7, loud=0.14, drive=1.35,
+    ),
+    "courtroom": dict(
+        bpm=126, bars=32, root=43, mode="dorian", feel="brush", seed=79,
+        progression=[0, 2, 5, 4, 0, 6, 2, 4],
+        colors=dict(piano=0.95, pluck=0.5, bell=0.6, pad=0.3, strings=0.55, bass=0.95, drum=0.7,
+                    lead=0.4, choir=0.0, guitar=0.25),
+        hall=2.4, loud=0.115, drive=1.1,
+    ),
+    "boss_theme": dict(
+        bpm=168, bars=24, root=38, mode="phrygian", feel="boss", seed=97,
+        progression=[0, 0, 1, 0, 0, 5, 1, 0],
+        colors=dict(piano=0.25, pluck=0.2, bell=0.35, pad=0.8, strings=0.9, bass=1.0, drum=1.0,
+                    lead=0.7, choir=1.0, guitar=0.6),
+        hall=3.2, loud=0.145, drive=1.5,
+    ),
+    "abyssal_swarm": dict(
+        bpm=142, bars=32, root=41, mode="phrygian", feel="tribal", seed=113,
+        progression=[0, 1, 0, 6, 0, 1, 5, 6],
+        colors=dict(piano=0.15, pluck=0.3, bell=0.5, pad=0.7, strings=0.65, bass=0.95, drum=1.0,
+                    lead=0.35, choir=0.9, guitar=0.3),
+        hall=3.6, loud=0.135, drive=1.3,
+    ),
+}
+
+MELODY_RHYTHMS = [
+    [(0.0, 1.5), (1.5, 0.5), (2.0, 1.0), (3.0, 1.0)],
+    [(0.0, 1.0), (1.0, 0.5), (1.5, 0.5), (2.0, 2.0)],
+    [(0.0, 0.5), (0.5, 0.5), (1.0, 1.0), (2.0, 1.0), (3.0, 1.0)],
+    [(0.0, 2.0), (2.0, 0.5), (2.5, 0.5), (3.0, 1.0)],
+]
+MELODY_CONTOURS = [
+    [0, 2, 1, 3], [0, 3, 2, 1], [4, 2, 3, 1], [0, 1, 5, 4], [2, 4, 3, 5], [0, 4, 2, 6],
+]
+
+
+def _chord(root, scale, degree, width=3):
+    """A triad on a scale degree, in the low-middle of the keyboard."""
+    notes = []
+    for step in range(width):
+        index = degree + step * 2
+        notes.append(root + scale[index % 7] + 12 * (index // 7))
+    return notes
+
+
+def _melody(rnd, scale, length_bars):
+    """A phrase table per track: a rhythm, a contour, and how high it sits."""
+    shape = MELODY_RHYTHMS[rnd.randrange(len(MELODY_RHYTHMS))]
+    contour = MELODY_CONTOURS[rnd.randrange(len(MELODY_CONTOURS))]
+    octave = 12 * rnd.randrange(1, 3)
+    end = rnd.randrange(7)
+    return [(beat, 1 + (contour[i % len(contour)] + end) % 7, 12 * (i // 4) + octave, length)
+            for i, (beat, length) in enumerate(shape)]
+
+
+def _drums(song, feel, bars, colors):
+    """The kit, by feel. Warm and cosy keep it quiet; the boss and the swarm do not."""
+    for bar in range(bars):
+        beat = bar * 4
+        if feel in ("warm", "cozy"):
+            song.add("drum", beat, kick(1.0, 0.5), 0.75)
+            if feel == "cozy" or bar % 2 == 1:
+                song.add("drum", beat + 2, snare(0.45), 0.35)
+            for step in range(8):
+                song.add("drum", beat + step * 0.5, hat(), 0.18 + 0.06 * (step % 2 == 0))
+            if feel == "cozy" and bar % 4 == 2:
+                song.add("drum", beat + 3.5, hat(True), 0.14)
+        elif feel == "pop":
+            song.add("drum", beat, kick(1.0, 0.8), 0.9)
+            song.add("drum", beat + 2.5, kick(0.85, 0.7), 0.6)
+            song.add("drum", beat + 1, snare(), 0.7)
+            song.add("drum", beat + 3, snare(), 0.7)
+            for step in range(8):
+                song.add("drum", beat + step * 0.5, hat(), 0.2)
+            if bar % 8 == 0:
+                song.add("drum", beat, crash(2.0), 0.5)
+        elif feel == "drive":
+            for step in range(4):
+                song.add("drum", beat + step, kick(1.0 - 0.1 * (step % 2), 1.0), 0.95)
+            song.add("drum", beat + 1, snare(), 0.85)
+            song.add("drum", beat + 3, snare(), 0.85)
+            for step in range(16):
+                song.add("drum", beat + step * 0.25, hat(), 0.13 + 0.07 * (step % 4 == 0))
+            if bar % 8 == 0:
+                song.add("drum", beat, crash(2.6), 0.6)
+        elif feel == "march":
+            for step, force in ((0, 1.0), (1, 0.6), (2, 0.85), (3, 0.6)):
+                song.add("drum", beat + step, taiko(1.2, force), 0.85)
+            song.add("drum", beat + 3.5, taiko(0.9, 0.5), 0.4)
+            song.add("drum", beat + 1, snare(0.9), 0.4)
+            song.add("drum", beat + 3, snare(0.9), 0.5)
+            if bar % 8 == 7:
+                for i in range(6):
+                    song.add("drum", beat + 2 + i * 0.16, snare(0.7), 0.3 + i * 0.05)
+        elif feel == "brush":
+            song.add("drum", beat, kick(0.9, 0.4), 0.6)
+            song.add("drum", beat + 2, kick(0.7, 0.4), 0.35)
+            song.add("drum", beat + 1, snare(0.35), 0.35)
+            song.add("drum", beat + 3, snare(0.35), 0.4)
+            for step in range(4):
+                song.add("drum", beat + step, hat(True), 0.12)
+            for step in range(6, 9):
+                song.add("drum", beat + step * 0.5, hat(), 0.08)
+        elif feel == "tribal":
+            for offset, size, force in ((0, 1.4, 1.0), (1.5, 1.0, 0.6), (2.75, 1.1, 0.75),
+                                        (3.0, 1.3, 0.9), (3.5, 0.9, 0.5)):
+                song.add("drum", beat + offset, taiko(size, force), 0.8)
+            song.add("drum", beat + 2, snare(0.5), 0.25)
+            if bar % 4 == 0:
+                song.add("drum", beat, crash(2.4), 0.3)
+        elif feel == "boss":
+            song.add("drum", beat, taiko(1.5, 1.0), 1.0)
+            song.add("drum", beat + 1.5, taiko(1.2, 0.7), 0.7)
+            song.add("drum", beat + 2, taiko(1.5, 0.95), 0.95)
+            song.add("drum", beat + 3.5, taiko(1.1, 0.6), 0.6)
+            song.add("drum", beat + 1, snare(1.0), 0.55)
+            song.add("drum", beat + 3, snare(1.0), 0.65)
+            for step in range(8):
+                song.add("drum", beat + step * 0.5, hat(), 0.12)
+            if bar % 8 == 0:
+                song.add("drum", beat, crash(3.0), 0.7)
+                song.add("drum", beat, riser(3.5), 0.25)
+
+
+def compose_track(cfg):
+    """One looping track from a setting: harmony, arpeggio, bass, pads, tune and kit."""
+    song = Song(cfg["bpm"], cfg["bars"])
+    scale = SCALES[cfg["mode"]]
+    root = cfg["root"]
+    colors = cfg["colors"]
+    progression = cfg["progression"]
+    rnd = random.Random(cfg["seed"])
+    phrase = _melody(rnd, scale, 4)
+    # The tune repeats every four bars, moved by the harmony underneath it.
+    for bar in range(cfg["bars"]):
+        degree = progression[bar % len(progression)]
+        chord = _chord(root, scale, degree)
+        beat = bar * 4
+        song.add("bass", beat, bass(chord[0] - 12, 1.7, 2.2, 700), 1.0)
+        song.add("bass", beat + 2, bass(chord[0] - 12 if bar % 2 == 0 else chord[2] - 12, 1.6, 2.2, 700), 0.8)
+        song.add("pad", beat - 0.3, pad([n + 12 for n in chord], 3.6, 1000 + 400 * (degree % 3)), 0.85)
+        # Arpeggio: an eighth-note figure over the chord.
+        figure = [0, 1, 2, 1, 2, 3, 2, 1] if cfg["bpm"] > 130 else [0, 2, 1, 3, 2, 1, 3, 2]
+        for step, index in enumerate(figure):
+            note = chord[index % 3] + 12 * (index // 3) + 12
+            at = beat + step * 0.5 + rnd.gauss(0, 0.006)
+            if colors.get("pluck", 0.0) > 0.0:
+                song.add("pluck", at, pluck(note, 0.55, 0.5, 0.996), colors["pluck"] * (0.7 if step % 2 else 1.0))
+            if step % 2 == 0 and colors.get("piano", 0.0) > 0.0:
+                song.add("piano", at, piano(note - 12, 0.7, 0.3), colors["piano"] * 0.7)
+        # Strings and choir hold the harmony in the second half of the loop.
+        if bar >= cfg["bars"] // 2 and colors.get("strings", 0.0) > 0.0:
+            song.add("strings", beat - 0.1, strings(chord[2] + 12, 3.2, 0.7, 2400), colors["strings"] * 0.5, 0.2)
+        if colors.get("choir", 0.0) > 0.0 and bar % 4 == 0:
+            song.add("choir", beat, choir([chord[1] + 12, chord[2] + 12], 3.6), colors["choir"] * 0.6)
+        if colors.get("guitar", 0.0) > 0.0 and bar % 2 == 1:
+            song.add("guitar", beat + 2, guitar(chord[0] + 12, 1.6, bar % 4 == 3), colors["guitar"] * 0.55, -0.25)
+        # The tune itself: (beat in four bars, scale step, octave, length).
+        if colors.get("lead", 0.0) > 0.0 or colors.get("bell", 0.0) > 0.0:
+            for step_beat, note_step, octave, length in phrase:
+                at = beat + step_beat + rnd.gauss(0, 0.01)
+                note = root + scale[(note_step + degree) % 7] + 12 * (octave + (note_step + degree) // 7)
+                if colors.get("lead", 0.0) > 0.0:
+                    song.add("lead", at, lead(note + 12, length * song.beat * 0.95), colors["lead"] * 0.55, 0.15)
+                if colors.get("bell", 0.0) > 0.0 and step_beat == 0:
+                    song.add("bell", at, bell(note + 12, 2.4), colors["bell"] * 0.35, -0.35)
+        if bar % 8 == 7 and colors.get("bell", 0.0) > 0.0:
+            song.add("bell", beat + 3.0, bell(root + 36, 3.0), colors["bell"] * 0.4, 0.4)
+    _drums(song, cfg["feel"], cfg["bars"], colors)
+    # A breath of air so the loop never sounds like a box.
+    n = song.size
+    air = band(noise(n * 2), low=220, high=1400)[n // 2:n // 2 + n]
+    # Faded to nothing at both ends, so the seam of the loop is silent rather than a click.
+    fade = np.hanning(int(3 * RATE))
+    half = len(fade) // 2
+    air[:half] *= fade[:half]
+    air[-half:] *= fade[half:]
+    shift = 0.5 + 0.5 * np.sin(2 * np.pi * 7 * np.arange(n) / n)
+    song.add("air", 0, air * shift * 0.05)
+    levels = {bus: gain for bus, gain in colors.items() if gain > 0.0}
+    levels["air"] = 0.8
+    sends = {"piano": 0.35, "pluck": 0.4, "bell": 0.8, "pad": 0.4, "strings": 0.5, "choir": 0.7,
+             "lead": 0.5, "guitar": 0.4, "drum": 0.3, "bass": 0.1, "air": 0.5}
+    sends = {bus: gain for bus, gain in sends.items() if bus in levels}
+    return song.master(levels, sends, hall(cfg["hall"], 1.5, 0.8, 0.03, 1.6), cfg["drive"], cfg["loud"])
+
+
+def compose_main_hub():
+    return compose_track(TRACKS["main_hub"])
+
+
+def compose_idle_lobby():
+    return compose_track(TRACKS["idle_lobby"])
+
+
+def compose_idle_battle():
+    return compose_track(TRACKS["idle_battle"])
+
+
+def compose_action_crimson():
+    return compose_track(TRACKS["action_crimson"])
+
+
+def compose_action_martial():
+    return compose_track(TRACKS["action_martial"])
+
+
+def compose_courtroom():
+    return compose_track(TRACKS["courtroom"])
+
+
+def compose_boss_theme():
+    return compose_track(TRACKS["boss_theme"])
+
+
+def compose_abyssal_swarm():
+    return compose_track(TRACKS["abyssal_swarm"])
+
+
+SONGS = {"menu": compose_menu, "battle": compose_battle, "boss": compose_boss,
+         "main_hub": compose_main_hub, "idle_lobby": compose_idle_lobby, "idle_battle": compose_idle_battle,
+         "action_crimson": compose_action_crimson, "action_martial": compose_action_martial,
+         "courtroom": compose_courtroom, "boss_theme": compose_boss_theme,
+         "abyssal_swarm": compose_abyssal_swarm}
+## The mode tracks live in their own folder; the three older songs stay where they were.
+BGM = {"main_hub", "idle_lobby", "idle_battle", "action_crimson", "action_martial", "courtroom",
+       "boss_theme", "abyssal_swarm"}
 
 
 def write_song(name):
     mix = SONGS[name]()
-    path = OUT / "music" / f"{name}.ogg"
+    # A couple of milliseconds of silence at the seam, so the loop point can never click.
+    edge = max(8, int(0.0015 * RATE))
+    ramp = np.linspace(0.0, 1.0, edge)[:, None]
+    mix[:edge] *= ramp
+    mix[-edge:] *= ramp[::-1]
+    path = OUT / ("bgm" if name in BGM else "music") / f"{name}.ogg"
     path.parent.mkdir(parents=True, exist_ok=True)
     # Written in blocks: libsndfile overflows its stack on one huge Vorbis write.
     with sf.SoundFile(path, "w", RATE, 2, format="OGG", subtype="VORBIS", compression_level=0.55) as out:

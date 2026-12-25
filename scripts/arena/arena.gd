@@ -48,7 +48,7 @@ func _ready() -> void:
 	camera.snap_to_target()
 	_hazard_left = chapter.hazard_interval + 4.0
 	AudioManager.set_arena(true)
-	AudioManager.play_music(&"battle")
+	AudioManager.set_mode(&"arena", int(player.data.element))
 	var elements: Array[int] = [player.data.element, chapter.hazard, ElementLibrary.Element.BRASS]
 	Vfx.prewarm(world, Vector3(0, 0.2, -3), elements)
 	director.setup(self)
@@ -116,7 +116,7 @@ func spawn_enemy(id: StringName, health_scale: float, power_scale: float, at: Ve
 		champion_arrived.emit(enemy)
 		camera.focus = enemy
 	if enemy.rank == CharacterData.Role.BOSS:
-		AudioManager.play_music(&"boss")
+		AudioManager.play_music(&"boss_theme")
 		AudioManager.play(&"boss_arrive")
 		camera.shake(0.45)
 		Vfx.shockwave(world, enemy.global_position, ElementLibrary.color(data.element), 5.0)
@@ -231,7 +231,7 @@ func _on_enemy_out(fighter: Fighter) -> void:
 	if camera.focus == enemy:
 		camera.focus = _champion_left()
 	if enemy.rank == CharacterData.Role.BOSS and not _boss_left():
-		AudioManager.play_music(&"battle")
+		AudioManager.set_mode(&"arena", int(player.data.element))
 	Vfx.burst(world, enemy.global_position + Vector3.UP, enemy.data.element, 26, 1.4)
 	var tween := enemy.create_tween()
 	tween.tween_interval(1.05)
