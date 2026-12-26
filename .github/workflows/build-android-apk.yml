@@ -167,7 +167,8 @@ jobs:
             # code, the count of engine complaints, and the complaints themselves.
             announce "Smoke test exit" "status=$status, $(grep -c '' /tmp/test.log) log lines, $(grep -c -E 'ERROR' /tmp/test.log) lines with ERROR"
             announce "Engine errors" "$(grep -n -m 6 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log | cut -c1-200)"
-            announce "First ERROR lines" "$(grep -n -m 4 -E '^ERROR|ERROR:' /tmp/test.log | cut -c1-200)"
+            announce "First ERROR lines" "$(grep -n -m 3 -A1 -E '^ERROR|ERROR:' /tmp/test.log | cut -c1-170)"
+            announce "Early log" "$(sed -n '18,34p' /tmp/test.log | cut -c1-150)"
             announce "Portraits" "$(grep -E '^PORTRAIT' /tmp/test.log)"
           fi
           if [ "$status" -ne 0 ]; then
@@ -214,7 +215,7 @@ jobs:
           # The home screen icon has to be Pip Halfpenny, not the engine's robot.
           grep -q "res/mipmap" /tmp/contents.txt || fail "The APK carries no launcher icons."
           grep -q "application-icon" /tmp/badging.txt || fail "No application icon in the manifest: $(grep -m3 icon /tmp/badging.txt | tr '\n' ' ')"
-          grep -qiE "application-icon.-(160|240|320|480|640):'res/mipmap" /tmp/badging.txt \
+          grep -qiE "application-icon-(160|240|320|480|640):'res/mipmap" /tmp/badging.txt \
             || fail "The manifest points somewhere odd: $(grep -m4 icon /tmp/badging.txt | tr '\n' ' ')"
           {
             echo "### APK ready"
