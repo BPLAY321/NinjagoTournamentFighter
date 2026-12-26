@@ -477,6 +477,16 @@ ACHIEVEMENTS = [
     ("Reach a squad power of 20,000", "Достигните силы отряда 20 000", "部隊戦力20000に到達", "부대 전투력 20,000 달성", "达到 20,000 队伍战力"),
 ]
 
+# The Summon screen and the battle log: added with the visual reveal and the 3D ring.
+REVEAL_ROWS = [
+    ("Tap to close", "Коснитесь, чтобы закрыть", "タップして閉じる", "탭하여 닫기", "点击关闭"),
+    ("%s answers the call", "%s отвечает на зов", "%sが呼び声に応える", "%s이(가) 부름에 응답합니다",
+     "%s回应了召唤"),
+    ("Log", "Журнал", "記録", "기록", "日志"),
+    ("an Ultimate", "Ультимейт", "奥義", "궁극기", "终极技"),
+]
+
+
 def _fighter_rows(fighter):
     """One fighter is five rows: name, title, bio, art, ultimate, each in five languages."""
     return [fighter[i:i + 5] for i in range(0, 25, 5)]
@@ -485,4 +495,4 @@ def _fighter_rows(fighter):
 ROWS = [tuple(row) for row in FACTIONS]
 for fighter in DOJO + CLUB + COURT:
     ROWS.extend(tuple(row) for row in _fighter_rows(fighter))
-ROWS.extend(tuple(row) for row in SCREEN_ROWS + TABLE_ROWS + ACHIEVEMENTS)
+ROWS.extend(tuple(row) for row in SCREEN_ROWS + TABLE_ROWS + ACHIEVEMENTS + REVEAL_ROWS)

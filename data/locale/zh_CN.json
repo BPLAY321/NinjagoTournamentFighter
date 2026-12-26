@@ -6,6 +6,7 @@
 	"%d hits": "%d 连击",
 	"%d left": "剩余 %d",
 	"%s and %s": "%s与%s",
+	"%s answers the call": "%s回应了召唤",
 	"%s bows to you.": "%s 向你低头致意。",
 	"%s burns brighter!": "%s 燃得更亮了！",
 	"%s falls": "%s 倒下了",
@@ -610,6 +611,7 @@
 	"Lights Out, Friends": "熄灯吧，朋友们",
 	"Locked": "未达成",
 	"Lodestone Heart": "磁石之心",
+	"Log": "日志",
 	"Long Exhale": "绵长吐息",
 	"Long Lash": "长鞭",
 	"Long Round": "漫长巡行",
@@ -1033,6 +1035,7 @@
 	"Talks to people who have already said their piece, and charges them nothing for it.": "与已经说完话的人交谈，且分文不取。",
 	"Tamsin Wick": "塔姆辛·威克",
 	"Tap again to erase everything": "再点一次将清空全部",
+	"Tap to close": "点击关闭",
 	"Ten Thousand Folds": "万重折",
 	"Ten thousand lamps stand in rows out here, every one of them out. Somebody keeps giving them orders.": "一万盏灯在此列队而立，全部熄灭。有人仍在向它们下令。",
 	"Ten waves, a champion every second one, and a draft every level. Pick a place.": "十波敌人，每两波一位冠军，每升一级一次选卡。挑一个地方。",
@@ -1332,6 +1335,7 @@
 	"Your weapon and your skills strike by themselves.\nGather shards to choose new skills and relics.\nA full skill awakens once you carry its relic.": "武器与技能会自动出击。\n收集碎片，选择新的技能与遗物。\n满级技能遇到对应的遗物便会觉醒。",
 	"Your weapon strikes %d%% faster.": "武器攻击速度提高 %d%%。",
 	"Zero Reflection": "零之倒影",
+	"an Ultimate": "终极技",
 	"new": "新增",
 	"shards": "碎片"
 }

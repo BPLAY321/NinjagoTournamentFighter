@@ -6,6 +6,7 @@
 	"%d hits": "%d ヒット",
 	"%d left": "残り %d",
 	"%s and %s": "%sと%s",
+	"%s answers the call": "%sが呼び声に応える",
 	"%s bows to you.": "%s があなたに頭を下げた。",
 	"%s burns brighter!": "%s がさらに燃え上がる！",
 	"%s falls": "%s が倒れた",
@@ -610,6 +611,7 @@
 	"Lights Out, Friends": "消灯だ、諸君",
 	"Locked": "未達成",
 	"Lodestone Heart": "磁石の心臓",
+	"Log": "記録",
 	"Long Exhale": "長いひと息",
 	"Long Lash": "長鞭",
 	"Long Round": "長い巡回",
@@ -1033,6 +1035,7 @@
 	"Talks to people who have already said their piece, and charges them nothing for it.": "言い終えた人たちと話す。その代価は一グリムも取らない。",
 	"Tamsin Wick": "タムシン・ウィック",
 	"Tap again to erase everything": "もう一度押すとすべて消える",
+	"Tap to close": "タップして閉じる",
 	"Ten Thousand Folds": "万の折り",
 	"Ten thousand lamps stand in rows out here, every one of them out. Somebody keeps giving them orders.": "一万の灯が列をなして立ち、どれも消えている。誰かが今も彼らに命令を下している。",
 	"Ten waves, a champion every second one, and a draft every level. Pick a place.": "十の波、二波ごとに王者、レベルごとにドラフト。場所を選べ。",
@@ -1332,6 +1335,7 @@
 	"Your weapon and your skills strike by themselves.\nGather shards to choose new skills and relics.\nA full skill awakens once you carry its relic.": "武器もスキルもひとりでに戦う。\n欠片を集めて新しいスキルと遺物を選ぼう。\n極めたスキルは、対の遺物があれば覚醒する。",
 	"Your weapon strikes %d%% faster.": "武器の攻撃が %d%% 速くなる。",
 	"Zero Reflection": "零の鏡像",
+	"an Ultimate": "奥義",
 	"new": "新規",
 	"shards": "欠片"
 }

@@ -102,7 +102,7 @@ const SHOT_RANGE := 9.0
 @export var look: FighterLook
 ## A key of MODELS. It decides the 3D model, the attack animations and the weapon type.
 @export var weapon_model: StringName = &"katana"
-## Cell in assets/portraits/atlas.png, or -1 for none.
+## Was a cell in a baked atlas. The portraits are painted from the look now; kept for old data.
 @export var portrait: int = -1
 @export_range(0.6, 2.2, 0.05) var scale: float = 1.0
 

@@ -170,7 +170,8 @@ func _act(actor: Dictionary) -> void:
 		var targets := _targets(enemy_side)
 		var victim: Dictionary = targets[_random.randi_range(0, targets.size() - 1)]
 		_strike(actor, victim, 1.0)
-		events.append({"kind": "hit", "side": int(victim["side"]), "slot": int(victim["slot"]), "from": int(actor["side"]), "amount": int(_last_amount)})
+		events.append({"kind": "hit", "side": int(victim["side"]), "slot": int(victim["slot"]), "from": int(actor["side"]),
+			"from_slot": int(actor["slot"]), "amount": int(_last_amount)})
 
 
 func _strike(actor: Dictionary, victim: Dictionary, multiplier: float) -> void:

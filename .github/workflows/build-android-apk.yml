@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, arena/129a0814-ninjagotournamentfighter]
   workflow_dispatch:
 
 permissions:
@@ -164,6 +164,7 @@ jobs:
               announce "Failures $range" "$(grep -E 'FAILED' /tmp/test.log | sed -n "${from},${to}p")"
             done
             announce "Errors" "$(grep -m 5 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log)"
+            announce "Portraits" "$(grep -E '^PORTRAIT' /tmp/test.log)"
           fi
           if [ "$status" -ne 0 ]; then
             echo "::error title=The smoke test stopped ($status)::see the annotations above"
@@ -202,9 +203,15 @@ jobs:
               main_hub.ogg idle_lobby.ogg idle_battle.ogg action_crimson.ogg action_martial.ogg \
               courtroom.ogg boss_theme.ogg abyssal_swarm.ogg \
               swing_fist_1.wav swing_chain_1.wav swing_spear_1.wav \
-              weaves.png emblems.png scenes/arena/swarm.tscn shaders/swarm/crowd.gdshader; do
+              weaves.png emblems.png scenes/arena/swarm.tscn shaders/swarm/crowd.gdshader \
+              assets/icons/icon_512.png assets/icons/adaptive_foreground_432.png; do
             grep -q "$part" /tmp/contents.txt || fail "Missing from the APK: $part"
           done
+          # The home screen icon has to be Pip Halfpenny, not the engine's robot.
+          grep -q "res/mipmap" /tmp/contents.txt || fail "The APK carries no launcher icons."
+          grep -q "application-icon" /tmp/badging.txt || fail "No application icon in the manifest: $(grep -m3 icon /tmp/badging.txt | tr '\n' ' ')"
+          grep -qiE "application-icon.-(160|240|320|480|640):'res/mipmap" /tmp/badging.txt \
+            || fail "The manifest points somewhere odd: $(grep -m4 icon /tmp/badging.txt | tr '\n' ' ')"
           {
             echo "### APK ready"
             echo "- Size: $(du -h "$APK" | cut -f1)"

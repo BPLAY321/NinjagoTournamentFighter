@@ -32,6 +32,9 @@ var _chest_mats: Label
 var _claim: Button
 var _chest_pulse: Tween
 var _pulsing: bool = false
+var _chest_art: RealmChest
+var _podium: HeroPodium
+var _reveal: SummonReveal
 var _squad_power: Label
 var _aura: Label
 var _featured_name: Label
@@ -257,6 +260,10 @@ func _build_hub(body: VBoxContainer) -> void:
 
 	var chest := _panel(left)
 	_line(chest, tr("AFK Chest"), &"PanelHeading", 26)
+	_chest_art = RealmChest.new()
+	_chest_art.name = "Chest"
+	_chest_art.tapped.connect(_on_chest_tapped)
+	chest.add_child(_chest_art)
 	_stage_label = _line(chest, "", &"PanelBold", 22)
 	_chest_time = _line(chest, "", &"PanelSmall")
 	_chest_gold = _line(chest, "", &"PanelText")
@@ -272,6 +279,9 @@ func _build_hub(body: VBoxContainer) -> void:
 
 	var squad := _panel(right)
 	_line(squad, tr("Your squad"), &"PanelHeading", 26)
+	_podium = HeroPodium.new()
+	_podium.name = "Podium"
+	squad.add_child(_podium)
 	_squad_power = _line(squad, "", &"PanelBold", 22)
 	_aura = _line(squad, "", &"PanelText")
 	_featured_name = _line(squad, "", &"PanelBold", 24)
@@ -375,6 +385,8 @@ func _rebuild_heroes() -> void:
 		button.custom_minimum_size = Vector2(0, 44)
 		button.add_theme_font_size_override(&"font_size", 20)
 		button.add_theme_color_override("font_color", IdleData.rarity_color(IdleData.rarity_of(character)))
+		button.icon = PortraitIconCache.texture(character, Idle.variant_of(id))
+		button.add_theme_constant_override("icon_max_width", 30)
 		button.pressed.connect(_pick_hero.bind(id, button))
 		_hero_list.add_child(button)
 		shown += 1
@@ -512,6 +524,8 @@ func _rebuild_formation() -> void:
 		var button := _button(_assign_list, label, 42)
 		button.theme_type_variation = &"QuietButton"
 		button.add_theme_font_size_override(&"font_size", 19)
+		button.icon = PortraitIconCache.texture(character, Idle.variant_of(id))
+		button.add_theme_constant_override("icon_max_width", 28)
 		button.pressed.connect(_assign.bind(id))
 		if Idle.squad.has(id):
 			button.add_theme_color_override("font_color", IdleData.rarity_color(IdleData.rarity_of(character)))
@@ -564,6 +578,13 @@ func _on_summon(count: int) -> void:
 	AudioManager.play(&"glim")
 	for child in _summon_results.get_children():
 		child.queue_free()
+	if _reveal != null:
+		_reveal.queue_free()
+	_reveal = SummonReveal.new()
+	_reveal.name = "Reveal"
+	add_child(_reveal)
+	_reveal.closed.connect(_on_reveal_closed)
+	_reveal.open(results)
 	for offer: Dictionary in results:
 		var rarity := int(offer["rarity"])
 		var variant := String(IdleData.VARIANTS[int(offer["variant"])])
@@ -578,6 +599,13 @@ func _on_summon(count: int) -> void:
 	_rebuild_heroes()
 	_rebuild_formation()
 	_save()
+
+
+## Back to the lobby once the cards have been read.
+func _on_reveal_closed() -> void:
+	_reveal = null
+	_show_featured()
+	_link_focus.call_deferred()
 
 
 # --- Arena --------------------------------------------------------------------
@@ -680,6 +708,7 @@ func _on_claim() -> void:
 		AudioManager.play(&"deny")
 		return
 	AudioManager.play(&"glim")
+	_chest_art.burst()
 	_battle_result.text = tr("Chest claimed: %d gold, %d EXP, %d materials") % [int(got["gold"]), int(got["exp"]), int(got["mats"])]
 	_refresh_wallet()
 	_refresh_hub()
@@ -687,6 +716,14 @@ func _on_claim() -> void:
 	_show_hero()
 	_rebuild_formation()
 	_save()
+
+
+## The chest is the button. The Claim button stays for pads and for people who like buttons.
+func _on_chest_tapped() -> void:
+	if Idle.chest_empty():
+		AudioManager.play(&"deny")
+		return
+	_on_claim()
 
 
 func _on_fight() -> void:
@@ -791,6 +828,7 @@ func _refresh_hub() -> void:
 	_chest_exp.text = "%s %s" % [tr("Hero EXP"), Screen.grouped(int(chest["exp"]))]
 	_chest_mats.text = "%s %s" % [tr("Awakening Materials"), Screen.grouped(int(chest["mats"]))]
 	_claim.disabled = Idle.chest_empty()
+	_chest_art.set_full(not _claim.disabled)
 	if _claim.disabled and _pulsing:
 		_pulsing = false
 		_chest_pulse.pause()
@@ -812,6 +850,7 @@ func _refresh_featured() -> void:
 		return
 	_featured_name.text = character.display_name
 	_featured_note.text = tr("%s, level %d of %d") % [tr(character.title), Idle.level_of(id), Idle.level_cap(id)]
+	_podium.show_hero(character, Idle.variant_of(id))
 
 
 func _show_featured() -> void:

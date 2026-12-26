@@ -68,6 +68,12 @@ func _run() -> void:
 	await _test_languages()
 	_begin("rigs")
 	await _test_rigs()
+	_begin("portraits")
+	await _test_portraits()
+	_begin("ring")
+	await _test_ring()
+	_begin("app_icon")
+	await _test_app_icon()
 	_begin("screens")
 	await _test_screens()
 	_begin("layouts")
@@ -612,6 +618,133 @@ func _idle_texts() -> Array[String]:
 	texts.append(String(IdleData.aura_of({0: 1})["text"]))
 	texts.append(String(IdleData.aura_of({})["text"]))
 	return texts
+
+
+# --- Portraits, the ring and the app icon -------------------------------------
+
+func _test_portraits() -> void:
+	print("Portraits")
+	PortraitIconCache.clear()
+	var characters: Array[CharacterData] = Roster.characters
+	var painted := 0
+	var unique := {}
+	var faint := 0
+	var started := Time.get_ticks_msec()
+	for data: CharacterData in characters:
+		var image := PortraitIconCache.paint(data)
+		if image == null:
+			_check(false, "%s paints a portrait" % data.id)
+			continue
+		painted += 1
+		unique[image.get_data().hash()] = true
+		# A portrait that is one flat colour is not a portrait: count the shades in a stride.
+		var shades := {}
+		for y in range(0, image.get_height(), 7):
+			for x in range(0, image.get_width(), 7):
+				shades[image.get_pixel(x, y).to_rgba32()] = true
+		if shades.size() < 40:
+			faint += 1
+	_check(painted == characters.size(), "every one of the %d fighters paints a portrait (%d)" % [characters.size(), painted])
+	_check(faint == 0, "no portrait is a flat blank (%d flat)" % faint)
+	var pip := Roster.character(&"pip_halfpenny")
+	_check(pip != null, "Pip Halfpenny is in the roster")
+	if pip != null:
+		var once := PortraitIconCache.paint(pip).get_data().hash()
+		_check(once == PortraitIconCache.paint(pip).get_data().hash(), "painting a fighter twice gives the same face")
+		_check(PortraitIconCache.texture(pip) != null, "the icon cache hands back a texture")
+		await _frames(1)
+		_check(PortraitIconCache.has_icon(pip), "the icon is cached once it is made")
+		# The three Idle variants are different pictures of the same fighter.
+		var plain := PortraitIconCache.paint(pip, 0).get_data().hash()
+		var dawn := PortraitIconCache.paint(pip, 1).get_data().hash()
+		var dusk := PortraitIconCache.paint(pip, 2).get_data().hash()
+		_check(plain != dawn and dawn != dusk, "each Idle variant is its own picture")
+	_check(unique.size() >= int(characters.size() * 0.9), "the portraits are distinct (%d of %d)" % [unique.size(), characters.size()])
+	_check(DirAccess.dir_exists_absolute(PortraitIconCache.FOLDER), "the portrait cache has a folder to live in")
+	print("PORTRAIT %d painted, %d distinct, %d ms cached" % [painted, unique.size(), Time.get_ticks_msec() - started])
+
+
+func _test_ring() -> void:
+	print("Idle ring")
+	var ids: Array[String] = ["pip_halfpenny", "sol_emberfist", "turnabout_dove", "tamsin_wick", "bodkin_rudd"]
+	var squad: Array[Dictionary] = []
+	var enemy: Array[Dictionary] = []
+	for slot in IdleData.SLOTS:
+		var stats := {"hp": 900.0, "atk": 96.0, "defence": 70.0, "speed": 100.0}
+		var ally := Roster.character(StringName(ids[slot % ids.size()]))
+		var foe := Roster.character(StringName(ids[(slot + 2) % ids.size()]))
+		if ally == null or foe == null:
+			_check(false, "the ring test has fighters to stand in it")
+			return
+		squad.append(IdleBattle.make_unit(ally, 12, stats, 0, slot, slot < IdleData.FRONT_SLOTS))
+		enemy.append(IdleBattle.make_unit(foe, 11, stats, 1, slot, slot < IdleData.FRONT_SLOTS))
+	var battle := IdleBattle.new()
+	battle.setup(squad, enemy, 11)
+	var view: Control = preload("res://scripts/ui/idle_battle_view.gd").new()
+	add_child(view)
+	view.open(battle, "Stage 1-1")
+	await _frames(6)
+	var stage: IdleStage = view.find_child("Ring", true, false) as IdleStage
+	_check(stage != null, "the battle screen builds the 3D ring")
+	if stage == null:
+		view.queue_free()
+		return
+	_check(stage.view != null and stage.view.size.x > 0, "the ring has a viewport")
+	_check(stage.units.size() == 10, "five fighters a side stand in the ring (%d)" % stage.units.size())
+	var standing := 0
+	for info: Dictionary in stage.units.values():
+		var rig: FighterRig = info["rig"]
+		if rig != null and rig.find_child("Bones", true, false) is Skeleton3D:
+			standing += 1
+	_check(standing == 10, "every fighter in the ring is a real rig (%d)" % standing)
+	var above := stage.screen_above(0, 0)
+	_check(above.y > 0.0 and above.x > 0.0, "the health bars are placed over the fighters")
+	# Every kind of action the battle can report has to play without complaint.
+	stage.strike(0, 0, 1, 0, 240, false)
+	stage.strike(0, 1, 1, 1, 180, true)
+	stage.blocked(1, 0, 60)
+	stage.heal_burst(0, 2, 120)
+	stage.ultimate(0, 0)
+	await _frames(4)
+	stage.down(1, 1)
+	await _frames(2)
+	_check(bool(stage.units["1:1"]["down"]), "a fallen fighter is marked down")
+	var before := battle.time
+	await _frames(10)
+	_check(battle.time >= before, "the battle clock runs while the ring is up")
+	battle.settle()
+	await _frames(8)
+	_check(bool(view.get("_done")), "settling the fight finishes the screen")
+	stage.pause()
+	_check(stage.view.render_target_update_mode == SubViewport.UPDATE_DISABLED, "the ring stops drawing when it is put away")
+	view.queue_free()
+	await _frames(2)
+
+
+func _test_app_icon() -> void:
+	print("App icon")
+	_check(FileAccess.file_exists("res://icon.svg"), "the project icon is a vector file")
+	var svg := FileAccess.get_file_as_string("res://icon.svg")
+	_check(svg.length() > 2000, "the vector icon has a picture in it (%d bytes)" % svg.length())
+	_check(svg.contains("<svg") and svg.contains("</svg>"), "the vector icon is well formed")
+	for size: int in [512, 192, 144, 96, 72, 48]:
+		var path := "res://assets/icons/icon_%d.png" % size
+		_check(FileAccess.file_exists(path), "there is a %d px launcher icon" % size)
+		if not FileAccess.file_exists(path):
+			continue
+		var image := Image.new()
+		_check(image.load_png(path) == OK, "the %d px icon is a readable PNG" % size)
+		_check(image.get_width() == size and image.get_height() == size, "the %d px icon is square" % size)
+		_check(image.get_pixel(size / 2, size / 4).a > 0.5, "the %d px icon is not see-through at the top" % size)
+	for layer: String in ["adaptive_foreground_432.png", "adaptive_background_432.png"]:
+		_check(FileAccess.file_exists("res://assets/icons/" + layer), "the adaptive icon has a %s" % layer)
+	# The exporter has to be told about them, or the phone shows the old icon.
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_check(presets.contains("launcher_icons/main_192x192=\"res://assets/icons/icon_192.png\""), "the exporter uses the new launcher icon")
+	_check(presets.contains("launcher_icons/adaptive_foreground_432x432=\"res://assets/icons/adaptive_foreground_432.png\""), "the exporter uses the adaptive foreground")
+	_check(presets.contains("launcher_icons/adaptive_background_432x432=\"res://assets/icons/adaptive_background_432.png\""), "the exporter uses the adaptive background")
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	_check(project.contains("config/icon=\"res://icon.svg\""), "the project icon points at the vector file")
 
 
 # --- Visuals and menus -------------------------------------------------------

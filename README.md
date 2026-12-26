@@ -32,7 +32,7 @@ The build runs on every push to `main`, or by hand with **Run workflow**. It is 
 Guarding just before a hit lands parries it. The game can be played with a controller alone. Touch controls hide while you use one and come back when you touch the screen.
 
 - **Tournament:** 32 Nights across three sagas, each with two minion waves, a rival and a champion. The four milestone Nights (20, 24, 28 and 32) end with two champions in the ring at once.
-- **Idle Realm:** an AFK gacha team RPG. The hub shows a featured fighter and a chest that fills with Upgrade Gold, Hero EXP and Awakening Materials for up to 24 hours away; claiming takes one tap. Five fighters stand in a formation of two in front and three behind, and auto-battle runs five against five with ATB turn order, Rage meters and Ultimates at 1x, 2x or 3x speed. The endless campaign numbers its stages 1-1, 1-2 and so on, with a champion every tenth stage. Heroes go from one to ten stars, from level 1 to 100 and carry four pieces of gear; the Astral Gate summons them with Astral Gems, which come only from achievements and the ranked arena, never from idling.
+- **Idle Realm:** an AFK gacha team RPG, played inside the game. The lobby puts your featured hero on a turning dais and an AFK chest that breathes light while it fills with Upgrade Gold, Hero EXP and Awakening Materials for up to 24 hours away; tap the chest and it throws coins. A battle is played out in a live 3D ring: five fighters a side, two in front and three behind, who lunge or fire glowing elemental shots on their own ATB clock, with health and Rage drawn over their heads, damage numbers thrown inside the view, and Ultimates that dim the arena for a burst. The Astral Gate opens a turning portal in the rarity of the pull, turns the cards over one at a time and stands the best fighter in the 3D lobby behind them. The endless campaign numbers its stages 1-1, 1-2 and so on, with a champion every tenth stage. Heroes go from one to ten stars, from level 1 to 100 and carry four pieces of gear; the Astral Gate summons them with Astral Gems, which come only from achievements and the ranked arena, never from idling.
 - **Endless Dojo:** random squads that keep getting harder. A random boss arrives every 3 to 5 waves, and from wave 10 sometimes two at once. Bosses can be Frenzied, Ironclad or Storm-Charged.
 - **Abyssal Swarm:** five arenas and an endless setting. Ten waves with up to 118 foes at once, or wave after wave until you fall. You steer, dash and use the Flare; your weapon and skills strike by themselves. Shards fill a bar, and each level lets you choose one of three cards. A skill at its last level awakens once you hold its relic. Elites and champions leave chests, and the last champion ends the night.
 - **Glims** drop from beaten fighters and broken props. Spend them on fighters, suits and training.
@@ -71,12 +71,15 @@ godot --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn
 | `scripts/swarm/`, `shaders/swarm/` | The Abyssal Swarm: pooled crowd, shots and shards, skills, relics and waves |
 | `scripts/visual/`, `shaders/` | Anime bodies, weapons, animation, ruins, trails, particles and cel shading |
 | `assets/audio/` | Music and sound effects |
+| `assets/icons/` | The app icon in every size Android asks for |
 | `assets/fabrics/`, `assets/faces/` | Cloth, trim, emblem and face textures, made by `tools/` |
-| `scripts/ui/`, `scenes/` | Screens, touch controls and scenes |
+| `scripts/ui/`, `scenes/` | Screens, touch controls, the portrait painter and the Idle ring |
 | `tests/` | Headless play-through, also run before each APK build |
 | `tools/` | Scripts that rebuild the audio, face and cloth textures, portraits, fonts and the translation tables |
 
-To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add it to `data/roster.tres`. Then run `tools/render_portraits.tscn` in the editor and add the new texts to every file in `data/locale/`.
+To add a fighter, copy a file in `data/characters/`, give it a new `id`, and add it to `data/roster.tres`. Then add the new texts to every file in `data/locale/`. Nothing else is needed for their picture: every portrait in the game is painted from the fighter's own look by `PortraitIconCache` the first time a screen asks for one, then kept in memory and in `user://portrait_icons/`. A fighter with copper hair, green eyes and a gold-tipped fringe gets copper hair, green eyes and a gold-tipped fringe, in the roster, the shop, the formation, the gate and the Idle roster alike.
+
+The app icon is Pip Halfpenny, the Spark of the Night Market. `tools/make_icon.py` writes `icon.svg`, the PNG sizes in `assets/icons/` and the two layers of the Android adaptive icon, and the exporter is pointed at them, so the phone's home screen shows her rather than the engine's robot.
 
 If a translation needs a character the fonts lack, the tests fail and name it. Run `tools/build_fonts.py` to add it.
 

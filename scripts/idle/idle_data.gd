@@ -20,8 +20,9 @@ const DISADVANTAGE := 0.82
 ## Rarities, worst first.
 enum Rarity { R, SR, SSR, UR }
 const RARITY_NAMES: Array[String] = ["R", "SR", "SSR", "UR"]
+## R is blue, SR violet, SSR gold and UR a crimson that catches the light.
 const RARITY_COLORS: Array[Color] = [
-	Color(0.72, 0.78, 0.88), Color(0.44, 0.75, 0.96), Color(0.86, 0.62, 0.98), Color(1.0, 0.78, 0.34),
+	Color(0.42, 0.68, 0.96), Color(0.70, 0.50, 0.98), Color(1.0, 0.78, 0.32), Color(1.0, 0.32, 0.42),
 ]
 const RARITY_POWER: Array[float] = [1.0, 1.14, 1.30, 1.48]
 ## Chance of each rarity from the Astral Gate, in percent.

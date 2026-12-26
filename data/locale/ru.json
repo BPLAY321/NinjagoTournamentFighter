@@ -6,6 +6,7 @@
 	"%d hits": "Ударов: %d",
 	"%d left": "Осталось: %d",
 	"%s and %s": "%s и %s",
+	"%s answers the call": "%s отвечает на зов",
 	"%s bows to you.": "%s склоняется перед тобой.",
 	"%s burns brighter!": "%s пылает ярче!",
 	"%s falls": "%s падает",
@@ -610,6 +611,7 @@
 	"Lights Out, Friends": "Гасите свет, друзья",
 	"Locked": "Закрыто",
 	"Lodestone Heart": "Магнитное сердце",
+	"Log": "Журнал",
 	"Long Exhale": "Долгий выдох",
 	"Long Lash": "Долгий хлыст",
 	"Long Round": "Долгий обход",
@@ -1033,6 +1035,7 @@
 	"Talks to people who have already said their piece, and charges them nothing for it.": "Говорит с теми, кто уже сказал своё, и не берёт за это ни глима.",
 	"Tamsin Wick": "Тэмсин Уик",
 	"Tap again to erase everything": "Нажмите ещё раз, чтобы стереть всё",
+	"Tap to close": "Коснитесь, чтобы закрыть",
 	"Ten Thousand Folds": "Десять тысяч сгибов",
 	"Ten thousand lamps stand in rows out here, every one of them out. Somebody keeps giving them orders.": "Десять тысяч фонарей стоят здесь рядами, и все погашены. Кто-то продолжает отдавать им приказы.",
 	"Ten waves, a champion every second one, and a draft every level. Pick a place.": "Десять волн, чемпион через каждые две, и выбор карты на каждом уровне. Выберите место.",
@@ -1332,6 +1335,7 @@
 	"Your weapon and your skills strike by themselves.\nGather shards to choose new skills and relics.\nA full skill awakens once you carry its relic.": "Оружие и навыки бьют сами.\nСобирайте осколки, чтобы выбирать навыки и реликвии.\nПолностью изученный навык пробудится от своей реликвии.",
 	"Your weapon strikes %d%% faster.": "Ваше оружие бьёт на %d%% быстрее.",
 	"Zero Reflection": "Без отражения",
+	"an Ultimate": "Ультимейт",
 	"new": "новый",
 	"shards": "осколки"
 }

@@ -6,6 +6,7 @@
 	"%d hits": "%d 히트",
 	"%d left": "%d명 남음",
 	"%s and %s": "%s 그리고 %s",
+	"%s answers the call": "%s이(가) 부름에 응답합니다",
 	"%s bows to you.": "%s, 당신에게 고개를 숙인다.",
 	"%s burns brighter!": "%s, 더 밝게 타오른다!",
 	"%s falls": "%s 쓰러지다",
@@ -610,6 +611,7 @@
 	"Lights Out, Friends": "불 끄게, 친구들",
 	"Locked": "잠김",
 	"Lodestone Heart": "자석 심장",
+	"Log": "기록",
 	"Long Exhale": "긴 날숨",
 	"Long Lash": "긴 채찍",
 	"Long Round": "긴 순례",
@@ -1033,6 +1035,7 @@
 	"Talks to people who have already said their piece, and charges them nothing for it.": "이미 할 말을 마친 사람들과 이야기한다. 그 값은 한 푼도 받지 않는다.",
 	"Tamsin Wick": "탬신 윅",
 	"Tap again to erase everything": "다시 누르면 모두 지워집니다",
+	"Tap to close": "탭하여 닫기",
 	"Ten Thousand Folds": "만 번의 접기",
 	"Ten thousand lamps stand in rows out here, every one of them out. Somebody keeps giving them orders.": "만 개의 등불이 줄지어 서 있고, 모두 꺼져 있다. 누군가 계속 그들에게 명령을 내린다.",
 	"Ten waves, a champion every second one, and a draft every level. Pick a place.": "열 개의 파도, 두 파도마다 왕자, 레벨마다 드래프트. 장소를 골라라.",
@@ -1332,6 +1335,7 @@
 	"Your weapon and your skills strike by themselves.\nGather shards to choose new skills and relics.\nA full skill awakens once you carry its relic.": "무기와 기술은 스스로 공격합니다.\n조각을 모아 새 기술과 유물을 고르세요.\n끝까지 익힌 기술은 짝이 되는 유물이 있으면 각성합니다.",
 	"Your weapon strikes %d%% faster.": "무기 공격이 %d%% 빨라집니다.",
 	"Zero Reflection": "영의 거울상",
+	"an Ultimate": "궁극기",
 	"new": "신규",
 	"shards": "조각"
 }
