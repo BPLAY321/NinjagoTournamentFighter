@@ -69,6 +69,8 @@ func _build() -> void:
 
 	page.add_child(_top_bar())
 	page.add_child(_ring())
+	# The ring is built once it is in the tree: a camera that is not in a world cannot look at one.
+	_stage.build(battle)
 	_log_panel = _log_box()
 	page.add_child(_log_panel)
 	page.add_child(_bottom_bar())
@@ -117,7 +119,6 @@ func _ring() -> Control:
 	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_stage)
-	_stage.build(battle)
 	_bars = Control.new()
 	_bars.name = "Bars"
 	_bars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

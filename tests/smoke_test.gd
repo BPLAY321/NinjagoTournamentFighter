@@ -739,7 +739,7 @@ func _test_app_icon() -> void:
 		if not FileAccess.file_exists(path):
 			continue
 		var image := Image.new()
-		_check(image.load_png(path) == OK, "the %d px icon is a readable PNG" % size)
+		_check(image.load(path) == OK, "the %d px icon is a readable PNG" % size)
 		_check(image.get_width() == size and image.get_height() == size, "the %d px icon is square" % size)
 		_check(image.get_pixel(size / 2, size / 4).a > 0.5, "the %d px icon is not see-through at the top" % size)
 	for layer: String in ["adaptive_foreground_432.png", "adaptive_background_432.png"]:
