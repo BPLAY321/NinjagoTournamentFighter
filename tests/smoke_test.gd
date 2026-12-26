@@ -636,7 +636,7 @@ func _test_portraits() -> void:
 			_check(false, "%s paints a portrait" % data.id)
 			continue
 		painted += 1
-		unique[image.get_data().hash()] = true
+		unique[hash(image.get_data())] = true
 		# A portrait that is one flat colour is not a portrait: count the shades in a stride.
 		var shades := {}
 		for y in range(0, image.get_height(), 7):
@@ -649,15 +649,15 @@ func _test_portraits() -> void:
 	var pip := Roster.character(&"pip_halfpenny")
 	_check(pip != null, "Pip Halfpenny is in the roster")
 	if pip != null:
-		var once := PortraitIconCache.paint(pip).get_data().hash()
-		_check(once == PortraitIconCache.paint(pip).get_data().hash(), "painting a fighter twice gives the same face")
+		var once := hash(PortraitIconCache.paint(pip).get_data())
+		_check(once == hash(PortraitIconCache.paint(pip).get_data()), "painting a fighter twice gives the same face")
 		_check(PortraitIconCache.texture(pip) != null, "the icon cache hands back a texture")
 		await _frames(1)
 		_check(PortraitIconCache.has_icon(pip), "the icon is cached once it is made")
 		# The three Idle variants are different pictures of the same fighter.
-		var plain := PortraitIconCache.paint(pip, 0).get_data().hash()
-		var dawn := PortraitIconCache.paint(pip, 1).get_data().hash()
-		var dusk := PortraitIconCache.paint(pip, 2).get_data().hash()
+		var plain := hash(PortraitIconCache.paint(pip, 0).get_data())
+		var dawn := hash(PortraitIconCache.paint(pip, 1).get_data())
+		var dusk := hash(PortraitIconCache.paint(pip, 2).get_data())
 		_check(plain != dawn and dawn != dusk, "each Idle variant is its own picture")
 	_check(unique.size() >= int(characters.size() * 0.9), "the portraits are distinct (%d of %d)" % [unique.size(), characters.size()])
 	_check(DirAccess.dir_exists_absolute(PortraitIconCache.FOLDER), "the portrait cache has a folder to live in")

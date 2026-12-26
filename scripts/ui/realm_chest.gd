@@ -17,7 +17,7 @@ var _pressed: bool = false
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(0, 128)
+	custom_minimum_size = Vector2(0, 104)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
 	tooltip_text = tr("AFK Chest")

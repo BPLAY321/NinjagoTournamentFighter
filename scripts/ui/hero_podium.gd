@@ -10,7 +10,7 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(0, 172)
+	custom_minimum_size = Vector2(0, 118)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
