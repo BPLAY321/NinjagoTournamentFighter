@@ -108,7 +108,8 @@ func _clear(list: Node) -> void:
 
 
 ## A strip: text on the left, one button on the right.
-func _row(list: Node, heading: String, detail: String, button_text: String, enabled: bool, action: Callable, swatch: Color = Color.TRANSPARENT) -> void:
+func _row(list: Node, heading: String, detail: String, button_text: String, enabled: bool, action: Callable,
+		swatch: Color = Color.TRANSPARENT, fighter: CharacterData = null) -> void:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"RowPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -116,7 +117,12 @@ func _row(list: Node, heading: String, detail: String, button_text: String, enab
 	row.add_theme_constant_override(&"separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.add_child(row)
-	if swatch.a > 0.0:
+	if fighter != null:
+		# A face, where there used to be only a coloured bar.
+		var face := PortraitChip.new()
+		face.show_fighter(fighter, not enabled)
+		row.add_child(face)
+	elif swatch.a > 0.0:
 		var chip := ColorRect.new()
 		chip.color = swatch
 		chip.custom_minimum_size = Vector2(14, 0)
@@ -193,7 +199,8 @@ func _fill_recruits() -> void:
 		return
 	for fighter: CharacterData in locked:
 		var detail := "%s  ·  %s  ·  %s" % [tr(ElementLibrary.title(fighter.element)), tr(fighter.weapon_name()), tr(fighter.ultimate_name())]
-		_row(_recruits, fighter.display_name, detail, tr("Unlock  %s") % grouped(fighter.price), Save.glims >= fighter.price, _recruit.bind(String(fighter.id)), ElementLibrary.color(fighter.element))
+		_row(_recruits, fighter.display_name, detail, tr("Unlock  %s") % grouped(fighter.price), Save.glims >= fighter.price,
+			_recruit.bind(String(fighter.id)), ElementLibrary.color(fighter.element), fighter)
 
 
 func _recruit(id: String) -> void:

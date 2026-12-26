@@ -666,6 +666,14 @@ func _test_portraits() -> void:
 		var dusk := hash(PortraitIconCache.paint(pip, 2).get_data())
 		_check(plain != dawn and dawn != dusk, "each Idle variant is its own picture")
 	_check(unique.size() >= int(characters.size() * 0.9), "the portraits are distinct (%d of %d)" % [unique.size(), characters.size()])
+	# The chip the shop puts beside a recruit is the same picture.
+	if pip != null:
+		var chip := PortraitChip.new()
+		chip.show_fighter(pip, false, 0)
+		add_child(chip)
+		await _frames(2)
+		_check(chip.data == pip and chip.size.y > 0.0, "a shop row can show a fighter's face")
+		chip.queue_free()
 	_check(DirAccess.dir_exists_absolute(PortraitIconCache.FOLDER), "the portrait cache has a folder to live in")
 	print("PORTRAIT %d painted, %d distinct, %d ms cached" % [painted, unique.size(), Time.get_ticks_msec() - started])
 
