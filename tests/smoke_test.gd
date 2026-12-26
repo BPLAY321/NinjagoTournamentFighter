@@ -42,6 +42,12 @@ func _ready() -> void:
 		if FileAccess.file_exists(TEST_SAVE + suffix):
 			DirAccess.remove_absolute(TEST_SAVE + suffix)
 	print("\n%d checks, %d failures" % [_checks, _failures])
+	# Nothing the tests built should outlive them: a clean shutdown is part of the check.
+	PortraitIconCache.clear()
+	AnimeBody.clear()
+	Vfx.clear()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(1 if _failures > 0 else 0)
 
 

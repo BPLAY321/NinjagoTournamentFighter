@@ -149,9 +149,9 @@ def build(look: dict) -> str:
         "M 170 260 C 180 202 210 168 248 160 C 216 184 190 216 178 266 Z",
     ]
     gilded = [
-        "M 188 268 L 200 262 L 196 282 Z", "M 214 278 L 226 272 L 222 294 Z",
-        "M 272 282 L 284 276 L 280 298 Z", "M 310 278 L 322 272 L 318 294 Z",
-        "M 172 252 L 184 246 L 180 266 Z",
+        "M 186 244 L 198 238 L 194 256 Z", "M 218 256 L 230 250 L 226 270 Z",
+        "M 276 258 L 288 252 L 284 272 Z", "M 316 256 L 328 250 L 322 270 Z",
+        "M 170 240 L 182 234 L 178 252 Z",
     ]
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">
@@ -282,10 +282,10 @@ def build(look: dict) -> str:
     <path d="M 250 150 C 318 150 344 200 344 262 C 344 314 330 352 300 378
              C 284 392 268 398 250 398 C 232 398 216 392 200 378
              C 170 352 156 314 156 262 C 156 200 182 150 250 150 Z" fill="url(#skinGrad)"/>
-    <path d="M 306 196 C 338 228 348 268 344 304 C 338 346 312 374 278 388
-             C 306 366 322 332 324 294 C 326 256 318 222 306 196 Z" fill="{skin_shadow}" opacity="0.4"/>
+    <path d="M 318 212 C 342 242 350 278 346 306 C 340 344 318 368 292 382
+             C 312 360 324 330 326 296 C 328 262 322 236 318 212 Z" fill="{skin_shadow}" opacity="0.30"/>
     <path d="M 158 250 C 180 202 214 180 250 178 C 296 176 334 204 350 250
-             C 326 220 292 208 250 208 C 208 208 178 222 158 250 Z" fill="{skin_shadow}" opacity="0.28"/>
+             C 326 220 292 208 250 208 C 208 208 178 222 158 250 Z" fill="{skin_shadow}" opacity="0.20"/>
     <ellipse cx="190" cy="334" rx="24" ry="10" fill="{blush}" opacity="0.34" filter="url(#soft2)"/>
     <ellipse cx="312" cy="330" rx="22" ry="9" fill="{blush}" opacity="0.30" filter="url(#soft2)"/>
 
@@ -317,19 +317,22 @@ def build(look: dict) -> str:
 
     <!-- Nose and smirk -->
     <path d="M 252 334 C 260 340 262 348 256 352" fill="none" stroke="{skin_deep}" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
-    <path d="M 230 364 C 244 378 266 378 278 366 C 272 384 240 386 230 364 Z" fill="#7d3238"/>
-    <path d="M 236 370 C 246 380 262 380 272 372 C 262 378 246 378 236 370 Z" fill="#c25a64" opacity="0.85"/>
-    <path d="M 272 366 L 279 363 L 277 373 Z" fill="#fffaf4"/>
-    <path d="M 226 362 C 240 374 268 374 286 360" fill="none" stroke="{line}" stroke-width="2.4" opacity="0.55" stroke-linecap="round"/>
+    <path d="M 236 364 C 247 375 264 375 273 366 C 268 381 242 383 236 364 Z" fill="#7d3238"/>
+    <path d="M 240 369 C 249 377 261 377 269 371 C 261 376 249 376 240 369 Z" fill="#c25a64" opacity="0.85"/>
+    <path d="M 268 366 L 274 363 L 272 372 Z" fill="#fffaf4"/>
+    <path d="M 231 362 C 243 372 266 372 279 359" fill="none" stroke="{line}" stroke-width="2.2" opacity="0.5" stroke-linecap="round"/>
     <ellipse cx="250" cy="390" rx="12" ry="3.4" fill="{skin_shadow}" opacity="0.3" filter="url(#soft2)"/>
 
-    <!-- Fringe: five locks, gold on the ends -->
+    <!-- Fringe: a dark under-layer of locks, five lighter locks over it, gold on the ends -->
+    <path d="M 150 258 C 150 196 188 152 250 148 C 314 146 350 194 350 258
+             L 334 238 L 318 262 L 300 234 L 282 266 L 262 232 L 244 268 L 226 234 L 208 266 L 190 238 L 172 260 Z"
+          fill="{hair_shade}"/>
     <g>
-      <path d="M 156 274 C 154 200 186 156 224 146 C 208 178 198 224 194 282 Z" fill="url(#lockGrad)"/>
-      <path d="M 200 150 C 220 142 242 141 258 145 C 242 178 228 230 222 294 Z" fill="url(#lockGrad)"/>
-      <path d="M 252 144 C 272 146 292 155 306 168 C 298 204 288 248 282 298 Z" fill="url(#lockGrad)"/>
-      <path d="M 302 164 C 320 178 334 200 340 224 C 334 250 326 274 320 294 Z" fill="url(#lockGrad)"/>
-      <path d="M 168 258 C 178 200 210 166 250 158 C 216 182 188 214 176 264 Z" fill="url(#lockGrad)"/>
+      <path d="M 156 262 C 154 200 186 156 224 146 C 206 176 196 216 192 254 Z" fill="url(#lockGrad)"/>
+      <path d="M 200 150 C 220 142 242 141 258 145 C 244 174 232 210 226 268 Z" fill="url(#lockGrad)"/>
+      <path d="M 252 144 C 272 146 292 155 306 168 C 298 196 290 226 284 270 Z" fill="url(#lockGrad)"/>
+      <path d="M 302 164 C 320 178 334 200 340 224 C 336 244 330 258 324 268 Z" fill="url(#lockGrad)"/>
+      <path d="M 168 254 C 178 200 210 166 250 158 C 214 180 186 212 174 250 Z" fill="url(#lockGrad)"/>
       <path d="{' '.join('M ' + g for g in gilded)}" fill="url(#tipGrad)"/>
       <path d="M 206 152 C 228 146 246 146 258 150 C 240 154 220 158 208 164 Z" fill="{tip_light}" opacity="0.4"/>
       <path d="M 160 268 C 164 214 186 176 218 158 C 194 182 174 218 168 272 Z" fill="{hair_mid}" opacity="0.5"/>
@@ -351,8 +354,9 @@ def build(look: dict) -> str:
     <!-- Rim light -->
     <path d="M 158 262 C 158 198 200 152 250 148 C 204 162 176 208 168 264
              C 162 314 168 370 184 414 C 166 370 156 318 158 262 Z" fill="#ffd9a6" opacity="0.55"/>
-    <path d="M 344 262 C 350 316 342 372 326 416 C 336 372 340 316 338 266 Z" fill="{storm}" opacity="0.55"/>
-    <path d="M 350 288 C 358 326 354 368 342 400 C 348 362 350 324 346 292 Z" fill="#dcefff" opacity="0.3"/>
+    <!-- Warm light catching the outside of the side lock, the way the lantern does in the market -->
+    <path d="M 356 268 C 366 310 366 356 352 396" fill="none" stroke="{tip_light}" stroke-width="4"
+          opacity="0.5" stroke-linecap="round"/>
 
     {' '.join(sparks)}
     <circle cx="466" cy="250" r="3.4" fill="#ffffff" opacity="0.9"/>

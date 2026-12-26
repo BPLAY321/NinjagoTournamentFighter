@@ -158,12 +158,16 @@ jobs:
             announce "Sections and heartbeat" "$(grep -E '^(==|  ·|STALLED)' /tmp/test.log | tail -n 10)"
             announce "Last lines of the log" "$(tail -c 900 /tmp/test.log)"
             announce "Failures: how many" "$(grep -c -E 'FAILED' /tmp/test.log) failures, $(grep -c '' /tmp/test.log) log lines"
-            for range in 1-40 41-80 81-120 121-160 161-200 201-240 241-280 281-320; do
+            for range in 1-40 41-120 121-320; do
               from=${range%-*}
               to=${range#*-}
               announce "Failures $range" "$(grep -E 'FAILED' /tmp/test.log | sed -n "${from},${to}p")"
             done
-            announce "Errors" "$(grep -m 5 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log)"
+            # GitHub keeps ten annotations per step, so these four have to earn their place: the exit
+            # code, the count of engine complaints, and the complaints themselves.
+            announce "Smoke test exit" "status=$status, $(grep -c '' /tmp/test.log) log lines, $(grep -c -E 'ERROR' /tmp/test.log) lines with ERROR"
+            announce "Engine errors" "$(grep -n -m 6 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log | cut -c1-200)"
+            announce "First ERROR lines" "$(grep -n -m 4 -E '^ERROR|ERROR:' /tmp/test.log | cut -c1-200)"
             announce "Portraits" "$(grep -E '^PORTRAIT' /tmp/test.log)"
           fi
           if [ "$status" -ne 0 ]; then

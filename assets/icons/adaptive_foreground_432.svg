@@ -140,10 +140,10 @@
     <path d="M 250 150 C 318 150 344 200 344 262 C 344 314 330 352 300 378
              C 284 392 268 398 250 398 C 232 398 216 392 200 378
              C 170 352 156 314 156 262 C 156 200 182 150 250 150 Z" fill="url(#skinGrad)"/>
-    <path d="M 306 196 C 338 228 348 268 344 304 C 338 346 312 374 278 388
-             C 306 366 322 332 324 294 C 326 256 318 222 306 196 Z" fill="#C18665" opacity="0.4"/>
+    <path d="M 318 212 C 342 242 350 278 346 306 C 340 344 318 368 292 382
+             C 312 360 324 330 326 296 C 328 262 322 236 318 212 Z" fill="#C18665" opacity="0.30"/>
     <path d="M 158 250 C 180 202 214 180 250 178 C 296 176 334 204 350 250
-             C 326 220 292 208 250 208 C 208 208 178 222 158 250 Z" fill="#C18665" opacity="0.28"/>
+             C 326 220 292 208 250 208 C 208 208 178 222 158 250 Z" fill="#C18665" opacity="0.20"/>
     <ellipse cx="190" cy="334" rx="24" ry="10" fill="#E08474" opacity="0.34" filter="url(#soft2)"/>
     <ellipse cx="312" cy="330" rx="22" ry="9" fill="#E08474" opacity="0.30" filter="url(#soft2)"/>
 
@@ -175,20 +175,23 @@
 
     <!-- Nose and smirk -->
     <path d="M 252 334 C 260 340 262 348 256 352" fill="none" stroke="#AC7457" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
-    <path d="M 230 364 C 244 378 266 378 278 366 C 272 384 240 386 230 364 Z" fill="#7d3238"/>
-    <path d="M 236 370 C 246 380 262 380 272 372 C 262 378 246 378 236 370 Z" fill="#c25a64" opacity="0.85"/>
-    <path d="M 272 366 L 279 363 L 277 373 Z" fill="#fffaf4"/>
-    <path d="M 226 362 C 240 374 268 374 286 360" fill="none" stroke="#221310" stroke-width="2.4" opacity="0.55" stroke-linecap="round"/>
+    <path d="M 236 364 C 247 375 264 375 273 366 C 268 381 242 383 236 364 Z" fill="#7d3238"/>
+    <path d="M 240 369 C 249 377 261 377 269 371 C 261 376 249 376 240 369 Z" fill="#c25a64" opacity="0.85"/>
+    <path d="M 268 366 L 274 363 L 272 372 Z" fill="#fffaf4"/>
+    <path d="M 231 362 C 243 372 266 372 279 359" fill="none" stroke="#221310" stroke-width="2.2" opacity="0.5" stroke-linecap="round"/>
     <ellipse cx="250" cy="390" rx="12" ry="3.4" fill="#C18665" opacity="0.3" filter="url(#soft2)"/>
 
-    <!-- Fringe: five locks, gold on the ends -->
+    <!-- Fringe: a dark under-layer of locks, five lighter locks over it, gold on the ends -->
+    <path d="M 150 258 C 150 196 188 152 250 148 C 314 146 350 194 350 258
+             L 334 238 L 318 262 L 300 234 L 282 266 L 262 232 L 244 268 L 226 234 L 208 266 L 190 238 L 172 260 Z"
+          fill="#934722"/>
     <g>
-      <path d="M 156 274 C 154 200 186 156 224 146 C 208 178 198 224 194 282 Z" fill="url(#lockGrad)"/>
-      <path d="M 200 150 C 220 142 242 141 258 145 C 242 178 228 230 222 294 Z" fill="url(#lockGrad)"/>
-      <path d="M 252 144 C 272 146 292 155 306 168 C 298 204 288 248 282 298 Z" fill="url(#lockGrad)"/>
-      <path d="M 302 164 C 320 178 334 200 340 224 C 334 250 326 274 320 294 Z" fill="url(#lockGrad)"/>
-      <path d="M 168 258 C 178 200 210 166 250 158 C 216 182 188 214 176 264 Z" fill="url(#lockGrad)"/>
-      <path d="M M 188 268 L 200 262 L 196 282 Z M M 214 278 L 226 272 L 222 294 Z M M 272 282 L 284 276 L 280 298 Z M M 310 278 L 322 272 L 318 294 Z M M 172 252 L 184 246 L 180 266 Z" fill="url(#tipGrad)"/>
+      <path d="M 156 262 C 154 200 186 156 224 146 C 206 176 196 216 192 254 Z" fill="url(#lockGrad)"/>
+      <path d="M 200 150 C 220 142 242 141 258 145 C 244 174 232 210 226 268 Z" fill="url(#lockGrad)"/>
+      <path d="M 252 144 C 272 146 292 155 306 168 C 298 196 290 226 284 270 Z" fill="url(#lockGrad)"/>
+      <path d="M 302 164 C 320 178 334 200 340 224 C 336 244 330 258 324 268 Z" fill="url(#lockGrad)"/>
+      <path d="M 168 254 C 178 200 210 166 250 158 C 214 180 186 212 174 250 Z" fill="url(#lockGrad)"/>
+      <path d="M M 186 244 L 198 238 L 194 256 Z M M 218 256 L 230 250 L 226 270 Z M M 276 258 L 288 252 L 284 272 Z M M 316 256 L 328 250 L 322 270 Z M M 170 240 L 182 234 L 178 252 Z" fill="url(#tipGrad)"/>
       <path d="M 206 152 C 228 146 246 146 258 150 C 240 154 220 158 208 164 Z" fill="#F6C692" opacity="0.4"/>
       <path d="M 160 268 C 164 214 186 176 218 158 C 194 182 174 218 168 272 Z" fill="#C77846" opacity="0.5"/>
     </g>
@@ -209,8 +212,9 @@
     <!-- Rim light -->
     <path d="M 158 262 C 158 198 200 152 250 148 C 204 162 176 208 168 264
              C 162 314 168 370 184 414 C 166 370 156 318 158 262 Z" fill="#ffd9a6" opacity="0.55"/>
-    <path d="M 344 262 C 350 316 342 372 326 416 C 336 372 340 316 338 266 Z" fill="#8fc4ff" opacity="0.55"/>
-    <path d="M 350 288 C 358 326 354 368 342 400 C 348 362 350 324 346 292 Z" fill="#dcefff" opacity="0.3"/>
+    <!-- Warm light catching the outside of the side lock, the way the lantern does in the market -->
+    <path d="M 356 268 C 366 310 366 356 352 396" fill="none" stroke="#F6C692" stroke-width="4"
+          opacity="0.5" stroke-linecap="round"/>
 
     <path d="M 72.0 87.0 Q 75.1 100.9 89.0 104.0 Q 75.1 106.8 72.0 119.3 Q 68.9 106.8 55.0 104.0 Q 68.9 100.9 72.0 87.0 Z" fill="#ffffff" opacity="0.85"/> <circle cx="72" cy="104" r="27.2" fill="#ffffff" opacity="0.08"/> <path d="M 442.0 68.0 Q 444.2 77.8 454.0 80.0 Q 444.2 81.9 442.0 90.8 Q 439.8 81.9 430.0 80.0 Q 439.8 77.8 442.0 68.0 Z" fill="#FFD84D" opacity="0.6"/> <circle cx="442" cy="80" r="19.2" fill="#FFD84D" opacity="0.08"/> <path d="M 478.0 204.0 Q 479.4 210.6 486.0 212.0 Q 479.4 213.3 478.0 219.2 Q 476.6 213.3 470.0 212.0 Q 476.6 210.6 478.0 204.0 Z" fill="#FFD84D" opacity="0.85"/> <circle cx="478" cy="212" r="12.8" fill="#FFD84D" opacity="0.08"/> <path d="M 48.0 259.0 Q 49.6 266.4 57.0 268.0 Q 49.6 269.5 48.0 276.1 Q 46.4 269.5 39.0 268.0 Q 46.4 266.4 48.0 259.0 Z" fill="#ffffff" opacity="0.6"/> <circle cx="48" cy="268" r="14.4" fill="#ffffff" opacity="0.08"/> <path d="M 418.0 332.0 Q 419.1 336.9 424.0 338.0 Q 419.1 339.0 418.0 343.4 Q 416.9 339.0 412.0 338.0 Q 416.9 336.9 418.0 332.0 Z" fill="#FFD84D" opacity="0.85"/> <circle cx="418" cy="338" r="9.6" fill="#FFD84D" opacity="0.08"/> <path d="M 102.0 378.0 Q 103.8 386.2 112.0 388.0 Q 103.8 389.6 102.0 397.0 Q 100.2 389.6 92.0 388.0 Q 100.2 386.2 102.0 378.0 Z" fill="#FFD84D" opacity="0.6"/> <circle cx="102" cy="388" r="16.0" fill="#FFD84D" opacity="0.08"/> <path d="M 306.0 50.0 Q 307.4 56.6 314.0 58.0 Q 307.4 59.3 306.0 65.2 Q 304.6 59.3 298.0 58.0 Q 304.6 56.6 306.0 50.0 Z" fill="#ffffff" opacity="0.85"/> <circle cx="306" cy="58" r="12.8" fill="#ffffff" opacity="0.08"/> <path d="M 484.0 401.0 Q 486.0 410.0 495.0 412.0 Q 486.0 413.8 484.0 421.9 Q 482.0 413.8 473.0 412.0 Q 482.0 410.0 484.0 401.0 Z" fill="#FFD84D" opacity="0.6"/> <circle cx="484" cy="412" r="17.6" fill="#FFD84D" opacity="0.08"/> <path d="M 26.0 180.0 Q 27.1 184.9 32.0 186.0 Q 27.1 187.0 26.0 191.4 Q 24.9 187.0 20.0 186.0 Q 24.9 184.9 26.0 180.0 Z" fill="#FFD84D" opacity="0.85"/> <circle cx="26" cy="186" r="9.6" fill="#FFD84D" opacity="0.08"/> <path d="M 368.0 25.0 Q 368.9 29.1 373.0 30.0 Q 368.9 30.8 368.0 34.5 Q 367.1 30.8 363.0 30.0 Q 367.1 29.1 368.0 25.0 Z" fill="#ffffff" opacity="0.6"/> <circle cx="368" cy="30" r="8.0" fill="#ffffff" opacity="0.08"/> <path d="M 194.0 34.0 Q 195.1 38.9 200.0 40.0 Q 195.1 41.0 194.0 45.4 Q 192.9 41.0 188.0 40.0 Q 192.9 38.9 194.0 34.0 Z" fill="#FFD84D" opacity="0.85"/> <circle cx="194" cy="40" r="9.6" fill="#FFD84D" opacity="0.08"/>
     <circle cx="466" cy="250" r="3.4" fill="#ffffff" opacity="0.9"/>
