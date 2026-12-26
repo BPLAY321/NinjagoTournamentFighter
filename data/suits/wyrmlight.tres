@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SuitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/suit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wyrmlight"
+display_name = "Wyrmlight Form"
+perk = "+15% health, +10% power, +15% Flare gain"
+price = 2600
+tint = 0.8
+robe = Color(0.1137, 0.4196, 0.3686, 1)
+trim = Color(1, 0.8118, 0.3529, 1)
+extra = PackedStringArray("wings")
+hat = "horns"
+health_mult = 1.15
+power_mult = 1.1
+flare_mult = 1.15

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8863, 0.7373, 0.6039, 1)
+eyes = Color(0.8157, 0.9098, 0.9725, 1)
+hair_color = Color(0.2902, 0.1882, 0.1255, 1)
+hair_tip = Color(0.7216, 0.8314, 0.9098, 1)
+main = Color(0.6902, 0.6588, 0.5961, 1)
+second = Color(0.3529, 0.1647, 0.1804, 1)
+accent = Color(0.9882, 0.9725, 0.9412, 1)
+metal = Color(0.7216, 0.6745, 0.5647, 1)
+hair = PackedStringArray("cap", "bun", "bangs")
+outfit = PackedStringArray("coat", "skirt", "trousers", "cuffed_boots", "gloves", "utility_belt", "epaulettes", "scarf")
+mood = &"smug"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"postmistress_rue"
+display_name = "Postmistress Rue"
+title = "Mistress of the Ivory Post"
+bio = "Keeps the last post office open, on the last route, where every letter is addressed to someone who is not coming back."
+art = "Return Address"
+ultimate_title = "Postmarked"
+chapter = 27
+faction = "The Ivory Post"
+role = 2
+behaviour = 4
+element = 5
+ultimate = 4
+patterns = PackedStringArray("hunt", "volley")
+scale = 1.32
+health = 154.0
+power = 15.5
+speed = 7.2
+defense = 19.0
+flare = 1.0
+price = 6200
+portrait = 53
+look = SubResource("look")
+weapon_model = &"pistols"

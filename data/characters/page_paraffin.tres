@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9804, 0.9098, 0.8627, 1)
+eyes = Color(0.5412, 0.3529, 0.7529, 1)
+hair_color = Color(1, 0.9569, 0.8627, 1)
+hair_tip = Color(1, 1, 1, 1)
+main = Color(0.9412, 0.9098, 0.8627, 1)
+second = Color(0.3765, 0.3569, 0.3725, 1)
+accent = Color(0.9725, 0.9804, 1, 1)
+metal = Color(0.5412, 0.3529, 0.7529, 1)
+hair = PackedStringArray("cap", "bangs", "short")
+outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots", "gloves", "cape", "scabbard")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"page_paraffin"
+display_name = "Page Paraffin"
+title = "Blade of the Wax Court"
+bio = "He has immaculate manners and is a terrible person. He was the squire of Sir Candelabro until the King made a better offer. He still polishes the old man's shield. He says it is to gloat."
+art = "After You"
+ultimate_title = "Pardon My Reach"
+chapter = 15
+faction = "The Wax Court"
+role = 1
+behaviour = 3
+element = 3
+ultimate = 2
+patterns = PackedStringArray()
+scale = 1.0
+health = 116.0
+power = 15.0
+speed = 8.4
+defense = 10.0
+flare = 1.1
+price = 3600
+portrait = 76
+look = SubResource("look")
+weapon_model = &"sabre"

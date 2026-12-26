@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8784, 0.7059, 0.549, 1)
+eyes = Color(1, 0.6902, 0.3765, 1)
+hair_color = Color(0.3529, 0.1804, 0.07843, 1)
+hair_tip = Color(0.8784, 0.6275, 0.3137, 1)
+main = Color(0.6275, 0.2902, 0.1098, 1)
+second = Color(0.1647, 0.07843, 0.04706, 1)
+accent = Color(1, 0.902, 0.7529, 1)
+metal = Color(0.7216, 0.4784, 0.2196, 1)
+hair = PackedStringArray("cap", "wavy", "bun")
+outfit = PackedStringArray("gown", "sleeves", "apron", "gloves", "belt", "tiara")
+mood = &"calm"
+build = 1.15
+
+[resource]
+script = ExtResource("1")
+id = &"ember_mother_siskin"
+display_name = "Ember-Mother Siskin"
+title = "Keeper of the Moth Furnace"
+bio = "She keeps the furnace alive on wings and old paper, and calls every moth in the dark her child. There are a great many children."
+art = "Moth Light"
+ultimate_title = "Furnace Heart"
+chapter = 23
+faction = "The Moth Furnace"
+role = 2
+behaviour = 4
+element = 0
+ultimate = 0
+patterns = PackedStringArray("ring", "summon")
+scale = 1.33
+health = 156.0
+power = 15.0
+speed = 6.4
+defense = 20.0
+flare = 1.0
+price = 5400
+portrait = 49
+look = SubResource("look")
+weapon_model = &"lantern"

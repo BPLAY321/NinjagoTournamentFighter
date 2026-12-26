@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7882, 0.7255, 0.749, 1)
+eyes = Color(1, 0.3529, 0.4314, 1)
+hair_color = Color(0.4275, 0.4471, 0.5176, 1)
+hair_tip = Color(0.8392, 0.851, 0.8941, 1)
+main = Color(0.1412, 0.1216, 0.2, 1)
+second = Color(0.09804, 0.08627, 0.1294, 1)
+accent = Color(0.5608, 0.5294, 0.5804, 1)
+metal = Color(0.6039, 0.5412, 0.4157, 1)
+hair = PackedStringArray("cap", "mane")
+outfit = PackedStringArray("trousers", "tunic", "tattered_coat", "belt", "mane", "crest_pauldron", "greaves", "wolf_ears", "wolf_tail", "fangs")
+mood = &"fierce"
+build = 1.3
+
+[resource]
+script = ExtResource("1")
+id = &"the_beast"
+display_name = "Adam"
+title = "The Thornbound Beast"
+bio = "A prince sealed in a beast by a splinter of the Blighted Mirror. He resists the curse one rose petal at a time, and guards the edge of the Crimson Woods for Scarlet, the hunter who let him live."
+art = "Briar Rend"
+ultimate_title = "Castle of Thorns"
+faction = "The Crimson Woods"
+chapter = 6
+role = 0
+behaviour = 0
+element = 13
+ultimate = 1
+scale = 1.18
+health = 172.0
+power = 14.5
+speed = 6.7
+defense = 15.0
+flare = 0.95
+price = 2700
+portrait = 100
+look = SubResource("look")
+weapon_model = &"beast_claws"

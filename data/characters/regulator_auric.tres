@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8471, 0.7059, 0.549, 1)
+eyes = Color(1, 0.8627, 0.6275, 1)
+hair_color = Color(0.2902, 0.2118, 0.1412, 1)
+hair_tip = Color(0.9098, 0.7922, 0.5647, 1)
+main = Color(0.5412, 0.4235, 0.1882, 1)
+second = Color(0.1647, 0.1255, 0.08627, 1)
+accent = Color(1, 0.9569, 0.8627, 1)
+metal = Color(0.8471, 0.7059, 0.3686, 1)
+hair = PackedStringArray("cap", "parted", "short")
+outfit = PackedStringArray("coat", "trousers", "greaves", "bracers", "belt", "utility_belt", "epaulettes")
+mood = &"calm"
+build = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"regulator_auric"
+display_name = "Regulator Auric"
+title = "Regulator of the Clockwork Sun"
+bio = "Sets the false sun's hours and has decided the dark is more efficient. He keeps excellent records of everything he has turned off."
+art = "Set the Clock"
+ultimate_title = "Gear Failure"
+chapter = 29
+faction = "The Clockwork Sun"
+role = 2
+behaviour = 4
+element = 9
+ultimate = 1
+patterns = PackedStringArray("slam", "volley")
+scale = 1.36
+health = 162.0
+power = 16.0
+speed = 6.4
+defense = 22.0
+flare = 1.0
+price = 6600
+portrait = 55
+look = SubResource("look")
+weapon_model = &"gauntlets"

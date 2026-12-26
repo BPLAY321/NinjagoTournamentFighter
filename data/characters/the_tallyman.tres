@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8118, 0.7647, 0.6706, 1)
+eyes = Color(0.6039, 0.5608, 0.8784, 1)
+hair_color = Color(0.1333, 0.1176, 0.1882, 1)
+hair_tip = Color(0.4157, 0.3843, 0.6588, 1)
+main = Color(0.1922, 0.1882, 0.2902, 1)
+second = Color(0.07843, 0.07843, 0.1255, 1)
+accent = Color(0.9412, 0.9098, 0.8314, 1)
+metal = Color(0.6431, 0.5882, 0.4784, 1)
+hair = PackedStringArray("cap", "parted", "long", "beard")
+outfit = PackedStringArray("robe", "high_collar", "belt", "gloves", "cape")
+mood = &"smug"
+build = 1.1
+
+[resource]
+script = ExtResource("1")
+id = &"the_tallyman"
+display_name = "The Tallyman"
+title = "Keeper of the Ash Census"
+bio = "He counts the dark one lantern at a time and files each loss under a night that never ends. He offered the last sun a place in his ledger, and it accepted."
+art = "Audit"
+ultimate_title = "Balance Due"
+chapter = 17
+faction = "The Ash Census"
+role = 2
+behaviour = 4
+element = 7
+ultimate = 6
+patterns = PackedStringArray("summon", "slam")
+scale = 1.35
+health = 156.0
+power = 15.0
+speed = 6.2
+defense = 20.0
+flare = 1.0
+price = 4200
+portrait = 43
+look = SubResource("look")
+weapon_model = &"staff"

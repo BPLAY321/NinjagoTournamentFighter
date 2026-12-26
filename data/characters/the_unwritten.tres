@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8471, 0.7961, 0.7059, 1)
+eyes = Color(0.7843, 0.8471, 0.9412, 1)
+hair_color = Color(0.6588, 0.5647, 0.4392, 1)
+hair_tip = Color(0.9176, 0.8784, 0.7686, 1)
+main = Color(0.4157, 0.3529, 0.2667, 1)
+second = Color(0.149, 0.1255, 0.09412, 1)
+accent = Color(0.9725, 0.949, 0.8863, 1)
+metal = Color(0.6588, 0.6039, 0.4784, 1)
+hair = PackedStringArray("cap", "blunt", "long", "crest")
+outfit = PackedStringArray("tattered_coat", "trousers", "boots", "gloves", "scarf", "hood")
+mood = &"calm"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"the_unwritten"
+display_name = "The Unwritten"
+title = "Errand of the Paper Wastes"
+bio = "A page nobody finished. It walks the wastes looking for an author, and drafts passers-by in the meantime."
+art = "First Draft"
+ultimate_title = "Struck Through"
+chapter = 22
+faction = "The Unwritten"
+role = 2
+behaviour = 4
+element = 5
+ultimate = 3
+patterns = PackedStringArray("volley", "hunt")
+scale = 1.36
+health = 152.0
+power = 15.0
+speed = 7.0
+defense = 18.0
+flare = 1.1
+price = 5200
+portrait = 48
+look = SubResource("look")
+weapon_model = &"rifle"

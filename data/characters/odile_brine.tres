@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9529, 0.8392, 0.7608, 1)
+eyes = Color(0.1216, 0.6588, 0.6275, 1)
+hair_color = Color(0.102, 0.2902, 0.3608, 1)
+hair_tip = Color(0.3451, 0.7843, 0.7529, 1)
+main = Color(0.1176, 0.4353, 0.4863, 1)
+second = Color(0.098, 0.1961, 0.2471, 1)
+accent = Color(0.8118, 0.9686, 0.9373, 1)
+metal = Color(0.949, 0.7765, 0.6275, 1)
+hair = PackedStringArray("cap", "bangs", "wavy")
+outfit = PackedStringArray("corset", "gown", "shirt_sleeves", "gloves", "flower")
+mood = &"smug"
+floating = &"petals"
+
+[resource]
+script = ExtResource("1")
+id = &"odile_brine"
+display_name = "Odile Brine"
+title = "Prima Donna of the Deep"
+bio = "Her theatre sank in the second act. She finished the play, then taught a silent mermaid how to bow. Undine still sends word from the ice. Odile reads it aloud, with all the voices."
+art = "Second Act"
+ultimate_title = "Curtain of Tides"
+chapter = 3
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 4
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 105.0
+power = 12.0
+speed = 7.6
+defense = 8.0
+flare = 1.15
+price = 1000
+portrait = 13
+look = SubResource("look")
+weapon_model = &"fan"

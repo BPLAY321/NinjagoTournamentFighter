@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8118, 0.8784, 0.8667, 1)
+eyes = Color(0.5608, 0.902, 0.8667, 1)
+hair_color = Color(0.1725, 0.3333, 0.3765, 1)
+hair_tip = Color(0.6588, 0.902, 0.8706, 1)
+main = Color(0.0902, 0.3333, 0.3686, 1)
+second = Color(0.04706, 0.1686, 0.2, 1)
+accent = Color(0.949, 0.9843, 0.9804, 1)
+metal = Color(0.6157, 0.7255, 0.7333, 1)
+hair = PackedStringArray("cap", "parted", "long")
+outfit = PackedStringArray("gown", "sleeves", "belt", "gloves", "neck_bow")
+mood = &"sleepy"
+build = 0.95
+
+[resource]
+script = ExtResource("1")
+id = &"chorister_neap"
+display_name = "Neap"
+title = "Third Voice of the Salt Choir"
+bio = "Sings low enough that the water listens. It has been listening for a very long time."
+art = "Low Tide"
+ultimate_title = "Undertow"
+chapter = 21
+faction = "The Salt Choir"
+role = 1
+behaviour = 1
+element = 4
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.0
+health = 112.0
+power = 12.5
+speed = 7.4
+defense = 8.0
+flare = 1.1
+price = 1900
+portrait = 13
+look = SubResource("look")
+weapon_model = &"fan"

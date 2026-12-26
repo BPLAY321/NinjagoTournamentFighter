@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.949, 0.8118, 0.7529, 1)
+eyes = Color(0.9098, 0.6275, 0.6588, 1)
+hair_color = Color(0.7843, 0.4784, 0.5255, 1)
+hair_tip = Color(0.9647, 0.7843, 0.7843, 1)
+main = Color(0.2275, 0.2078, 0.3137, 1)
+second = Color(0.1176, 0.1059, 0.1725, 1)
+accent = Color(0.9922, 0.9569, 0.9333, 1)
+metal = Color(0.9098, 0.6902, 0.7216, 1)
+hair = PackedStringArray("cap", "bangs", "ponytail")
+outfit = PackedStringArray("shirt_sleeves", "vest", "skirt", "stockings", "mary_janes", "neck_bow")
+mood = &"sleepy"
+build = 0.94
+
+[resource]
+script = ExtResource("1")
+id = &"sunshine_ribbon"
+display_name = "Sunshine Ribbon"
+title = "Sunshine Ribbon"
+bio = "Wakes up early to make sure everyone else wakes up at all. Her ribbon is the agreed signal for a good day."
+art = "Radiant Flail"
+ultimate_title = "Everyone Together"
+chapter = 18
+faction = "The Literature Club"
+role = 0
+behaviour = 0
+element = 12
+ultimate = 7
+patterns = PackedStringArray()
+scale = 0.96
+health = 120.0
+power = 14.0
+speed = 8.2
+defense = 9.0
+flare = 1.0
+price = 1900
+portrait = -1
+look = SubResource("look")
+weapon_model = &"chain_flail"

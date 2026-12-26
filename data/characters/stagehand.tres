@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7686, 0.8157, 0.8157, 1)
+eyes = Color(0.4392, 0.7529, 0.6902, 1)
+hair_color = Color(0.1647, 0.2275, 0.2667, 1)
+hair_tip = Color(0.3529, 0.4784, 0.4784, 1)
+main = Color(0.1843, 0.2431, 0.2902, 1)
+second = Color(0.1176, 0.1294, 0.1804, 1)
+accent = Color(0.7765, 0.9098, 0.8784, 1)
+metal = Color(0.498, 0.6902, 0.6431, 1)
+hair = PackedStringArray("cap")
+outfit = PackedStringArray("tunic", "trousers", "belt", "boots", "gloves", "mask", "hood")
+mood = &"calm"
+
+[resource]
+script = ExtResource("1")
+id = &"stagehand"
+display_name = "Stagehand"
+title = "Mover of Scenery"
+bio = "He moves the scenery, and he will move you. The show has not stopped since the flood."
+chapter = 3
+faction = "The Drowned Company"
+role = 3
+behaviour = 0
+element = 4
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 46.0
+power = 6.0
+speed = 4.6
+defense = 2.0
+flare = 1.0
+price = 0
+portrait = 16
+look = SubResource("look")
+weapon_model = &"staff"

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7216, 0.6902, 0.5333, 1)
+eyes = Color(0.6275, 0.7529, 0.3137, 1)
+hair_color = Color(0.2902, 0.298, 0.1882, 1)
+hair_tip = Color(0.5412, 0.549, 0.3137, 1)
+main = Color(0.3137, 0.3216, 0.2275, 1)
+second = Color(0.1647, 0.1569, 0.1569, 1)
+accent = Color(0.8549, 0.8941, 0.7255, 1)
+metal = Color(0.549, 0.6039, 0.3451, 1)
+hair = PackedStringArray("cap", "short", "beard")
+outfit = PackedStringArray("coat", "vest", "trousers", "belt", "boots")
+mood = &"fierce"
+
+[resource]
+script = ExtResource("1")
+id = &"bog_bailiff"
+display_name = "Bog Bailiff"
+title = "Debt Hunter"
+bio = "Here about the rent. You have been standing on it."
+chapter = 7
+faction = "The Peat Barony"
+role = 3
+behaviour = 0
+element = 6
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 56.0
+power = 7.0
+speed = 4.4
+defense = 4.0
+flare = 1.0
+price = 0
+portrait = 36
+look = SubResource("look")
+weapon_model = &"pistols"

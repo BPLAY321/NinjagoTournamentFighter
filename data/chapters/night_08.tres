@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 8
+title = "Kitewar Heights"
+blurb = "A battlefield held up by string, within sight of the Jade Gate."
+saga = 0
+backdrop = 7
+floor_sides = 4
+floor_color = Color(0.4157, 0.4784, 0.4471, 1)
+inlay_color = Color(1, 0.6039, 0.3529, 1)
+sky_top = Color(0.07843, 0.1882, 0.2902, 1)
+sky_horizon = Color(0.4157, 0.6275, 0.6588, 1)
+key_light = Color(1, 0.9412, 0.8471, 1)
+props = PackedStringArray("crate", "drum", "lantern")
+hazard = 5
+hazard_interval = 7.5
+minions = PackedStringArray("kite_trooper", "signal_flagger")
+rival = &"corporal_updraft"
+champion = &"marshal_kestra_vane"
+reward = 810

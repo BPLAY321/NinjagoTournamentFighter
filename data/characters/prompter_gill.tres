@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8745, 0.9098, 0.9412, 1)
+eyes = Color(0.5608, 0.8784, 0.8471, 1)
+hair_color = Color(0.4157, 0.5255, 0.6902, 1)
+hair_tip = Color(0.7843, 0.9412, 0.9176, 1)
+main = Color(0.2314, 0.2902, 0.4706, 1)
+second = Color(0.1373, 0.1451, 0.2392, 1)
+accent = Color(0.902, 0.8784, 1, 1)
+metal = Color(0.6235, 0.8784, 0.8471, 1)
+hair = PackedStringArray("cap", "bangs", "long")
+outfit = PackedStringArray("robe", "sash", "scarf")
+mood = &"sleepy"
+floating = &"notes"
+
+[resource]
+script = ExtResource("1")
+id = &"prompter_gill"
+display_name = "Prompter Gill"
+title = "The Voice Below the Stage"
+bio = "He whispers the next line, and the actors say it whether they want to or not. The words come to him from beneath the ice. He has never dared to ask who is writing them."
+art = "Whispered Cue"
+ultimate_title = "Your Final Line"
+chapter = 3
+faction = "The Drowned Company"
+role = 1
+behaviour = 3
+element = 11
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.0
+health = 110.0
+power = 12.0
+speed = 6.8
+defense = 10.0
+flare = 1.2
+price = 1800
+portrait = 14
+look = SubResource("look")
+weapon_model = &"mirror"

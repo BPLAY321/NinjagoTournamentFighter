@@ -1,0 +1,424 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/language_picker.gd" id="6_picker"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="2_safe"]
+[ext_resource type="Script" path="res://scripts/ui/glim_counter.gd" id="3_glims"]
+[ext_resource type="Script" path="res://scripts/ui/touch_stick.gd" id="4_stick"]
+[ext_resource type="Script" path="res://scripts/ui/touch_button.gd" id="5_button"]
+[ext_resource type="Script" path="res://scripts/ui/results_panel.gd" id="6_results"]
+
+[node name="Hud" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_hud")
+
+[node name="Safe" type="MarginContainer" parent="."]
+process_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_safe")
+
+[node name="Frame" type="Control" parent="Safe"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Controls" type="Control" parent="Safe/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stick" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.2
+anchor_right = 0.46
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("4_stick")
+
+[node name="Attack" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -180.0
+offset_right = -28.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 0
+tint = Color(0.93, 0.27, 0.33, 1)
+
+[node name="Jump" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -316.0
+offset_top = -126.0
+offset_right = -208.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 1
+tint = Color(0.36, 0.86, 0.72, 1)
+
+[node name="Guard" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -282.0
+offset_top = -266.0
+offset_right = -174.0
+offset_bottom = -158.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 2
+tint = Color(0.40, 0.78, 0.95, 1)
+
+[node name="Heavy" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -218.0
+offset_right = -306.0
+offset_bottom = -124.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 4
+tint = Color(0.78, 0.45, 0.96, 1)
+
+[node name="Flare" type="Control" parent="Safe/Frame/Controls"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -144.0
+offset_top = -336.0
+offset_right = -24.0
+offset_bottom = -216.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_button")
+icon = 3
+tint = Color(0.96, 0.73, 0.33, 1)
+
+[node name="Left" type="VBoxContainer" parent="Safe/Frame"]
+layout_mode = 0
+offset_right = 380.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="FighterName" type="Label" parent="Safe/Frame/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "Name"
+
+[node name="Health" type="ProgressBar" parent="Safe/Frame/Left"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 28)
+layout_mode = 2
+mouse_filter = 2
+step = 0.01
+value = 100.0
+show_percentage = false
+
+[node name="Right" type="HBoxContainer" parent="Safe/Frame"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -420.0
+offset_bottom = 56.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="Glims" type="Control" parent="Safe/Frame/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("3_glims")
+
+[node name="Pause" type="Button" parent="Safe/Frame/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"QuietButton"
+text = "Pause"
+
+[node name="Status" type="VBoxContainer" parent="Safe/Frame"]
+layout_mode = 0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Round" type="Label" parent="Safe/Frame/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+
+[node name="Foes" type="Label" parent="Safe/Frame/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+
+[node name="BossPanel" type="VBoxContainer" parent="Safe/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_right = 200.0
+offset_bottom = 60.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Chain" type="Label" parent="Safe/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 76.0
+offset_right = -10.0
+offset_bottom = 130.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 42
+text = "0 hits"
+horizontal_alignment = 2
+
+[node name="Banner" type="VBoxContainer" parent="Safe/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.24
+anchor_right = 1.0
+anchor_bottom = 0.24
+offset_bottom = 130.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="BannerTitle" type="Label" parent="Safe/Frame/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Banner"
+text = "Round 1"
+horizontal_alignment = 1
+
+[node name="BannerDetail" type="Label" parent="Safe/Frame/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Detail"
+horizontal_alignment = 1
+
+[node name="PauseMenu" type="Control" parent="."]
+unique_name_in_owner = true
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.045, 0.72)
+
+[node name="Center" type="CenterContainer" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="PauseMenu/Center"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="PauseMenu/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="PauseMenu/Center/Panel/Rows"]
+layout_mode = 2
+theme_type_variation = &"PanelHeading"
+text = "Paused"
+
+[node name="Moves" type="Label" parent="PauseMenu/Center/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelSmall"
+text = "Keep attacking for a finisher.
+Attack in the air to slam.
+Guard while moving to dodge, standing still to block.
+Block at the last moment to parry."
+
+[node name="Resume" type="Button" parent="PauseMenu/Center/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+text = "Resume"
+
+[node name="Restart" type="Button" parent="PauseMenu/Center/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = "Start over"
+
+[node name="Leave" type="Button" parent="PauseMenu/Center/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = "Leave and keep Glims"
+
+[node name="Languages" type="HBoxContainer" parent="PauseMenu/Center/Panel/Rows"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+script = ExtResource("6_picker")
+
+[node name="Results" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_results")
+
+[node name="Shade" type="ColorRect" parent="Results"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.045, 0.6)
+
+[node name="Center" type="CenterContainer" parent="Results"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Results/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Results/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ResultTitle" type="Label" parent="Results/Center/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeading"
+theme_override_font_sizes/font_size = 46
+text = "Night won"
+
+[node name="ResultStory" type="Label" parent="Results/Center/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelText"
+text = "Story"
+autowrap_mode = 3
+
+[node name="ResultRows" type="GridContainer" parent="Results/Center/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Results/Center/Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ResultMenu" type="Button" parent="Results/Center/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"QuietButton"
+text = "Menu"
+
+[node name="ResultAgain" type="Button" parent="Results/Center/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"QuietButton"
+text = "Fight again"
+
+[node name="ResultNext" type="Button" parent="Results/Center/Panel/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Next Night"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SuitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/suit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"festival"
+display_name = "Festival Silks"
+perk = "+8% speed"
+price = 400
+tint = 0.75
+robe = Color(0.9098, 0.3137, 0.2275, 1)
+trim = Color(1, 0.8784, 0.5412, 1)
+extra = PackedStringArray("scarf")
+hat = ""
+speed_mult = 1.08

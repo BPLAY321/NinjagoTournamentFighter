@@ -1,0 +1,233 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_RELEASE: 4.3-stable
+  GODOT_TEMPLATES: 4.3.stable
+  ANDROID_PLATFORM: android-34
+  ANDROID_BUILD_TOOLS: 34.0.0
+  APK: build/wickborn-lantern-arena.apk
+  KEYSTORE_ALIAS: androiddebugkey
+  KEYSTORE_PASSWORD: android
+
+jobs:
+  apk:
+    name: Test and export
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v5
+
+      - name: Set up OpenJDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up the Android SDK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$HOME/android-sdk}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then
+            mkdir -p "$SDK/cmdline-tools"
+            curl -fsSL --retry 5 -o /tmp/cmdline-tools.zip \
+              https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+            mv /tmp/cmdline-tools/cmdline-tools "$SDK/cmdline-tools/latest"
+          fi
+          # "yes" is killed by SIGPIPE once the licences are accepted, which is fine.
+          (yes || true) | "$MANAGER" --sdk_root="$SDK" --licenses > /dev/null
+          "$MANAGER" --sdk_root="$SDK" --install \
+            "platform-tools" "build-tools;$ANDROID_BUILD_TOOLS" "platforms;$ANDROID_PLATFORM" > /dev/null
+          test -x "$SDK/build-tools/$ANDROID_BUILD_TOOLS/apksigner"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+
+      - name: Restore Godot from cache
+        id: godot-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-android-v1
+
+      - name: Download Godot and its export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/$GODOT_RELEASE"
+          BINARY="Godot_v${GODOT_RELEASE}_linux.x86_64"
+          TEMPLATES="Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          mkdir -p /tmp/godot ~/godot ~/.local/share/godot/export_templates
+          cd /tmp/godot
+          for FILE in "$BINARY.zip" "$TEMPLATES" SHA512-SUMS.txt; do
+            curl -fsSL --retry 5 --retry-delay 5 -O "$BASE/$FILE"
+          done
+          grep -E " ($BINARY\.zip|$TEMPLATES)\$" SHA512-SUMS.txt | sha512sum --check --strict
+          unzip -q "$BINARY.zip"
+          install -m 755 "$BINARY" ~/godot/godot
+          # Only the Android templates are needed; the full set is over a gigabyte.
+          unzip -q "$TEMPLATES" "templates/version.txt" "templates/android*"
+          rm -rf ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
+          mv templates ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
+
+      - name: Put Godot on the PATH
+        run: |
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          "$HOME/godot/godot" --headless --version
+          cat ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/version.txt
+
+      # Reusing one debug key lets a newer APK install over an older one without wiping saves.
+      - name: Restore the debug keystore
+        uses: actions/cache@v5
+        with:
+          path: ~/keystore
+          key: android-debug-keystore-v1
+
+      - name: Create the debug keystore if there is none
+        run: |
+          set -euo pipefail
+          mkdir -p ~/keystore
+          if [ ! -f ~/keystore/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/keystore/debug.keystore -storetype PKCS12 \
+              -alias "$KEYSTORE_ALIAS" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore ~/keystore/debug.keystore -storepass "$KEYSTORE_PASSWORD"
+
+      - name: Write Godot's editor settings
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-$GODOT_VERSION.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/keystore/debug.keystore"
+          export/android/debug_keystore_user = "$KEYSTORE_ALIAS"
+          export/android/debug_keystore_pass = "$KEYSTORE_PASSWORD"
+          EOF
+          cat ~/.config/godot/editor_settings-$GODOT_VERSION.tres
+
+      # On a clean checkout the first scan runs before fonts and script classes are registered,
+      # so parse errors in this step's log are expected. The next step is the real check.
+      - name: Import the project
+        run: godot --headless --path . --import
+
+      - name: Check every script for syntax errors
+        run: |
+          set +e
+          godot --headless --path . --script res://tests/script_check.gd 2>&1 | tee /tmp/check.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Scripts that will not compile::$(grep -E 'PARSE FAILED' /tmp/check.log | head -n 12 | tr '\n' '|' | tail -c 950)"
+            echo "::error title=What the parser said::$(grep -E -A3 'Parse Error' /tmp/check.log | head -n 24 | tr '\n' '|' | tail -c 950)"
+            exit 1
+          fi
+
+      - name: Play-test the game headlessly
+        run: |
+          # -e is on by default, and the log host cannot be reached from every network, so every
+          # interesting line is repeated as an annotation: that API always answers.
+          set +e
+          announce() {
+            echo "::error title=$1::$(echo "$2" | tr '\n' '|' | sed 's/%/%25/g' | tr -d '\r' | tail -c 950)"
+          }
+          timeout 1200 godot --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn 2>&1 | tee /tmp/test.log
+          status=${PIPESTATUS[0]}
+          if [ -f /tmp/test.log ]; then
+            announce "Sections and heartbeat" "$(grep -E '^(==|  ·|STALLED)' /tmp/test.log | tail -n 10)"
+            announce "Last lines of the log" "$(tail -c 900 /tmp/test.log)"
+            announce "Failures: how many" "$(grep -c -E 'FAILED' /tmp/test.log) failures, $(grep -c '' /tmp/test.log) log lines"
+            for range in 1-40 41-120 121-320; do
+              from=${range%-*}
+              to=${range#*-}
+              announce "Failures $range" "$(grep -E 'FAILED' /tmp/test.log | sed -n "${from},${to}p")"
+            done
+            # GitHub keeps ten annotations per step, so these four have to earn their place: the exit
+            # code, the count of engine complaints, and the complaints themselves.
+            announce "Smoke test exit" "status=$status, $(grep -c '' /tmp/test.log) log lines, $(grep -c -E 'ERROR' /tmp/test.log) lines with ERROR"
+            announce "Engine errors" "$(grep -n -m 6 -E 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading' /tmp/test.log | cut -c1-200)"
+            announce "First ERROR lines" "$(grep -n -m 3 -A1 -E '^ERROR|ERROR:' /tmp/test.log | cut -c1-170)"
+            announce "Early log" "$(sed -n '18,34p' /tmp/test.log | cut -c1-150)"
+            announce "Portraits" "$(grep -E '^PORTRAIT' /tmp/test.log)"
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=The smoke test stopped ($status)::see the annotations above"
+            exit "$status"
+          fi
+          if grep -qE "SCRIPT ERROR|Parse Error|Failed to load|Failed loading" /tmp/test.log; then
+            exit 1
+          fi
+
+      - name: Export the APK
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" "$APK" 2>&1 | tee /tmp/export.log
+          test -s "$APK" || { echo "::error::Godot did not produce an APK."; exit 1; }
+
+      - name: Check the APK
+        run: |
+          set -uo pipefail
+          TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+          fail() { echo "::error title=APK check::$1"; exit 1; }
+          "$TOOLS/apksigner" verify --verbose "$APK" 2>&1 | tee /tmp/signing.txt \
+            || fail "The signature is not valid: $(head -c 600 /tmp/signing.txt | tr '\n' ' ')"
+          "$TOOLS/aapt2" dump badging "$APK" 2>&1 | tee /tmp/badging.txt \
+            || fail "The manifest could not be read: $(tail -c 600 /tmp/badging.txt | tr '\n' ' ')"
+          unzip -l "$APK" > /tmp/contents.txt || fail "The APK is not a valid archive."
+          grep -q "^native-code: 'arm64-v8a'" /tmp/badging.txt \
+            || fail "Expected only arm64-v8a, found: $(grep native-code /tmp/badging.txt)"
+          grep -q "lib/arm64-v8a/libgodot_android.so" /tmp/contents.txt \
+            || fail "The engine library is missing: $(grep -E 'lib/' /tmp/contents.txt | tr '\n' ' ')"
+          grep -q "assets/tests/" /tmp/contents.txt && fail "Test files ended up in the APK."
+          # The game must carry its own languages, fonts, line-breaking rules and audio.
+          for part in data/locale/ru.json data/locale/zh_CN.json data/locale/ja.json data/locale/ko.json \
+              MPLUSRounded1c-Subset NotoSansSC-Subset NotoSansKR-Subset Exo2-Bold icudt \
+              menu.ogg battle.ogg boss.ogg \
+              main_hub.ogg idle_lobby.ogg idle_battle.ogg action_crimson.ogg action_martial.ogg \
+              courtroom.ogg boss_theme.ogg abyssal_swarm.ogg \
+              swing_fist_1.wav swing_chain_1.wav swing_spear_1.wav \
+              weaves.png emblems.png scenes/arena/swarm.tscn shaders/swarm/crowd.gdshader \
+              assets/icons/icon_512.png assets/icons/adaptive_foreground_432.png; do
+            grep -q "$part" /tmp/contents.txt || fail "Missing from the APK: $part"
+          done
+          # The home screen icon has to be Pip Halfpenny, not the engine's robot.
+          grep -q "res/mipmap" /tmp/contents.txt || fail "The APK carries no launcher icons."
+          grep -q "application-icon" /tmp/badging.txt || fail "No application icon in the manifest: $(grep -m3 icon /tmp/badging.txt | tr '\n' ' ')"
+          grep -qiE "application-icon-(160|240|320|480|640):'res/mipmap" /tmp/badging.txt \
+            || fail "The manifest points somewhere odd: $(grep -m4 icon /tmp/badging.txt | tr '\n' ' ')"
+          {
+            echo "### APK ready"
+            echo "- Size: $(du -h "$APK" | cut -f1)"
+            echo "- SHA-256: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
+            echo "- Download it from **Artifacts** below, unzip, and install \`$(basename "$APK")\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wickborn-android-apk
+          path: ${{ env.APK }}
+          if-no-files-found: error
+          retention-days: 30

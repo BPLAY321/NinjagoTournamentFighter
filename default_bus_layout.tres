@@ -1,0 +1,39 @@
+[gd_resource type="AudioBusLayout" load_steps=4 format=3]
+
+[sub_resource type="AudioEffectHardLimiter" id="ceiling"]
+resource_name = "Ceiling"
+ceiling_db = -0.5
+
+[sub_resource type="AudioEffectReverb" id="ruins"]
+resource_name = "Ruins"
+predelay_msec = 28.0
+room_size = 0.62
+damping = 0.55
+spread = 0.9
+hipass = 0.22
+dry = 1.0
+wet = 0.16
+
+[resource]
+bus/0/effect/0/effect = SubResource("ceiling")
+bus/0/effect/0/enabled = true
+bus/1/name = &"BGM"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"SFX"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("ruins")
+bus/2/effect/0/enabled = false
+bus/3/name = &"UI"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"

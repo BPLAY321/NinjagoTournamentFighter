@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 11
+title = "The Fungal Parliament"
+blurb = "Where a tale dies, the Parliament grows. All in favour, swing."
+saga = 0
+backdrop = 10
+floor_sides = 32
+floor_color = Color(0.3529, 0.251, 0.2824, 1)
+inlay_color = Color(0.9098, 0.5412, 0.8157, 1)
+sky_top = Color(0.09412, 0.0549, 0.1098, 1)
+sky_horizon = Color(0.3608, 0.1882, 0.3137, 1)
+key_light = Color(1, 0.8471, 0.9412, 1)
+props = PackedStringArray("shroom", "barrel", "shroom")
+hazard = 10
+hazard_interval = 7.0
+minions = PackedStringArray("sporeling", "backbencher")
+rival = &"whip_chanterelle"
+champion = &"speaker_morel"
+reward = 1020

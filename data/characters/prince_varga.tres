@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9098, 0.7608, 0.6275, 1)
+eyes = Color(0.1686, 0.1686, 0.2, 1)
+hair_color = Color(0.07843, 0.07843, 0.102, 1)
+hair_tip = Color(0.2392, 0.2392, 0.2902, 1)
+main = Color(0.1843, 0.2471, 0.4784, 1)
+second = Color(0.7843, 0.8078, 0.8706, 1)
+accent = Color(0.9647, 0.949, 0.9098, 1)
+metal = Color(0.851, 0.7529, 0.4392, 1)
+hair = PackedStringArray("cap", "flame", "slick")
+outfit = PackedStringArray("armor", "pauldrons", "greaves", "bracers", "belt", "cape")
+mood = &"smug"
+build = 1.05
+
+[resource]
+script = ExtResource("1")
+id = &"prince_varga"
+display_name = "Varga, the Royal Pride"
+title = "Prince of the Broken Throne"
+bio = "Was promised a kingdom and given a crater. Wears the armour anyway, because a prince is what he says he is."
+art = "Royal Guard"
+ultimate_title = "Final Radiance"
+chapter = 7
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 3
+element = 12
+ultimate = 6
+patterns = PackedStringArray()
+scale = 1.0
+health = 124.0
+power = 16.0
+speed = 8.0
+defense = 10.0
+flare = 1.0
+price = 2700
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

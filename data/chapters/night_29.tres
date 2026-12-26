@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 29
+title = "The Clockwork Sun"
+blurb = "They are building a second sun a gear at a time, and one man sets its hours."
+saga = 2
+backdrop = 8
+floor_sides = 8
+floor_color = Color(0.2902, 0.2431, 0.1569, 1)
+inlay_color = Color(0.9098, 0.7529, 0.4392, 1)
+sky_top = Color(0.07059, 0.06275, 0.03922, 1)
+sky_horizon = Color(0.2196, 0.1804, 0.1098, 1)
+key_light = Color(1, 0.8784, 0.6275, 1)
+props = PackedStringArray("crystal", "barrel", "crate")
+hazard = 9
+hazard_interval = 4.7
+minions = PackedStringArray("scrap_picker", "rust_reaper")
+rival = &"cogwright_pell"
+champion = &"regulator_auric"
+reward = 2270

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9412, 0.8471, 0.7843, 1)
+eyes = Color(0.4784, 0.8157, 0.8784, 1)
+hair_color = Color(0.9098, 0.9255, 0.9647, 1)
+hair_tip = Color(0.6235, 0.8157, 0.8471, 1)
+main = Color(0.2902, 0.4784, 0.5412, 1)
+second = Color(0.1569, 0.2078, 0.2627, 1)
+accent = Color(1, 0.9412, 0.9608, 1)
+metal = Color(0.9412, 0.9412, 1, 1)
+hair = PackedStringArray("cap", "blunt", "long")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "utility_belt", "cuffed_boots", "gloves", "thigh_straps")
+mood = &"calm"
+floating = &"glass"
+
+[resource]
+script = ExtResource("1")
+id = &"ivo_glint"
+display_name = "Ivo Glint"
+title = "The Man Behind the Mirror"
+bio = "He polished mirrors for the coven until one of them showed him what they did to his brother. He broke it and kept two shards. Both of them still show him. He uses them anyway."
+art = "Polished Edge"
+ultimate_title = "Every Side of Me"
+chapter = 13
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 8
+ultimate = 2
+patterns = PackedStringArray()
+scale = 1.0
+health = 104.0
+power = 14.0
+speed = 8.2
+defense = 8.0
+flare = 1.1
+price = 2200
+portrait = 63
+look = SubResource("look")
+weapon_model = &"twin_blades"

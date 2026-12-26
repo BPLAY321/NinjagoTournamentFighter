@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9412, 0.7961, 0.6588, 1)
+eyes = Color(0.1647, 0.149, 0.1255, 1)
+hair_color = Color(0.08627, 0.07451, 0.06275, 1)
+hair_tip = Color(0.2902, 0.251, 0.2196, 1)
+main = Color(0.2275, 0.2902, 0.5412, 1)
+second = Color(0.1098, 0.1412, 0.251, 1)
+accent = Color(0.9725, 0.9569, 0.9255, 1)
+metal = Color(0.8784, 0.7529, 0.3765, 1)
+hair = PackedStringArray("cap", "flame", "sides")
+outfit = PackedStringArray("vest", "trousers", "boots", "gloves", "belt", "circlet")
+mood = &"smug"
+build = 1.02
+
+[resource]
+script = ExtResource("1")
+id = &"fusion_paragon"
+display_name = "Fusion Paragon"
+title = "Potara Paragon"
+bio = "Two fighters who agreed on one thing: which of them should be the face. The answer was neither."
+art = "Stardust Breaker"
+ultimate_title = "Paragon Nova"
+chapter = 11
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 3
+element = 12
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.02
+health = 140.0
+power = 18.0
+speed = 9.0
+defense = 10.0
+flare = 1.0
+price = 3400
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

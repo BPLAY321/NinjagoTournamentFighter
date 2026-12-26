@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7843, 0.6431, 0.549, 1)
+eyes = Color(0.8157, 0.3765, 0.7529, 1)
+hair_color = Color(0.8471, 0.7843, 0.6588, 1)
+hair_tip = Color(0.9569, 0.8941, 0.7216, 1)
+main = Color(0.3529, 0.2275, 0.2902, 1)
+second = Color(0.1765, 0.1255, 0.1804, 1)
+accent = Color(0.9608, 0.8, 0.9216, 1)
+metal = Color(0.9569, 0.8941, 0.7216, 1)
+hair = PackedStringArray("cap", "sweep", "beard")
+outfit = PackedStringArray("robe", "cape", "fur", "sash")
+mood = &"sleepy"
+floating = &"petals"
+build = 1.25
+
+[resource]
+script = ExtResource("1")
+id = &"speaker_morel"
+display_name = "Speaker Morel"
+title = "Voice of the Rotten House"
+bio = "He has held the floor for six years without a breath. The Parliament grows wherever a tale has died, and it has never had so much to eat. He would like to thank the Mirror for its support."
+art = "Point of Order"
+ultimate_title = "The Motion Is Carried"
+chapter = 11
+faction = "The Fungal Parliament"
+role = 2
+behaviour = 4
+element = 10
+ultimate = 4
+patterns = PackedStringArray("summon", "ring")
+scale = 1.5
+health = 180.0
+power = 16.0
+speed = 6.0
+defense = 22.0
+flare = 1.2
+price = 6000
+portrait = 55
+look = SubResource("look")
+weapon_model = &"staff"

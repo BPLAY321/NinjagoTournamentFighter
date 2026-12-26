@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9451, 0.8471, 0.7843, 1)
+eyes = Color(0.8471, 0.6902, 0.251, 1)
+hair_color = Color(0.9451, 0.9412, 0.9569, 1)
+hair_tip = Color(0.1804, 0.4902, 0.3922, 1)
+main = Color(0.1412, 0.2784, 0.2353, 1)
+second = Color(0.1098, 0.102, 0.1333, 1)
+accent = Color(0.9137, 0.8627, 0.7529, 1)
+metal = Color(0.7882, 0.5608, 0.2353, 1)
+hair = PackedStringArray("cap", "parted", "sides", "ponytail")
+outfit = PackedStringArray("vest", "coat", "shoulder_cape", "trousers", "belt", "holsters", "cuffed_boots", "gloves")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"augustin_vale"
+display_name = "Augustin Vale"
+title = "Exorcist of the Seven Bells"
+bio = "Each bell on his coat once rang inside a demon. He hears the Blighted Mirror humming in every town, and the Witch-Hunt pays him to follow the sound. An eighth bell started ringing last week."
+art = "Requiem in Brass"
+ultimate_title = "Last Bell Tolling"
+faction = "The Witch-Hunt"
+chapter = 13
+role = 0
+behaviour = 0
+element = 12
+ultimate = 3
+scale = 1.05
+health = 110.0
+power = 13.5
+speed = 7.6
+defense = 8.0
+flare = 1.1
+price = 2800
+portrait = 87
+look = SubResource("look")
+weapon_model = &"pistols"

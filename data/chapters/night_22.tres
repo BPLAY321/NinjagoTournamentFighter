@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 22
+title = "The Paper Wastes"
+blurb = "Loose pages of the Grimoire fall here without end. Something in the drift is reading them, and it is taking notes on you."
+saga = 2
+backdrop = 3
+floor_sides = 4
+floor_color = Color(0.2902, 0.2588, 0.2039, 1)
+inlay_color = Color(0.8471, 0.7843, 0.6275, 1)
+sky_top = Color(0.102, 0.08627, 0.06275, 1)
+sky_horizon = Color(0.2431, 0.2118, 0.1569, 1)
+key_light = Color(0.9412, 0.902, 0.7843, 1)
+props = PackedStringArray("books", "books", "jar")
+hazard = 5
+hazard_interval = 5.8
+minions = PackedStringArray("crease_guard", "pulp_bruiser")
+rival = &"errand_of_ash"
+champion = &"the_unwritten"
+reward = 1780

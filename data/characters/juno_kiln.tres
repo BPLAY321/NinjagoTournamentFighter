@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.851, 0.6275, 0.4863, 1)
+eyes = Color(0.9098, 0.4157, 0.6039, 1)
+hair_color = Color(0.7608, 0.2275, 0.4078, 1)
+hair_tip = Color(1, 0.6902, 0.5412, 1)
+main = Color(0.6392, 0.2902, 0.4314, 1)
+second = Color(0.2745, 0.1451, 0.2275, 1)
+accent = Color(1, 0.8902, 0.9294, 1)
+metal = Color(1, 0.8784, 0.6275, 1)
+hair = PackedStringArray("cap", "sweep", "topknot")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "boots", "gloves", "headband", "coat_tails")
+mood = &"fierce"
+floating = &"glass"
+
+[resource]
+script = ExtResource("1")
+id = &"juno_kiln"
+display_name = "Juno Kiln"
+title = "Breath of the Furnace"
+bio = "One long breath, one white-hot spear. She forged the first blade of the Glass Order from a broken slipper and refused payment. Cinderella visits every winter. The furnace burns brighter then."
+art = "White Heat"
+ultimate_title = "Long Exhale"
+chapter = 5
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 8
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.0
+health = 108.0
+power = 13.0
+speed = 7.2
+defense = 8.0
+flare = 1.15
+price = 1200
+portrait = 23
+look = SubResource("look")
+weapon_model = &"staff"

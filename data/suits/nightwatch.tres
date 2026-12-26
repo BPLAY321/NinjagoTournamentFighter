@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SuitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/suit_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nightwatch"
+display_name = "Nightwatch"
+perk = "+20% Flare gain"
+price = 800
+tint = 0.85
+robe = Color(0.1373, 0.1569, 0.2588, 1)
+trim = Color(0.5608, 0.6588, 0.8784, 1)
+extra = PackedStringArray("cape")
+hat = "hood"
+flare_mult = 1.2

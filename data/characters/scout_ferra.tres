@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.5608, 0.7686, 0.4784, 1)
+eyes = Color(0.9412, 0.9412, 0.9176, 1)
+hair_color = Color(0.1647, 0.2275, 0.1569, 1)
+hair_tip = Color(0.7843, 0.8471, 0.7529, 1)
+main = Color(0.2902, 0.3529, 0.502, 1)
+second = Color(0.1333, 0.1569, 0.2275, 1)
+accent = Color(0.9725, 0.9843, 1, 1)
+metal = Color(0.7529, 0.7843, 0.7216, 1)
+hair = PackedStringArray("cap", "short", "bob")
+outfit = PackedStringArray("shirt_sleeves", "jacket", "trousers", "cuffed_boots", "gloves", "holsters")
+mood = &"smug"
+build = 0.9
+
+[resource]
+script = ExtResource("1")
+id = &"scout_ferra"
+display_name = "Ferra"
+title = "Emerald Recon"
+bio = "Flies the little scout ship and does the shouting. Wears the armour of a much bigger army, on the grounds that it looks convincing from a distance."
+art = "Kick Volley"
+ultimate_title = "Scout's Gambit"
+chapter = 29
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 3
+element = 5
+ultimate = 2
+patterns = PackedStringArray()
+scale = 0.92
+health = 108.0
+power = 13.0
+speed = 9.2
+defense = 8.0
+flare = 1.0
+price = 2000
+portrait = -1
+look = SubResource("look")
+weapon_model = &"wind_gauntlets"

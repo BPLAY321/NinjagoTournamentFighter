@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8627, 0.6824, 0.549, 1)
+eyes = Color(0.6078, 0.8196, 0.2392, 1)
+hair_color = Color(0.2941, 0.2314, 0.3686, 1)
+hair_tip = Color(0.5529, 0.4353, 0.6902, 1)
+main = Color(0.2471, 0.4784, 0.2902, 1)
+second = Color(0.2275, 0.1529, 0.2824, 1)
+accent = Color(0.9412, 0.7569, 0.2941, 1)
+metal = Color(0.851, 0.6431, 0.2549, 1)
+hair = PackedStringArray("cap", "sweep")
+outfit = PackedStringArray("vest", "coat", "trousers", "utility_belt", "cuffed_boots", "gloves", "scarf", "hood")
+mood = &"smug"
+floating = &"notes"
+
+[resource]
+script = ExtResource("1")
+id = &"pied_piper"
+display_name = "The Pied Piper"
+title = "Thief of Resonance"
+bio = "Hamelin never paid him, so he took its children's laughter. The Clockwork Syndicate never paid him either, so he took its resonance core. It plays beautifully. Pinocchio is one street behind him."
+art = "Hamelin's Due"
+ultimate_title = "March of the Stolen"
+faction = "The Clockwork Syndicate"
+chapter = 6
+role = 0
+behaviour = 0
+element = 11
+ultimate = 7
+scale = 1.03
+health = 108.0
+power = 13.0
+speed = 7.4
+defense = 8.0
+flare = 1.1
+price = 1900
+portrait = 93
+look = SubResource("look")
+weapon_model = &"rifle"

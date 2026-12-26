@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8314, 0.7686, 0.7843, 1)
+eyes = Color(0.7843, 0.6588, 1, 1)
+hair_color = Color(0.1412, 0.1176, 0.1725, 1)
+hair_tip = Color(0.6588, 0.5647, 0.7529, 1)
+main = Color(0.2078, 0.1647, 0.2667, 1)
+second = Color(0.07451, 0.06275, 0.1098, 1)
+accent = Color(0.9373, 0.9098, 0.9725, 1)
+metal = Color(0.5804, 0.549, 0.6588, 1)
+hair = PackedStringArray("cap", "parted", "long")
+outfit = PackedStringArray("robe", "high_collar", "cape", "belt", "gloves", "crown")
+mood = &"smug"
+build = 1.1
+
+[resource]
+script = ExtResource("1")
+id = &"speaker_umbrage"
+display_name = "Speaker Umbrage"
+title = "Speaker of the Shadow Parliament"
+bio = "Speaks for the dark itself, which has, after all, the largest constituency. Every motion it has ever raised has passed unopposed."
+art = "Motion of No Light"
+ultimate_title = "Dissolution"
+chapter = 30
+faction = "The Shadow Parliament"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 7
+patterns = PackedStringArray("summon", "ring")
+scale = 1.38
+health = 164.0
+power = 16.0
+speed = 6.6
+defense = 21.0
+flare = 1.1
+price = 6800
+portrait = 56
+look = SubResource("look")
+weapon_model = &"scythe"

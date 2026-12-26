@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 13
+title = "The Mirror Monastery"
+blurb = "The Blighted Mirror hangs here. Somebody has been wearing your face."
+saga = 1
+backdrop = 12
+floor_sides = 8
+floor_color = Color(0.5412, 0.5882, 0.6588, 1)
+inlay_color = Color(1, 0.5412, 0.6039, 1)
+sky_top = Color(0.102, 0.102, 0.1647, 1)
+sky_horizon = Color(0.3529, 0.3765, 0.4706, 1)
+key_light = Color(0.9569, 0.9255, 1, 1)
+props = PackedStringArray("crystal", "bell", "statue")
+hazard = 13
+hazard_interval = 6.5
+minions = PackedStringArray("pale_acolyte", "silver_double")
+rival = &"backwards_bel"
+champion = &"abbot_nobody"
+reward = 1160

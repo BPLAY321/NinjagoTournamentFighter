@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.6902, 0.6275, 0.502, 1)
+eyes = Color(0.7843, 0.7529, 0.3765, 1)
+hair_color = Color(0.3529, 0.2667, 0.1882, 1)
+hair_tip = Color(0.5412, 0.4157, 0.2667, 1)
+main = Color(0.3529, 0.2667, 0.1882, 1)
+second = Color(0.1765, 0.1373, 0.1451, 1)
+accent = Color(0.8863, 0.8431, 0.6118, 1)
+metal = Color(0.5294, 0.6275, 0.2902, 1)
+hair = PackedStringArray("cap")
+outfit = PackedStringArray("tunic", "trousers", "belt", "boots", "gloves", "hood", "mask")
+mood = &"fierce"
+build = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"rust_reaper"
+display_name = "Rust Reaper"
+title = "Harvester of the Iron Rows"
+bio = "Harvests anything that stands still. It has not been told about statues, or people."
+chapter = 2
+faction = "The Grafters"
+role = 3
+behaviour = 2
+element = 6
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.15
+health = 62.0
+power = 8.0
+speed = 3.8
+defense = 6.0
+flare = 1.0
+price = 0
+portrait = 12
+look = SubResource("look")
+weapon_model = &"scythe"

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.949, 0.902, 0.9176, 1)
+eyes = Color(0.8784, 0.3137, 0.4157, 1)
+hair_color = Color(0.9569, 0.8941, 0.9176, 1)
+hair_tip = Color(0.7843, 0.4157, 0.4784, 1)
+main = Color(0.5412, 0.6275, 0.6902, 1)
+second = Color(0.2392, 0.2588, 0.3137, 1)
+accent = Color(1, 0.7412, 0.7765, 1)
+metal = Color(0.1647, 0.102, 0.1647, 1)
+hair = PackedStringArray("cap", "sweep", "long")
+outfit = PackedStringArray("corset", "sleeves", "skirt", "gloves", "cuffed_boots", "thigh_straps")
+mood = &"smug"
+floating = &"glass"
+
+[resource]
+script = ExtResource("1")
+id = &"backwards_bel"
+display_name = "Backwards Bel"
+title = "The Wrong Reflection"
+bio = "She stepped out of the glass on the night the mirror broke, and somebody else was left inside. She serves Snow White, who has promised to find her a face of her own."
+art = "Mirror Image"
+ultimate_title = "Left Behind"
+chapter = 13
+faction = "The Unreflected"
+role = 1
+behaviour = 3
+element = 13
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 118.0
+power = 15.0
+speed = 7.8
+defense = 10.0
+flare = 1.1
+price = 3300
+portrait = 65
+look = SubResource("look")
+weapon_model = &"vorpal"

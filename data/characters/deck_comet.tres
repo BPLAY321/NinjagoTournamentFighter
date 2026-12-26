@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7843, 0.5647, 0.4392, 1)
+eyes = Color(1, 0.8157, 0.4392, 1)
+hair_color = Color(0.1647, 0.2275, 0.3529, 1)
+hair_tip = Color(0.9412, 0.5412, 0.3529, 1)
+main = Color(0.2275, 0.2902, 0.4471, 1)
+second = Color(0.1333, 0.1451, 0.2314, 1)
+accent = Color(0.9882, 0.9373, 0.7569, 1)
+metal = Color(0.9412, 0.5412, 0.3529, 1)
+hair = PackedStringArray("cap", "short")
+outfit = PackedStringArray("vest", "trousers", "belt", "boots", "bracers", "headband")
+mood = &"fierce"
+build = 1.1
+
+[resource]
+script = ExtResource("1")
+id = &"deck_comet"
+display_name = "Deck Comet"
+title = "Stoker of the Star Fleet"
+bio = "His shore leave went badly. The shore is still on fire."
+chapter = 14
+faction = "The Comet Fleet"
+role = 3
+behaviour = 0
+element = 12
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.0
+health = 60.0
+power = 9.0
+speed = 5.2
+defense = 4.0
+flare = 1.0
+price = 0
+portrait = 73
+look = SubResource("look")
+weapon_model = &"gauntlets"

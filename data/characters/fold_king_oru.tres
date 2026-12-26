@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9333, 0.9412, 0.9569, 1)
+eyes = Color(0.7608, 0.2314, 0.2314, 1)
+hair_color = Color(0.9569, 0.9686, 0.9843, 1)
+hair_tip = Color(0.7843, 0.8471, 0.9176, 1)
+main = Color(0.8471, 0.8863, 0.9333, 1)
+second = Color(0.3451, 0.349, 0.3961, 1)
+accent = Color(0.9725, 0.9882, 1, 1)
+metal = Color(0.7608, 0.2314, 0.2314, 1)
+hair = PackedStringArray("cap", "sides", "long")
+outfit = PackedStringArray("robe", "crest_pauldron", "cape", "crown")
+mood = &"sleepy"
+floating = &"cards"
+
+[resource]
+script = ExtResource("1")
+id = &"fold_king_oru"
+display_name = "Fold-King Oru"
+title = "King of the Folded Throne"
+bio = "He folded himself a crown, then a court, then a kingdom out of the Grimoire's loose pages. He cannot fold a friend. Ingrid lets his paper snow fall on her borders, and he takes it for kindness."
+art = "Crown Crease"
+ultimate_title = "Ten Thousand Folds"
+chapter = 4
+faction = "The Folded Court"
+role = 2
+behaviour = 4
+element = 3
+ultimate = 6
+patterns = PackedStringArray("ring", "volley")
+scale = 1.45
+health = 160.0
+power = 14.0
+speed = 6.4
+defense = 20.0
+flare = 1.2
+price = 4200
+portrait = 20
+look = SubResource("look")
+weapon_model = &"staff"

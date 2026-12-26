@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7882, 0.8392, 0.8118, 1)
+eyes = Color(0.6588, 0.902, 0.8314, 1)
+hair_color = Color(0.1647, 0.2275, 0.2196, 1)
+hair_tip = Color(0.5412, 0.6588, 0.6039, 1)
+main = Color(0.1843, 0.3608, 0.3294, 1)
+second = Color(0.08235, 0.1569, 0.1451, 1)
+accent = Color(0.9333, 0.9804, 0.9608, 1)
+metal = Color(0.5608, 0.6902, 0.6431, 1)
+hair = PackedStringArray("cap", "parted", "blunt", "short")
+outfit = PackedStringArray("robe", "sleeves", "belt", "boots", "scarf")
+mood = &"sleepy"
+build = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"ringer_asp"
+display_name = "Asp"
+title = "Under-bell of the Drowned Belfry"
+bio = "Pulls the rope that drowns the harbour. Considers it a public service."
+art = "Bell Pull"
+ultimate_title = "Full Peal"
+chapter = 26
+faction = "The Drowned Belfry"
+role = 1
+behaviour = 1
+element = 11
+ultimate = 6
+patterns = PackedStringArray()
+scale = 1.0
+health = 112.0
+power = 13.0
+speed = 7.2
+defense = 8.0
+flare = 1.1
+price = 2400
+portrait = 18
+look = SubResource("look")
+weapon_model = &"staff"

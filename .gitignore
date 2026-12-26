@@ -1,0 +1,19 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Builds and signing keys
+build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

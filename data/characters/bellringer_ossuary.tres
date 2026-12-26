@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7529, 0.8, 0.7686, 1)
+eyes = Color(0.6275, 0.9098, 0.8157, 1)
+hair_color = Color(0.1255, 0.1882, 0.1725, 1)
+hair_tip = Color(0.5333, 0.6588, 0.5961, 1)
+main = Color(0.149, 0.3294, 0.2902, 1)
+second = Color(0.07059, 0.1412, 0.1255, 1)
+accent = Color(0.9333, 0.9804, 0.949, 1)
+metal = Color(0.5412, 0.6588, 0.6118, 1)
+hair = PackedStringArray("cap", "long", "blunt")
+outfit = PackedStringArray("robe", "sleeves", "belt", "boots", "scarf", "hood")
+mood = &"sleepy"
+build = 1.2
+
+[resource]
+script = ExtResource("1")
+id = &"bellringer_ossuary"
+display_name = "Bellringer Ossuary"
+title = "Bell of the Drowned Belfry"
+bio = "He rang the harbour in and rang the sun out, and has been ringing ever since. The rope is his own hair."
+art = "Tolling"
+ultimate_title = "Nine for the Sun"
+chapter = 26
+faction = "The Drowned Belfry"
+role = 2
+behaviour = 4
+element = 11
+ultimate = 6
+patterns = PackedStringArray("ring", "slam")
+scale = 1.34
+health = 158.0
+power = 15.0
+speed = 6.6
+defense = 20.0
+flare = 1.1
+price = 6000
+portrait = 52
+look = SubResource("look")
+weapon_model = &"chain_flail"

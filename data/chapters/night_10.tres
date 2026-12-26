@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 10
+title = "The Ink Archive"
+blurb = "Here they erase what is left of the tales. Silence, please."
+saga = 0
+backdrop = 9
+floor_sides = 4
+floor_color = Color(0.298, 0.2588, 0.3451, 1)
+inlay_color = Color(0.5412, 0.5176, 0.8784, 1)
+sky_top = Color(0.04706, 0.04314, 0.09412, 1)
+sky_horizon = Color(0.1725, 0.1569, 0.3137, 1)
+key_light = Color(0.8627, 0.8471, 1, 1)
+props = PackedStringArray("books", "books", "jar")
+hazard = 7
+hazard_interval = 7.0
+minions = PackedStringArray("blot", "inkpot_gunner")
+rival = &"footnote"
+champion = &"the_redactor"
+reward = 950

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 6
+title = "The Moth Choir"
+blurb = "Every lamp in the cathedral is covered in wings."
+saga = 0
+backdrop = 5
+floor_sides = 16
+floor_color = Color(0.2667, 0.2353, 0.3373, 1)
+inlay_color = Color(0.8471, 0.7686, 0.6039, 1)
+sky_top = Color(0.04706, 0.03922, 0.09412, 1)
+sky_horizon = Color(0.2431, 0.1882, 0.3451, 1)
+key_light = Color(0.8941, 0.8471, 1, 1)
+props = PackedStringArray("bell", "lantern", "jar")
+hazard = 11
+hazard_interval = 8.0
+minions = PackedStringArray("dust_chorister", "moth_archer")
+rival = &"sister_hush"
+champion = &"cantor_umbrel"
+reward = 670

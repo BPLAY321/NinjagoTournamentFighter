@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.949, 0.8392, 0.7686, 1)
+eyes = Color(0.4784, 0.4392, 0.9098, 1)
+hair_color = Color(0.2275, 0.2039, 0.502, 1)
+hair_tip = Color(0.5412, 0.502, 0.8784, 1)
+main = Color(0.2471, 0.2275, 0.5412, 1)
+second = Color(0.1412, 0.1255, 0.2627, 1)
+accent = Color(0.8784, 0.8706, 1, 1)
+metal = Color(0.9098, 0.8471, 0.6902, 1)
+hair = PackedStringArray("cap", "bangs", "braid")
+outfit = PackedStringArray("coat", "vest", "skirt", "belt", "cuffed_boots", "gloves", "thigh_straps")
+mood = &"calm"
+floating = &"cards"
+
+[resource]
+script = ExtResource("1")
+id = &"quill_vesper"
+display_name = "Quill Vesper"
+title = "Heretic of the Archive"
+bio = "She corrected one footnote and learned the truth: the Redaction Office is deleting whatever is left of the Grimoire. She fled with a single page. It has Alice's name on it."
+art = "Marginal Note"
+ultimate_title = "Unwritten Page"
+chapter = 10
+faction = "The Wickfolk"
+role = 0
+behaviour = 0
+element = 7
+ultimate = 7
+patterns = PackedStringArray()
+scale = 1.0
+health = 104.0
+power = 13.0
+speed = 7.2
+defense = 8.0
+flare = 1.25
+price = 1700
+portrait = 48
+look = SubResource("look")
+weapon_model = &"staff"

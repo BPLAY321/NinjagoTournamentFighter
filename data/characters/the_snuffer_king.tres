@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8471, 0.7843, 0.7686, 1)
+eyes = Color(0.8784, 0.3137, 0.502, 1)
+hair_color = Color(0.8784, 0.8471, 0.8157, 1)
+hair_tip = Color(0.5412, 0.4157, 0.5333, 1)
+main = Color(0.9098, 0.8627, 0.7843, 1)
+second = Color(0.3647, 0.3412, 0.3451, 1)
+accent = Color(0.9216, 0.6745, 0.7373, 1)
+metal = Color(0.4157, 0.1647, 0.3529, 1)
+hair = PackedStringArray("cap", "sides", "long", "beard")
+outfit = PackedStringArray("armor", "robe", "crest_pauldron", "cape", "crown", "tabard")
+mood = &"fierce"
+build = 1.3
+
+[resource]
+script = ExtResource("1")
+id = &"the_snuffer_king"
+display_name = "The Snuffer King"
+title = "King of Extinguished Things"
+bio = "He wears a crown made of his subjects' last smoke. He was a candle too, and so afraid of burning down that he put out everybody else. Three stubborn wicks still light his hall."
+art = "Kneel"
+ultimate_title = "Crown of Smoke"
+chapter = 15
+faction = "The Wax Court"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 1
+patterns = PackedStringArray("slam", "cross", "summon")
+scale = 1.6
+health = 200.0
+power = 18.0
+speed = 6.2
+defense = 26.0
+flare = 1.0
+price = 7800
+portrait = 77
+look = SubResource("look")
+weapon_model = &"greatsword"

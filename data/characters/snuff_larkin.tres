@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9098, 0.7686, 0.6667, 1)
+eyes = Color(0.5529, 0.4863, 0.8784, 1)
+hair_color = Color(0.3529, 0.3137, 0.5333, 1)
+hair_tip = Color(0.6627, 0.6118, 0.9412, 1)
+main = Color(0.1686, 0.1529, 0.251, 1)
+second = Color(0.1137, 0.098, 0.1647, 1)
+accent = Color(0.8157, 0.8, 1, 1)
+metal = Color(0.5529, 0.4863, 0.8784, 1)
+hair = PackedStringArray("cap", "sweep", "short")
+outfit = PackedStringArray("tunic", "trousers", "belt", "cuffed_boots", "gloves", "scarf", "hood", "thigh_straps")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"snuff_larkin"
+display_name = "Snuff Larkin"
+title = "Thief of Small Lights"
+bio = "He steals flames for Madam Tallow, one pocket at a time. Lately he has kept a few for himself. If anyone asks, it is not because the children in the lower market are cold."
+art = "Quick Pinch"
+ultimate_title = "Lights Out, Friends"
+chapter = 1
+faction = "The Tallow Gang"
+role = 1
+behaviour = 3
+element = 7
+ultimate = 2
+patterns = PackedStringArray()
+scale = 1.0
+health = 105.0
+power = 12.0
+speed = 8.0
+defense = 8.0
+flare = 1.0
+price = 1400
+portrait = 4
+look = SubResource("look")
+weapon_model = &"twin_blades"

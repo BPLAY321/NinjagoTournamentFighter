@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 5
+title = "Saltglass Dunes"
+blurb = "The Blighted Mirror taught this sand to hate. Do not look down."
+saga = 0
+backdrop = 4
+floor_sides = 8
+floor_color = Color(0.5412, 0.3529, 0.4157, 1)
+inlay_color = Color(1, 0.8353, 0.6039, 1)
+sky_top = Color(0.1137, 0.06275, 0.1882, 1)
+sky_horizon = Color(0.5412, 0.251, 0.3765, 1)
+key_light = Color(1, 0.8471, 0.8941, 1)
+props = PackedStringArray("crystal", "jar", "crystal")
+hazard = 8
+hazard_interval = 8.0
+minions = PackedStringArray("shard_beetle", "lens_caster")
+rival = &"scarab_mott"
+champion = &"vitra"
+reward = 600

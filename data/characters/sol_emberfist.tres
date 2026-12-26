@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9412, 0.7882, 0.6431, 1)
+eyes = Color(0.1647, 0.149, 0.1255, 1)
+hair_color = Color(0.09804, 0.0902, 0.07451, 1)
+hair_tip = Color(0.2275, 0.2118, 0.1882, 1)
+main = Color(0.9098, 0.5294, 0.2275, 1)
+second = Color(0.6353, 0.3098, 0.1333, 1)
+accent = Color(0.9922, 0.9412, 0.8471, 1)
+metal = Color(0.949, 0.7569, 0.3059, 1)
+hair = PackedStringArray("cap", "flame", "sides")
+outfit = PackedStringArray("tunic", "sash", "trousers", "bracers", "boots", "gloves")
+mood = &"fierce"
+build = 1.05
+
+[resource]
+script = ExtResource("1")
+id = &"sol_emberfist"
+display_name = "Sol Emberfist"
+title = "Sunflare Martial Legend"
+bio = "Grew up in the hills where the training is a walk to the river and back, a thousand times. Still counts the walk as the best part of the day."
+art = "Sunflare Kata"
+ultimate_title = "Eighty Thousand Suns"
+chapter = 3
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 0
+element = 0
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.0
+health = 128.0
+power = 15.0
+speed = 8.2
+defense = 9.0
+flare = 1.0
+price = 2600
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"

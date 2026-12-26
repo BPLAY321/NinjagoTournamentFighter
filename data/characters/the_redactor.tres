@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8314, 0.8, 0.8471, 1)
+eyes = Color(0.7843, 0.7529, 1, 1)
+hair_color = Color(0.0471, 0.0392, 0.0784, 1)
+hair_tip = Color(0.2275, 0.2039, 0.3765, 1)
+main = Color(0.0784, 0.0706, 0.1176, 1)
+second = Color(0.0824, 0.0706, 0.1216, 1)
+accent = Color(0.7765, 0.7569, 0.9412, 1)
+metal = Color(0.9098, 0.8784, 0.8157, 1)
+hair = PackedStringArray("cap", "sides", "long")
+outfit = PackedStringArray("coat", "vest", "trousers", "cuffed_boots", "gloves", "mask")
+mood = &"sleepy"
+
+[resource]
+script = ExtResource("1")
+id = &"the_redactor"
+display_name = "The Redactor"
+title = "Eraser of Endings"
+bio = "He crossed out his own name to see what would happen, and he liked it. Page by page he deletes the Grimoire, so that no tale can ever be put back. He has one page left to find."
+art = "Strike Through"
+ultimate_title = "Nothing Was Here"
+chapter = 10
+faction = "The Redaction Office"
+role = 2
+behaviour = 4
+element = 7
+ultimate = 3
+patterns = PackedStringArray("cross", "hunt")
+scale = 1.5
+health = 170.0
+power = 16.0
+speed = 6.6
+defense = 20.0
+flare = 1.2
+price = 5800
+portrait = 50
+look = SubResource("look")
+weapon_model = &"scythe"

@@ -1,0 +1,132 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/tournament_select.gd" id="1_screen"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_stage.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
+[ext_resource type="Script" path="res://scripts/ui/glim_counter.gd" id="4_glims"]
+[ext_resource type="Script" path="res://scripts/ui/bracket_view.gd" id="5_bracket"]
+
+[node name="TournamentSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_backdrop")
+view = &"bracket"
+
+[node name="Safe" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_safe")
+padding = 24
+mouse_filter = 2
+
+[node name="Page" type="VBoxContainer" parent="Safe"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Top" type="HBoxContainer" parent="Safe/Page"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Back" type="Button" parent="Safe/Page/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = "Back"
+
+[node name="Heading" type="Label" parent="Safe/Page/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+text = "Tournament"
+
+[node name="Glims" type="Control" parent="Safe/Page/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("4_glims")
+
+[node name="Body" type="HBoxContainer" parent="Safe/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Nights" type="PanelContainer" parent="Safe/Page/Body"]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+theme_type_variation = &"NightPanel"
+
+[node name="Scroll" type="ScrollContainer" parent="Safe/Page/Body/Nights"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+scroll_deadzone = 14
+
+[node name="NightList" type="VBoxContainer" parent="Safe/Page/Body/Nights/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Card" type="PanelContainer" parent="Safe/Page/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="Safe/Page/Body/Card"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NightTitle" type="Label" parent="Safe/Page/Body/Card/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelHeading"
+text = "Night 1"
+
+[node name="Blurb" type="Label" parent="Safe/Page/Body/Card/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelText"
+text = "Blurb"
+autowrap_mode = 3
+
+[node name="Bracket" type="Control" parent="Safe/Page/Body/Card/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("5_bracket")
+
+[node name="Foot" type="HBoxContainer" parent="Safe/Page/Body/Card/Rows"]
+layout_mode = 2
+
+[node name="Reward" type="Label" parent="Safe/Page/Body/Card/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PanelBold"
+text = "Purse"
+
+[node name="Start" type="Button" parent="Safe/Page/Body/Card/Rows/Foot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 66)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Fight"

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.4784, 0.4157, 0.3137, 1)
+eyes = Color(0.6902, 0.7529, 0.3765, 1)
+hair_color = Color(0.2353, 0.1843, 0.1412, 1)
+hair_tip = Color(0.4157, 0.4784, 0.2353, 1)
+main = Color(0.298, 0.2353, 0.1804, 1)
+second = Color(0.1569, 0.1255, 0.1412, 1)
+accent = Color(0.902, 0.8196, 0.8588, 1)
+metal = Color(0.4863, 0.5412, 0.2902, 1)
+hair = PackedStringArray("cap")
+outfit = PackedStringArray("tunic", "trousers", "belt", "boots", "pauldrons", "fur")
+mood = &"fierce"
+build = 1.45
+
+[resource]
+script = ExtResource("1")
+id = &"peat_hulk"
+display_name = "Peat Hulk"
+title = "The Moor That Walks"
+bio = "Mostly mud, entirely cross, and full of people who were late with a payment."
+chapter = 7
+faction = "The Peat Barony"
+role = 3
+behaviour = 2
+element = 10
+ultimate = 0
+patterns = PackedStringArray()
+scale = 1.25
+health = 88.0
+power = 10.0
+speed = 3.5
+defense = 10.0
+flare = 1.0
+price = 0
+portrait = 37
+look = SubResource("look")
+weapon_model = &"gauntlets"

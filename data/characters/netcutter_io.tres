@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8627, 0.6667, 0.5176, 1)
+eyes = Color(0.3451, 0.6588, 1, 1)
+hair_color = Color(0.7843, 0.2902, 0.2824, 1)
+hair_tip = Color(1, 0.6039, 0.4784, 1)
+main = Color(0.1647, 0.2275, 0.3529, 1)
+second = Color(0.1137, 0.1255, 0.2, 1)
+accent = Color(0.8588, 0.9216, 1, 1)
+metal = Color(1, 0.4784, 0.4157, 1)
+hair = PackedStringArray("cap", "crest")
+outfit = PackedStringArray("vest", "trousers", "belt", "boots", "gloves", "scarf", "visor", "coat_tails")
+mood = &"smug"
+
+[resource]
+script = ExtResource("1")
+id = &"netcutter_io"
+display_name = "Netcutter Io"
+title = "Pirate of the Comet Lanes"
+bio = "She cuts the nets, keeps the comets and sends flowers. The Harbourmistress has hanged her twice. Io smuggles fallen starlight to the Tower Wardens, at a price that is almost fair."
+art = "Cut and Run"
+ultimate_title = "Nets of Lightning"
+chapter = 14
+faction = "The Comet Fleet"
+role = 1
+behaviour = 3
+element = 1
+ultimate = 5
+patterns = PackedStringArray()
+scale = 1.0
+health = 116.0
+power = 15.0
+speed = 8.0
+defense = 10.0
+flare = 1.1
+price = 3400
+portrait = 71
+look = SubResource("look")
+weapon_model = &"chain_flail"

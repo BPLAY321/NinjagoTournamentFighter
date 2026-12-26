@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9725, 0.8745, 0.8235, 1)
+eyes = Color(0.4353, 0.6588, 0.7882, 1)
+hair_color = Color(0.6549, 0.6863, 0.7412, 1)
+hair_tip = Color(0.4157, 0.4353, 0.502, 1)
+main = Color(0.3725, 0.498, 0.6235, 1)
+second = Color(0.1647, 0.2039, 0.2824, 1)
+accent = Color(0.8745, 0.9059, 0.9333, 1)
+metal = Color(0.7647, 0.8, 0.8471, 1)
+hair = PackedStringArray("cap", "sweep", "braid")
+outfit = PackedStringArray("armor", "sleeves", "gown", "shards", "bracers", "shoulder_cape", "tiara")
+mood = &"calm"
+floating = &"glass"
+
+[resource]
+script = ExtResource("1")
+id = &"cinderella"
+display_name = "Cinderella"
+title = "Vanguard of Glass"
+bio = "At midnight the slipper broke, and she had the pieces forged into a greatsword. Her Glass Knights now shape crystalline blades for one purpose: to shatter eternal ice. Undine has brought them a map of the frozen sea."
+art = "Midnight Shatter"
+ultimate_title = "Twelfth Stroke"
+faction = "The Glass Order"
+chapter = 5
+role = 0
+behaviour = 0
+element = 8
+ultimate = 1
+scale = 1.02
+health = 138.0
+power = 15.0
+speed = 6.4
+defense = 15.0
+flare = 1.0
+price = 2200
+portrait = 88
+look = SubResource("look")
+weapon_model = &"greatsword"

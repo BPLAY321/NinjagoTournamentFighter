@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.851, 0.7686, 0.8314, 1)
+eyes = Color(0.9412, 0.7843, 0.5647, 1)
+hair_color = Color(0.0549, 0.0314, 0.0941, 1)
+hair_tip = Color(1, 0.5333, 0.5961, 1)
+main = Color(0.0706, 0.0471, 0.1098, 1)
+second = Color(0.0824, 0.0627, 0.1176, 1)
+accent = Color(1, 0.698, 0.7373, 1)
+metal = Color(0.9412, 0.7843, 0.5647, 1)
+hair = PackedStringArray("cap", "sides", "wavy")
+outfit = PackedStringArray("corset", "gown", "crest_pauldron", "cape", "crown", "gloves", "high_collar")
+mood = &"sleepy"
+floating = &"glass"
+
+[resource]
+script = ExtResource("1")
+id = &"mother_eclipse"
+display_name = "Mother Eclipse"
+title = "She Who Put Out the Sun"
+bio = "She lost a child to a tale with a cruel ending, so she tore the Grimoire apart and put out the sun, that no tale should ever end again. The Mirror showed her how. It did not tell her why."
+art = "Hush Now"
+ultimate_title = "Totality"
+chapter = 16
+faction = "The Eclipse"
+role = 2
+behaviour = 4
+element = 13
+ultimate = 6
+patterns = PackedStringArray("hunt", "ring", "volley", "summon")
+scale = 1.65
+health = 195.0
+power = 16.0
+speed = 7.0
+defense = 26.0
+flare = 1.3
+price = 9000
+portrait = 83
+look = SubResource("look")
+weapon_model = &"staff"

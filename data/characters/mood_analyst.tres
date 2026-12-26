@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.9647, 0.8235, 0.6902, 1)
+eyes = Color(0.8471, 0.5412, 0.2902, 1)
+hair_color = Color(0.6275, 0.3529, 0.1569, 1)
+hair_tip = Color(0.9412, 0.6902, 0.4392, 1)
+main = Color(0.9098, 0.7843, 0.2275, 1)
+second = Color(0.1647, 0.1451, 0.1882, 1)
+accent = Color(1, 0.9725, 0.9098, 1)
+metal = Color(0.8157, 0.6275, 0.251, 1)
+hair = PackedStringArray("cap", "high_tail", "sides")
+outfit = PackedStringArray("jacket", "shirt_sleeves", "skirt", "boots", "visor", "gloves")
+mood = &"calm"
+build = 0.96
+
+[resource]
+script = ExtResource("1")
+id = &"mood_analyst"
+display_name = "Mood Analyst"
+title = "Mood Matrix Analyst"
+bio = "Hears the feeling under the sentence and writes it down in a colour. Her visor has never been wrong."
+art = "Sonar Pulse"
+ultimate_title = "Mood Matrix"
+chapter = 11
+faction = "The Turnabout Court"
+role = 0
+behaviour = 1
+element = 11
+ultimate = 4
+patterns = PackedStringArray()
+scale = 0.98
+health = 116.0
+power = 15.0
+speed = 8.6
+defense = 8.0
+flare = 1.0
+price = 2300
+portrait = -1
+look = SubResource("look")
+weapon_model = &"pistols"

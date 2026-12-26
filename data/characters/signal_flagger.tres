@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.8941, 0.7373, 0.5961, 1)
+eyes = Color(0.9412, 0.6275, 0.3765, 1)
+hair_color = Color(0.2039, 0.3137, 0.4157, 1)
+hair_tip = Color(0.4784, 0.6275, 0.7216, 1)
+main = Color(0.2824, 0.4157, 0.502, 1)
+second = Color(0.1529, 0.1882, 0.251, 1)
+accent = Color(0.9176, 0.9725, 0.9373, 1)
+metal = Color(0.9412, 0.6275, 0.3765, 1)
+hair = PackedStringArray("cap", "bangs", "short")
+outfit = PackedStringArray("tunic", "trousers", "belt", "boots", "scarf")
+mood = &"calm"
+build = 0.9
+
+[resource]
+script = ExtResource("1")
+id = &"signal_flagger"
+display_name = "Signal Flagger"
+title = "Reader of Winds"
+bio = "The flags say 'duck'. They said it a moment ago."
+chapter = 8
+faction = "The Kite Regiment"
+role = 3
+behaviour = 1
+element = 5
+ultimate = 0
+patterns = PackedStringArray()
+scale = 0.95
+health = 44.0
+power = 8.0
+speed = 4.8
+defense = 0.0
+flare = 1.0
+price = 0
+portrait = 42
+look = SubResource("look")
+weapon_model = &"fan"

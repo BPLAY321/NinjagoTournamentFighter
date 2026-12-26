@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7529, 0.5412, 0.3922, 1)
+eyes = Color(0.8784, 0.5412, 0.2275, 1)
+hair_color = Color(0.1647, 0.1647, 0.1882, 1)
+hair_tip = Color(0.4157, 0.4157, 0.4706, 1)
+main = Color(0.2431, 0.2431, 0.2745, 1)
+second = Color(0.1412, 0.1294, 0.1725, 1)
+accent = Color(1, 0.8, 0.5961, 1)
+metal = Color(0.8784, 0.5412, 0.2275, 1)
+hair = PackedStringArray("cap", "short", "beard")
+outfit = PackedStringArray("vest", "shirt_sleeves", "trousers", "belt", "cuffed_boots", "gloves", "pauldrons", "coat_tails")
+mood = &"fierce"
+build = 1.25
+
+[resource]
+script = ExtResource("1")
+id = &"pit_boss_klink"
+display_name = "Pit Boss Klink"
+title = "Overseer of the Deep Shift"
+bio = "Nobody leaves until the quota is met, and the quota is you. His automatons stopped when the resonance core went missing. The new workers are cheaper, and most of them used to be people."
+art = "Overtime"
+ultimate_title = "Quota Met"
+chapter = 9
+faction = "The Slag Union"
+role = 1
+behaviour = 3
+element = 0
+ultimate = 4
+patterns = PackedStringArray()
+scale = 1.1
+health = 140.0
+power = 14.0
+speed = 6.2
+defense = 18.0
+flare = 0.9
+price = 2700
+portrait = 44
+look = SubResource("look")
+weapon_model = &"hammer"

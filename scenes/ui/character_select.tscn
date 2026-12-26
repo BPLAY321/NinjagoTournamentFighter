@@ -1,0 +1,179 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/character_select.gd" id="1_screen"]
+[ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="3_safe"]
+[ext_resource type="Script" path="res://scripts/ui/glim_counter.gd" id="4_glims"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_stage.gd" id="5_stage"]
+[ext_resource type="Script" path="res://scripts/ui/fighter_browser.gd" id="6_browser"]
+
+[node name="CharacterSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Stage" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_stage")
+view = &"roster"
+
+[node name="Safe" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_safe")
+padding = 24
+mouse_filter = 2
+
+[node name="Page" type="VBoxContainer" parent="Safe"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Top" type="HBoxContainer" parent="Safe/Page"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Back" type="Button" parent="Safe/Page/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 54)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = "Back"
+
+[node name="Heading" type="Label" parent="Safe/Page/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+text = "Fighters"
+
+[node name="Glims" type="Control" parent="Safe/Page/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("4_glims")
+
+[node name="Body" type="HBoxContainer" parent="Safe/Page"]
+layout_mode = 2
+mouse_filter = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Detail" type="PanelContainer" parent="Safe/Page/Body"]
+custom_minimum_size = Vector2(384, 0)
+layout_mode = 2
+theme_type_variation = &"NightPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Safe/Page/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FighterName" type="Label" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 31
+text = "Name"
+clip_text = true
+
+[node name="FighterTitle" type="Label" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Title"
+clip_text = true
+
+[node name="Badges" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Kit" type="Label" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+theme_override_constants/line_spacing = -2
+theme_override_font_sizes/font_size = 19
+text = "Element"
+autowrap_mode = 3
+
+[node name="Stats" type="GridContainer" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Bio" type="Label" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+layout_mode = 2
+theme_type_variation = &"PanelSmall"
+theme_override_font_sizes/font_size = 19
+text = "Bio"
+autowrap_mode = 3
+
+[node name="SuitRow" type="HBoxContainer" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SuitPrevious" type="Button" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = "<"
+
+[node name="SuitName" type="Label" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudText"
+theme_override_constants/line_spacing = -4
+theme_override_font_sizes/font_size = 18
+text = "Everyday Robe"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="SuitNext" type="Button" parent="Safe/Page/Body/Detail/Rows/SuitRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+theme_type_variation = &"QuietButton"
+text = ">"
+
+[node name="Action" type="Button" parent="Safe/Page/Body/Detail/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+text = "Choose"
+
+[node name="Gap" type="Control" parent="Safe/Page/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.62
+mouse_filter = 2
+
+[node name="Browser" type="TabContainer" parent="Safe/Page/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_tabs = true
+script = ExtResource("6_browser")

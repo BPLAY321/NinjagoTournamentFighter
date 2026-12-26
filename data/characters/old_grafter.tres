@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.7255, 0.4784, 0.3216, 1)
+eyes = Color(0.8784, 0.6275, 0.1882, 1)
+hair_color = Color(0.6039, 0.2902, 0.1569, 1)
+hair_tip = Color(0.8784, 0.5412, 0.2902, 1)
+main = Color(0.4314, 0.2314, 0.1333, 1)
+second = Color(0.2039, 0.1255, 0.1255, 1)
+accent = Color(0.9608, 0.7765, 0.5961, 1)
+metal = Color(0.7216, 0.7686, 0.4157, 1)
+hair = PackedStringArray("cap", "short", "beard")
+outfit = PackedStringArray("coat", "vest", "trousers", "utility_belt", "cuffed_boots", "gloves", "crest_pauldron")
+mood = &"fierce"
+build = 1.35
+
+[resource]
+script = ExtResource("1")
+id = &"old_grafter"
+display_name = "Old Grafter"
+title = "Gardener of Living Iron"
+bio = "He joins living flame to scrap iron and calls the result fruit. The missing artificer was his apprentice once. He keeps one of the young man's drawings: a wooden boy, without strings."
+art = "Cutting and Splice"
+ultimate_title = "Harvest of Rust"
+chapter = 2
+faction = "The Grafters"
+role = 2
+behaviour = 4
+element = 9
+ultimate = 1
+patterns = PackedStringArray("slam", "cross")
+scale = 1.45
+health = 170.0
+power = 14.0
+speed = 5.8
+defense = 24.0
+flare = 0.9
+price = 3800
+portrait = 10
+look = SubResource("look")
+weapon_model = &"hammer"

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/fighter_look.gd" id="2"]
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+skin = Color(0.5608, 0.7686, 0.4784, 1)
+eyes = Color(0.8392, 0.2902, 0.2902, 1)
+hair_color = Color(0.1843, 0.3529, 0.2039, 1)
+hair_tip = Color(0.4353, 0.6824, 0.4157, 1)
+main = Color(0.3529, 0.2471, 0.5608, 1)
+second = Color(0.1725, 0.1216, 0.2706, 1)
+accent = Color(0.949, 0.9176, 0.8235, 1)
+metal = Color(0.8392, 0.8235, 0.7529, 1)
+hair = PackedStringArray("cap", "crest", "short")
+outfit = PackedStringArray("robe", "sash", "trousers", "boots", "bracers", "cape")
+mood = &"calm"
+build = 1.12
+
+[resource]
+script = ExtResource("1")
+id = &"sage_verdigris"
+display_name = "Verdigris"
+title = "Emerald Demon Sage"
+bio = "Keeps a garden on a rooftop that has no soil, and a student who never listens. Considers both to be going well."
+art = "Weighted Palm"
+ultimate_title = "Piercing Verdict"
+chapter = 11
+faction = "The Starfall Dojo"
+role = 0
+behaviour = 2
+element = 6
+ultimate = 3
+patterns = PackedStringArray()
+scale = 1.08
+health = 132.0
+power = 14.0
+speed = 7.6
+defense = 11.0
+flare = 1.0
+price = 2400
+portrait = -1
+look = SubResource("look")
+weapon_model = &"gauntlets"
