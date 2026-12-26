@@ -248,10 +248,13 @@ func _flash() -> void:
 # --- Health and Rage over every head -------------------------------------------
 
 func _draw_bars() -> void:
-	if battle == null or _stage == null:
+	if battle == null or _stage == null or _bars == null:
 		return
-	var font := get_theme_font(&"font", &"PanelSmall")
-	var font_size := get_theme_font_size(&"font_size", &"PanelSmall")
+	# The bars live on the overlay control, and its `draw` signal is what draws them: the calls have
+	# to go through `_bars`, not through this screen, or the canvas refuses them.
+	var canvas := _bars
+	var font := canvas.get_theme_font(&"font", &"PanelSmall")
+	var font_size := canvas.get_theme_font_size(&"font_size", &"PanelSmall")
 	for info: Dictionary in _stage.units.values():
 		var unit: Dictionary = info["unit"]
 		if not bool(unit["alive"]):
@@ -267,18 +270,23 @@ func _draw_bars() -> void:
 		if bool(unit.get("boss", false)):
 			label = "★ " + label
 		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, block + Vector2(BAR_WIDTH * 0.5 - width * 0.5, -4), label,
+		canvas.draw_string(font, block + Vector2(BAR_WIDTH * 0.5 - width * 0.5, -4), label,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.86, 0.92, 1.0))
 		# Health.
-		draw_rect(Rect2(block, Vector2(BAR_WIDTH, BAR_HEIGHT)), Color(0.03, 0.04, 0.07, 0.85))
+		canvas.draw_rect(Rect2(block, Vector2(BAR_WIDTH, BAR_HEIGHT)), Color(0.03, 0.04, 0.07, 0.85))
 		var tint := Color(0.42, 0.92, 0.62) if ally else Color(0.96, 0.42, 0.44)
-		draw_rect(Rect2(block + Vector2(1, 1), Vector2((BAR_WIDTH - 2) * share, BAR_HEIGHT - 2)), tint)
+		canvas.draw_rect(Rect2(block + Vector2(1, 1), Vector2((BAR_WIDTH - 2) * share, BAR_HEIGHT - 2)), tint)
 		# Rage, and a bright tip when it is full.
 		var rage := clampf(float(unit["rage"]) / IdleBattle.RAGE_MAX, 0.0, 1.0)
 		var under := block + Vector2(0, BAR_HEIGHT + 1)
-		draw_rect(Rect2(under, Vector2(BAR_WIDTH, RAGE_HEIGHT)), Color(0.05, 0.05, 0.09, 0.85))
-		draw_rect(Rect2(under + Vector2(1, 1), Vector2((BAR_WIDTH - 2) * rage, RAGE_HEIGHT - 2)),
+		canvas.draw_rect(Rect2(under, Vector2(BAR_WIDTH, RAGE_HEIGHT)), Color(0.05, 0.05, 0.09, 0.85))
+		canvas.draw_rect(Rect2(under + Vector2(1, 1), Vector2((BAR_WIDTH - 2) * rage, RAGE_HEIGHT - 2)),
 			Color(1.0, 0.82, 0.32) if rage < 1.0 else Color(1.0, 0.96, 0.7))
+		# A shield, if the fighter is carrying one.
+		var shield := float(unit.get("shield", 0.0))
+		if shield > 0.0:
+			canvas.draw_rect(Rect2(block + Vector2(0, -2), Vector2(BAR_WIDTH * clampf(shield / 120.0, 0.0, 1.0), 2)),
+				Color(0.72, 0.9, 1.0, 0.9))
 
 
 # --- Ending --------------------------------------------------------------------
